@@ -28,7 +28,7 @@ import { useTenantBrand } from "@/hooks/use-tenant-brand";
 import wacrmLogo from "@/assets/wacrm-logo.png";
 import { NAV_ITEMS, NAV_GROUPS, API_CONFIG_CHILDREN, type NavItem } from "./nav-config";
 import { usePlatformRuntime } from "@/hooks/use-platform-runtime";
-import { isRouteEnabled } from "@/lib/admin/platform-features";
+import { isFeatureEnabled, isRouteEnabled } from "@/lib/admin/platform-features";
 import { NestedNavItem, NestedNavGroup, type NestedNavNode } from "./nested-nav-item";
 import { usePlatformRole } from "@/shared/hooks/use-platform-role";
 import { usePermissions } from "@/hooks/use-permissions";
@@ -217,11 +217,13 @@ export function MobileNav() {
                   <CreditCard className="h-4 w-4 mr-2" /> {t("common.billing")}
                 </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <a href={docsUrl("support")} target="_blank" rel="noreferrer">
-                  <LifeBuoy className="h-4 w-4 mr-2" /> {t("common.helpSupport")}
-                </a>
-              </DropdownMenuItem>
+              {isFeatureEnabled(platform.features, "developer") && (
+                <DropdownMenuItem asChild>
+                  <a href={docsUrl("support")} target="_blank" rel="noreferrer">
+                    <LifeBuoy className="h-4 w-4 mr-2" /> {t("common.helpSupport")}
+                  </a>
+                </DropdownMenuItem>
+              )}
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={() => void signOut()}>
                 <LogOut className="h-4 w-4 mr-2" /> {t("common.signOut")}

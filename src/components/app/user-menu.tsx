@@ -25,6 +25,8 @@ import { usePlatformRole } from "@/shared/hooks/use-platform-role";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { docsUrl } from "@/lib/docs/links";
 import { useTranslation } from "react-i18next";
+import { usePlatformRuntime } from "@/hooks/use-platform-runtime";
+import { isFeatureEnabled } from "@/lib/admin/platform-features";
 
 export function UserMenu() {
   const { t } = useTranslation();
@@ -33,6 +35,7 @@ export function UserMenu() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const { role } = usePlatformRole();
+  const { config: platform } = usePlatformRuntime();
 
   const name =
     profile?.display_name ||
@@ -105,11 +108,13 @@ export function UserMenu() {
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <a href={docsUrl("support")} target="_blank" rel="noreferrer" className="gap-2">
-            <LifeBuoy className="h-4 w-4" /> {t("common.helpSupport")}
-          </a>
-        </DropdownMenuItem>
+        {isFeatureEnabled(platform.features, "developer") && (
+          <DropdownMenuItem asChild>
+            <a href={docsUrl("support")} target="_blank" rel="noreferrer" className="gap-2">
+              <LifeBuoy className="h-4 w-4" /> {t("common.helpSupport")}
+            </a>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onClick={signOut}

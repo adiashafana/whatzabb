@@ -50,7 +50,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { useConversationCounts } from "@/hooks/use-conversations";
 import { useCurrentWorkspace, useWorkspaceRole } from "@/hooks/use-workspace";
 import { usePlatformRuntime } from "@/hooks/use-platform-runtime";
-import { isRouteEnabled } from "@/lib/admin/platform-features";
+import { isFeatureEnabled, isRouteEnabled } from "@/lib/admin/platform-features";
 import { docsUrl } from "@/lib/docs/links";
 import { useTranslation } from "react-i18next";
 import { translateNavigationLabel } from "@/lib/i18n/navigation";
@@ -420,12 +420,14 @@ export function AppSidebar() {
                   </Link>
                 </DropdownMenuItem>
               )}
-              <DropdownMenuItem asChild>
-                <a href={docsUrl("support")} target="_blank" rel="noreferrer" className="gap-2">
-                  <LifeBuoy className="h-4 w-4" />
-                  <span>{t("common.helpSupport")}</span>
-                </a>
-              </DropdownMenuItem>
+              {isFeatureEnabled(platform.features, "developer") && (
+                <DropdownMenuItem asChild>
+                  <a href={docsUrl("support")} target="_blank" rel="noreferrer" className="gap-2">
+                    <LifeBuoy className="h-4 w-4" />
+                    <span>{t("common.helpSupport")}</span>
+                  </a>
+                </DropdownMenuItem>
+              )}
               <DropdownMenuSeparator />
 
               <DropdownMenuItem
