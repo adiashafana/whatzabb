@@ -10,19 +10,20 @@ import { TemplateMarketplace } from "@/components/app/automations/template-marke
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export const Route = createFileRoute("/_authenticated/automations/")({
+  staticData: { breadcrumb: "Otomatisasi" },
   head: () => ({
     meta: [
-      { title: "Automations" },
+      { title: "Otomatisasi" },
       {
         name: "description",
         content:
-          "Build no-code workflows, AI automations and shared variables for WhatsApp, CRM and integrations.",
+          "Buat alur kerja tanpa kode, otomatisasi AI, dan variabel bersama untuk WhatsApp, CRM, dan integrasi.",
       },
-      { property: "og:title", content: "Automations" },
+      { property: "og:title", content: "Otomatisasi" },
       {
         property: "og:description",
         content:
-          "Build no-code workflows, AI automations and shared variables for WhatsApp, CRM and integrations.",
+          "Buat alur kerja tanpa kode, otomatisasi AI, dan variabel bersama untuk WhatsApp, CRM, dan integrasi.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -37,17 +38,17 @@ function AutomationsPage() {
   const [tab, setTab] = React.useState<Tab>("workflows");
   return (
     <>
-      <AppTopbar title="Automations" subtitle="AI actions, workflows, and shared variables" />
+      <AppTopbar title="Otomatisasi" subtitle="Tindakan AI, alur kerja, dan variabel bersama" />
       <div className="px-4 lg:px-6 pt-4">
         {/* Same tab style as Social Studio. */}
         <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)}>
           <TabsList className="h-auto w-full flex-wrap justify-start gap-1">
             {[
-              { value: "workflows", label: "Workflows", icon: Workflow },
-              { value: "marketplace", label: "Marketplace", icon: Store },
-              { value: "monitoring", label: "Monitoring", icon: Activity },
-              { value: "ai", label: "AI Automations", icon: Bot },
-              { value: "variables", label: "Variables", icon: Variable },
+              { value: "workflows", label: "Alur Kerja", icon: Workflow },
+              { value: "marketplace", label: "Katalog Templat", icon: Store },
+              { value: "monitoring", label: "Pemantauan", icon: Activity },
+              { value: "ai", label: "Otomatisasi AI", icon: Bot },
+              { value: "variables", label: "Variabel", icon: Variable },
             ].map(({ value, label, icon: Icon }) => (
               <TabsTrigger key={value} value={value} className="gap-1.5">
                 <Icon className="h-3.5 w-3.5" />

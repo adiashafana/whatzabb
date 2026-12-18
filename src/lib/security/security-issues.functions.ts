@@ -197,42 +197,41 @@ export const getSecurityScan = createServerFn({ method: "GET" })
 
     add({
       id: "cron-token",
-      title: "Internal cron token configured",
+      title: "Konfigurasi token cron internal",
       detail:
-        "All /api/public/hooks/* endpoints require the x-cron-token header and fail closed when the secret is missing.",
-      category: "Secrets",
+        "Semua endpoint /api/public/hooks/* mewajibkan header x-cron-token dan menolak permintaan jika rahasia tidak tersedia.",
+      category: "Rahasia",
       severity: "critical",
       status: cronTokenSet ? "passing" : "action_required",
       evidence: cronTokenSet
-        ? "INTERNAL_CRON_TOKEN is present in the server environment."
-        : "INTERNAL_CRON_TOKEN is NOT set — every scheduled job is rejected with 401.",
+        ? "INTERNAL_CRON_TOKEN tersedia di lingkungan server."
+        : "INTERNAL_CRON_TOKEN belum diatur — setiap tugas terjadwal ditolak dengan kode 401.",
       remediation: cronTokenSet
-        ? "No action needed. Rotate the token periodically."
-        : "Add the INTERNAL_CRON_TOKEN secret and update the pg_cron job headers to match.",
+        ? "Tidak perlu tindakan. Ganti token secara berkala."
+        : "Tambahkan rahasia INTERNAL_CRON_TOKEN dan sesuaikan header tugas pg_cron.",
     });
 
     add({
       id: "meta-app-secret",
-      title: "Meta webhook signature secret",
+      title: "Rahasia tanda tangan webhook Meta",
       detail:
-        "Inbound WhatsApp/Messenger webhooks are verified with an HMAC signature derived from META_APP_SECRET.",
-      category: "Webhooks",
+        "Webhook WhatsApp/Messenger masuk diverifikasi menggunakan tanda tangan HMAC yang dibuat dari META_APP_SECRET.",
+      category: "Webhook",
       severity: "high",
       status: metaAppSecretSet ? "passing" : "action_required",
       evidence: metaAppSecretSet
-        ? "META_APP_SECRET is configured; payload signatures are verified."
-        : "META_APP_SECRET is missing; signature verification cannot run.",
+        ? "META_APP_SECRET telah dikonfigurasi; tanda tangan payload diverifikasi."
+        : "META_APP_SECRET belum tersedia; verifikasi tanda tangan tidak dapat dilakukan.",
       remediation: metaAppSecretSet
-        ? "No action needed."
-        : "Add META_APP_SECRET so inbound webhook payloads can be signature-verified.",
+        ? "Tidak perlu tindakan."
+        : "Tambahkan META_APP_SECRET agar tanda tangan payload webhook masuk dapat diverifikasi.",
     });
 
     add({
       id: "api-key-scopes",
-      title: "API keys without scopes",
-      detail:
-        "Keys with an empty scope list cannot be constrained by the gateway's permission checks.",
-      category: "API access",
+      title: "Kunci API tanpa cakupan izin",
+      detail: "Kunci tanpa daftar cakupan izin tidak dapat dibatasi oleh pemeriksaan izin gateway.",
+      category: "Akses API",
       severity: "high",
       status: keysWithoutScopes.length > 0 ? "action_required" : "passing",
       evidence:
@@ -241,141 +240,147 @@ export const getSecurityScan = createServerFn({ method: "GET" })
               .map((k) => k.name ?? k.id)
               .slice(0, 5)
               .join(", ")}.`
-          : `${activeKeys.length} active key(s), all with explicit scopes.`,
-      remediation: "Edit each key in Settings → API keys and assign the minimum scopes it needs.",
+          : `${activeKeys.length} kunci aktif, semuanya memiliki cakupan izin yang jelas.`,
+      remediation:
+        "Edit setiap kunci di Pengaturan → Kunci API dan berikan cakupan izin minimum yang diperlukan.",
     });
 
     add({
       id: "api-key-rotation",
-      title: "API keys older than 90 days",
-      detail: "Long-lived credentials increase blast radius if leaked.",
-      category: "API access",
+      title: "Kunci API berusia lebih dari 90 hari",
+      detail: "Kredensial yang berumur panjang meningkatkan dampak jika bocor.",
+      category: "Akses API",
       severity: "medium",
       status: staleKeys.length > 0 ? "monitor" : "passing",
       evidence:
         staleKeys.length > 0
-          ? `${staleKeys.length} active key(s) created more than 90 days ago.`
-          : "No active key is older than 90 days.",
-      remediation: "Use the Rotate action on each aged key and update the consuming integration.",
+          ? `${staleKeys.length} kunci aktif dibuat lebih dari 90 hari yang lalu.`
+          : "Tidak ada kunci aktif yang berusia lebih dari 90 hari.",
+      remediation: "Ganti setiap kunci yang sudah lama dan perbarui integrasi yang menggunakannya.",
     });
 
     add({
       id: "api-key-unused",
-      title: "Never-used API keys",
-      detail: "Unused credentials should be revoked rather than left active.",
-      category: "API access",
+      title: "Kunci API yang belum pernah digunakan",
+      detail: "Kredensial yang tidak digunakan sebaiknya dicabut, bukan dibiarkan aktif.",
+      category: "Akses API",
       severity: "low",
       status: unusedKeys.length > 0 ? "monitor" : "passing",
       evidence:
         unusedKeys.length > 0
-          ? `${unusedKeys.length} active key(s) have never made a request.`
-          : "Every active key has been used at least once.",
-      remediation: "Revoke keys that are no longer needed.",
+          ? `${unusedKeys.length} kunci aktif belum pernah digunakan untuk mengirim permintaan.`
+          : "Semua kunci aktif telah digunakan setidaknya satu kali.",
+      remediation: "Cabut kunci yang tidak lagi diperlukan.",
     });
 
     add({
       id: "ip-allowlist",
-      title: "IP allowlist rules",
+      title: "Aturan daftar izin IP",
       detail:
-        "Restricting API and admin access by source IP blocks credential reuse from unknown networks.",
-      category: "Network",
+        "Membatasi akses API dan admin berdasarkan alamat IP sumber mencegah penyalahgunaan kredensial dari jaringan yang tidak dikenal.",
+      category: "Jaringan",
       severity: "medium",
       status: ipAllowlistRules > 0 ? "passing" : "monitor",
       evidence:
         ipAllowlistRules > 0
-          ? `${ipAllowlistRules} allowlist rule(s) configured.`
-          : "No IP allowlist rules configured for this workspace.",
-      remediation: "Add allowlist entries for your office/CI egress IPs under Security settings.",
+          ? `${ipAllowlistRules} aturan daftar izin telah dikonfigurasi.`
+          : "Belum ada aturan daftar izin IP untuk ruang kerja ini.",
+      remediation: "Tambahkan alamat IP keluar kantor/CI ke daftar izin di Pengaturan keamanan.",
     });
 
     add({
       id: "password-policy",
-      title: "Password policy",
-      detail: "Minimum length, complexity, and lockout thresholds for password sign-in.",
-      category: "Authentication",
+      title: "Kebijakan kata sandi",
+      detail:
+        "Ketentuan panjang minimum, kompleksitas, dan batas penguncian untuk login dengan kata sandi.",
+      category: "Autentikasi",
       severity: "high",
       status: policyRow ? "passing" : "action_required",
       evidence: policyRow
-        ? `Configured: min length ${policyRow.min_length ?? "—"}, lockout after ${policyRow.max_failed_attempts ?? "—"} failed attempts.`
-        : "No password policy row found — platform defaults apply.",
-      remediation: "Define an explicit password policy including a lockout threshold.",
+        ? `Dikonfigurasi: panjang minimum ${policyRow.min_length ?? "—"}, akun dikunci setelah ${policyRow.max_failed_attempts ?? "—"} percobaan gagal.`
+        : "Kebijakan kata sandi belum ditentukan — pengaturan bawaan platform digunakan.",
+      remediation:
+        "Tentukan kebijakan kata sandi secara eksplisit, termasuk batas percobaan sebelum akun dikunci.",
     });
 
     add({
       id: "brute-force",
-      title: "Failed sign-in volume (24h)",
-      detail: "Sustained failures indicate credential stuffing or brute-force attempts.",
-      category: "Threat detection",
+      title: "Jumlah login gagal (24 jam)",
+      detail:
+        "Kegagalan login yang berulang dapat mengindikasikan pencurian kredensial atau serangan brute force.",
+      category: "Deteksi ancaman",
       severity: failed24 >= 50 ? "high" : "medium",
       status: failed24 >= 50 ? "action_required" : failed24 > 0 ? "monitor" : "passing",
-      evidence: `${failed24} failed sign-in attempt(s) in the last 24 hours; ${lockedAccounts} account(s) currently locked.`,
+      evidence: `${failed24} percobaan login gagal dalam 24 jam terakhir; ${lockedAccounts} akun sedang dikunci.`,
       remediation:
-        "Review the Security Center threat tab and block offending IPs via the allowlist.",
+        "Tinjau tab ancaman di Pusat Keamanan dan blokir alamat IP terkait melalui daftar izin.",
     });
 
     add({
       id: "high-sev-events",
-      title: "High-severity security events (7d)",
-      detail: "Events recorded by the platform with high or critical severity.",
-      category: "Threat detection",
+      title: "Peristiwa keamanan berisiko tinggi (7 hari)",
+      detail: "Peristiwa yang dicatat platform dengan tingkat risiko tinggi atau kritis.",
+      category: "Deteksi ancaman",
       severity: "high",
       status: highSevEvents7 > 0 ? "action_required" : "passing",
-      evidence: `${highSevEvents7} high/critical event(s) in the last 7 days.`,
-      remediation: "Triage each event in the Security Center audit timeline.",
+      evidence: `${highSevEvents7} peristiwa berisiko tinggi/kritis dalam 7 hari terakhir.`,
+      remediation: "Tinjau setiap peristiwa pada linimasa audit di Pusat Keamanan.",
     });
 
     add({
       id: "webhook-failures",
-      title: "Failed webhook deliveries (24h)",
-      detail: "Repeated delivery failures can hide rejected or tampered payloads.",
-      category: "Webhooks",
+      title: "Pengiriman webhook gagal (24 jam)",
+      detail: "Kegagalan pengiriman berulang dapat menyamarkan payload yang ditolak atau diubah.",
+      category: "Webhook",
       severity: "medium",
       status:
         webhookFailures24 > 10 ? "action_required" : webhookFailures24 > 0 ? "monitor" : "passing",
-      evidence: `${webhookFailures24} failed delivery attempt(s) in the last 24 hours.`,
-      remediation: "Inspect the dead-letter queue and re-drive or disable the failing endpoint.",
+      evidence: `${webhookFailures24} percobaan pengiriman gagal dalam 24 jam terakhir.`,
+      remediation:
+        "Periksa antrean pesan gagal, lalu kirim ulang atau nonaktifkan endpoint yang bermasalah.",
     });
 
     add({
       id: "api-errors",
-      title: "API gateway 4xx/5xx responses (24h)",
-      detail: "A spike in rejected API calls often maps to abuse or a misconfigured integration.",
-      category: "API access",
+      title: "Respons 4xx/5xx dari gateway API (24 jam)",
+      detail:
+        "Lonjakan panggilan API yang ditolak sering menandakan penyalahgunaan atau integrasi yang salah konfigurasi.",
+      category: "Akses API",
       severity: "low",
       status: apiErrors24 > 100 ? "monitor" : "passing",
-      evidence: `${apiErrors24} error response(s) in the last 24 hours.`,
-      remediation: "Correlate with the gateway logs to confirm the caller and scope.",
+      evidence: `${apiErrors24} respons kesalahan dalam 24 jam terakhir.`,
+      remediation: "Cocokkan dengan log gateway untuk memastikan pemanggil dan cakupan izinnya.",
     });
 
     add({
       id: "retention",
-      title: "Data retention policies",
-      detail: "Retention windows limit how long personal data is stored (GDPR art. 5).",
-      category: "Compliance",
+      title: "Kebijakan retensi data",
+      detail: "Jangka waktu retensi membatasi lama penyimpanan data pribadi (GDPR pasal 5).",
+      category: "Kepatuhan",
       severity: "medium",
       status:
         retentionPolicies === 0 ? "action_required" : retentionEnforced ? "passing" : "monitor",
       evidence:
         retentionPolicies === 0
-          ? "No retention policies defined for this workspace."
+          ? "Belum ada kebijakan retensi untuk ruang kerja ini."
           : retentionEnforced
-            ? `${activeRetention.length} active retention polic${activeRetention.length === 1 ? "y" : "ies"}; at least one ran in the last 7 days.`
-            : `${retentionPolicies} retention polic${retentionPolicies === 1 ? "y is" : "ies are"} defined but none has run in the last 7 days — nothing is enforcing them, so no data is being purged.`,
+            ? `${activeRetention.length} kebijakan retensi aktif; setidaknya satu dijalankan dalam 7 hari terakhir.`
+            : `${retentionPolicies} kebijakan retensi telah dibuat, tetapi tidak ada yang dijalankan dalam 7 hari terakhir — kebijakan belum diterapkan sehingga data belum dihapus.`,
       remediation:
         retentionPolicies === 0
-          ? "Define retention windows under Compliance → Data retention."
-          : "Schedule public.run_retention_policies() (for example daily with pg_cron). It exists in the database but is not scheduled by default.",
+          ? "Tentukan jangka waktu retensi di Kepatuhan → Retensi data."
+          : "Jadwalkan public.run_retention_policies() (misalnya setiap hari dengan pg_cron). Fungsi ini tersedia di database, tetapi belum dijadwalkan secara bawaan.",
     });
 
     add({
       id: "gdpr-requests",
-      title: "Pending GDPR requests",
-      detail: "Subject access and erasure requests must be answered within 30 days.",
-      category: "Compliance",
+      title: "Permintaan GDPR yang tertunda",
+      detail: "Permintaan akses dan penghapusan data harus ditangani dalam 30 hari.",
+      category: "Kepatuhan",
       severity: "medium",
       status: gdprOpen > 0 ? "action_required" : "passing",
-      evidence: `${gdprOpen} pending request(s).`,
-      remediation: "Process pending requests in the Compliance Center.",
+      evidence: `${gdprOpen} permintaan masih tertunda.`,
+      remediation: "Tangani permintaan tertunda di Pusat Kepatuhan.",
     });
 
     const surfaces: SurfaceStatus[] = [
@@ -386,69 +391,69 @@ export const getSecurityScan = createServerFn({ method: "GET" })
         guard: "guardCronRequest · x-cron-token",
         status: cronTokenSet ? "protected" : "unprotected",
         note: cronTokenSet
-          ? "Fails closed on missing/invalid token (401)."
-          : "INTERNAL_CRON_TOKEN unset — endpoint rejects all callers (401) and the job will not run.",
+          ? "Permintaan ditolak jika token tidak tersedia atau tidak valid (401)."
+          : "INTERNAL_CRON_TOKEN belum diatur — endpoint menolak semua pemanggil (401) dan tugas tidak akan berjalan.",
       })),
       {
         id: "endpoint-whatsapp-webhook",
         name: "/api/public/webhooks/whatsapp",
         kind: "endpoint",
-        guard: "Meta HMAC signature + verify token",
+        guard: "Tanda tangan HMAC Meta + token verifikasi",
         status: metaAppSecretSet ? "protected" : "degraded",
         note: metaAppSecretSet
-          ? `Signature verification active · ${verifyTokens} verify token(s) registered.`
-          : "META_APP_SECRET missing — payload signatures cannot be verified.",
+          ? `Verifikasi tanda tangan aktif · ${verifyTokens} token verifikasi terdaftar.`
+          : "META_APP_SECRET belum tersedia — tanda tangan payload tidak dapat diverifikasi.",
       },
       {
         id: "endpoint-gateway",
-        name: "/api/v1/* (API gateway)",
+        name: "/api/v1/* (gateway API)",
         kind: "endpoint",
-        guard: "Bearer API key + scope enforcement + IP allowlist",
+        guard: "Kunci API Bearer + pembatasan cakupan izin + daftar izin IP",
         status: keysWithoutScopes.length > 0 ? "degraded" : "protected",
         note:
           keysWithoutScopes.length > 0
-            ? `${keysWithoutScopes.length} active key(s) carry no scopes.`
-            : `${activeKeys.length} active key(s), all scoped.`,
+            ? `${keysWithoutScopes.length} kunci aktif tidak memiliki cakupan izin.`
+            : `${activeKeys.length} kunci aktif, semuanya memiliki cakupan izin.`,
       },
       {
         id: "policy-rls",
-        name: "Row Level Security (workspace isolation)",
+        name: "Keamanan tingkat baris (isolasi ruang kerja)",
         kind: "policy",
-        guard: "RLS policies scoped to workspace membership",
+        guard: "Kebijakan RLS dibatasi berdasarkan keanggotaan ruang kerja",
         status: workspaceId ? "protected" : "degraded",
         note: workspaceId
-          ? "All reads in this scan executed as the signed-in user under RLS."
-          : "No workspace membership resolved for the current user.",
+          ? "Semua pembacaan dalam pemindaian ini dijalankan sebagai pengguna yang masuk dengan perlindungan RLS."
+          : "Keanggotaan ruang kerja untuk pengguna saat ini tidak ditemukan.",
       },
       {
         id: "policy-password",
-        name: "Password & lockout policy",
+        name: "Kebijakan kata sandi dan penguncian",
         kind: "policy",
-        guard: "password_policy table",
+        guard: "Tabel password_policy",
         status: policyRow ? "protected" : "unprotected",
-        note: policyRow ? "Custom policy active." : "Using platform defaults.",
+        note: policyRow ? "Kebijakan khusus aktif." : "Menggunakan pengaturan bawaan platform.",
       },
       {
         id: "policy-ip",
-        name: "IP allowlisting",
+        name: "Daftar izin IP",
         kind: "policy",
-        guard: "ip_allowlists table",
+        guard: "Tabel ip_allowlists",
         status: ipAllowlistRules > 0 ? "protected" : "degraded",
-        note: `${ipAllowlistRules} rule(s) configured.`,
+        note: `${ipAllowlistRules} aturan telah dikonfigurasi.`,
       },
       {
         id: "policy-retention",
-        name: "Data retention",
+        name: "Retensi data",
         kind: "policy",
-        guard: "data_retention_policies table",
+        guard: "Tabel data_retention_policies",
         status:
           retentionPolicies === 0 ? "unprotected" : retentionEnforced ? "protected" : "degraded",
         note:
           retentionPolicies === 0
-            ? "No policies configured."
+            ? "Belum ada kebijakan yang dikonfigurasi."
             : retentionEnforced
-              ? `${retentionPolicies} policy/policies configured and running.`
-              : `${retentionPolicies} policy/policies configured but none has run in 7 days — not enforced.`,
+              ? `${retentionPolicies} kebijakan telah dikonfigurasi dan dijalankan.`
+              : `${retentionPolicies} kebijakan telah dikonfigurasi, tetapi tidak ada yang dijalankan dalam 7 hari terakhir — kebijakan belum diterapkan.`,
       },
     ];
 
@@ -460,9 +465,9 @@ export const getSecurityScan = createServerFn({ method: "GET" })
       const failure = source ? r.unavailable.find((u) => u.source === source) : undefined;
       if (failure) {
         issue.status = "monitor";
-        issue.evidence = `Could not be checked — the ${failure.source} data could not be read (${failure.reason}).`;
+        issue.evidence = `Tidak dapat diperiksa — data ${failure.source} tidak dapat dibaca (${failure.reason}).`;
         issue.remediation =
-          "Fix the failing query or the database permissions, then re-run the scan.";
+          "Perbaiki kueri yang gagal atau izin database, lalu jalankan ulang pemindaian.";
       }
     }
     const surfaceSources: Array<[string, string]> = [
@@ -476,7 +481,7 @@ export const getSecurityScan = createServerFn({ method: "GET" })
       const failure = r.unavailable.find((u) => u.source === source);
       if (surface && failure) {
         surface.status = "degraded";
-        surface.note = `Could not be read (${failure.reason}).`;
+        surface.note = `Data tidak dapat dibaca (${failure.reason}).`;
       }
     }
 

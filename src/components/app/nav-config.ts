@@ -727,7 +727,7 @@ export const NAV_ITEMS: NavItem[] = [
   },
   {
     to: "/automations",
-    label: "Advanced Workflows",
+    label: "Alur Kerja Lanjutan",
     icon: Zap,
     group: "automation",
     permission: "page.automations",
@@ -1230,7 +1230,7 @@ export const NESTED_NAV: NestedNavNode[] = [
   { to: "/contacts", label: "Contacts", icon: Users },
   { to: "/deals", label: "Deals", icon: Handshake },
   { to: "/campaigns", label: "Campaigns", icon: Send },
-  { to: "/automations", label: "Automations", icon: Zap },
+  { to: "/automations", label: "Otomatisasi", icon: Zap },
   { to: "/ai-studio", label: "AI Studio", icon: Sparkles },
   { to: "/knowledge", label: "Knowledge Base", icon: BookOpen },
   { to: "/analytics", label: "Analitik", icon: BarChart3 },

@@ -3,8 +3,8 @@ import { AppTopbar } from "@/components/app/app-topbar";
 import { WhatsAppTemplatesPanel } from "@/components/app/whatsapp/whatsapp-templates-panel";
 
 export const Route = createFileRoute("/_authenticated/whatsapp-templates/create")({
-  staticData: { breadcrumb: "Create" },
-  head: () => ({ meta: [{ title: "Create Meta Template" }] }),
+  staticData: { breadcrumb: "Buat" },
+  head: () => ({ meta: [{ title: "Buat templat Meta" }] }),
   component: CreateMetaTemplatePage,
 });
 
@@ -15,8 +15,8 @@ function CreateMetaTemplatePage() {
   return (
     <>
       <AppTopbar
-        title="Create Meta Template"
-        subtitle="Upload media, save a draft, or submit to WhatsApp for review"
+        title="Buat templat Meta"
+        subtitle="Unggah media, simpan sebagai draf, atau kirim ke WhatsApp untuk ditinjau"
       />
       <main className="p-6 max-w-7xl w-full mx-auto">
         <WhatsAppTemplatesPanel createOnMount />

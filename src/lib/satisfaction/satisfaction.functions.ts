@@ -10,6 +10,17 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { sbAny } from "@/lib/supabase/untyped";
+import {
+  buildResolvedSurveyIdempotencyKey,
+  buildSurveyUrl,
+  buildWhatsAppCsatPayload,
+  isSurveyCooldownActive,
+  SURVEY_COOLDOWN_MS,
+} from "@/lib/satisfaction/survey-follow-up";
+
+const SENTIMENT_DEMO_SEED_KEY = "sentiment-demo-v1";
+const AGENT_RATINGS_DEMO_SEED_KEY = "agent-ratings-demo-v1";
+const DEPARTMENT_RATINGS_DEMO_SEED_KEY = "department-ratings-demo-v1";
 
 async function getWorkspaceId(userId: string): Promise<string> {
   const { supabaseAdmin } = await import("@/lib/demo/admin-write-guard.server");
@@ -235,6 +246,181 @@ export const listResponses = createServerFn({ method: "GET" })
     return rows ?? [];
   });
 
+export const createSentimentDemoData = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => z.object({}).parse(input ?? {}))
+  .handler(async ({ context }) => {
+    const workspaceId = await getWorkspaceId(context.userId);
+    const admin = sbAny(context.supabase);
+    const { data: existing, error: existingError } = await admin
+      .from("csat_responses")
+      .select("id")
+      .eq("workspace_id", workspaceId)
+      .contains("metadata", { seed_key: SENTIMENT_DEMO_SEED_KEY })
+      .limit(1)
+      .maybeSingle();
+    if (existingError) throw new Error(existingError.message);
+    if (existing) return { created: 0, alreadyExists: true };
+
+    const now = Date.now();
+    const sampleResponses = [
+      {
+        rating: 5,
+        nps_score: 10,
+        ces_score: 7,
+        score_type: "csat",
+        comment: "Pelayanan sangat cepat dan membantu. Semua kebutuhan saya terselesaikan.",
+        sentiment: "positive",
+        submitted_at: new Date(now - 24 * 60 * 60 * 1000).toISOString(),
+      },
+      {
+        rating: 3,
+        nps_score: 7,
+        ces_score: 4,
+        score_type: "csat",
+        comment: "Layanan cukup baik, tetapi waktu tunggu masih bisa ditingkatkan.",
+        sentiment: "neutral",
+        submitted_at: new Date(now - 3 * 24 * 60 * 60 * 1000).toISOString(),
+      },
+      {
+        rating: 1,
+        nps_score: 3,
+        ces_score: 2,
+        score_type: "csat",
+        comment: "Saya harus menunggu lama dan masalah belum terselesaikan.",
+        sentiment: "negative",
+        submitted_at: new Date(now - 7 * 24 * 60 * 60 * 1000).toISOString(),
+      },
+    ].map((response) => ({
+      ...response,
+      workspace_id: workspaceId,
+      is_published: false,
+      metadata: { seed_key: SENTIMENT_DEMO_SEED_KEY, source: "demo" },
+    }));
+
+    const { data, error } = await admin
+      .from("csat_responses")
+      .insert(sampleResponses as never)
+      .select("id");
+    if (error) throw new Error(error.message);
+    return { created: data?.length ?? 0, alreadyExists: false };
+  });
+
+export const createAgentRatingsDemoData = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => z.object({}).parse(input ?? {}))
+  .handler(async ({ context }) => {
+    const workspaceId = await getWorkspaceId(context.userId);
+    const supabase = sbAny(context.supabase);
+    const { data: existing, error: existingError } = await supabase
+      .from("csat_responses")
+      .select("id")
+      .eq("workspace_id", workspaceId)
+      .contains("metadata", { seed_key: AGENT_RATINGS_DEMO_SEED_KEY })
+      .limit(1)
+      .maybeSingle();
+    if (existingError) throw new Error(existingError.message);
+    if (existing) return { created: 0, alreadyExists: true };
+
+    const { data: members, error: membersError } = await supabase
+      .from("workspace_members")
+      .select("user_id")
+      .eq("workspace_id", workspaceId)
+      .eq("status", "active")
+      .order("created_at", { ascending: true })
+      .limit(3);
+    if (membersError) throw new Error(membersError.message);
+    const agentIds = (members ?? []).map((member) => member.user_id as string);
+    if (!agentIds.length) throw new Error("No active workspace members found for sample ratings");
+
+    const now = Date.now();
+    const sampleResponses = [
+      { rating: 5, nps_score: 10, ces_score: 7 },
+      { rating: 4, nps_score: 9, ces_score: 6 },
+      { rating: 3, nps_score: 7, ces_score: 4 },
+    ].map((response, index) => ({
+      ...response,
+      workspace_id: workspaceId,
+      agent_id: agentIds[index % agentIds.length],
+      score_type: "csat",
+      submitted_at: new Date(now - (index + 1) * 24 * 60 * 60 * 1000).toISOString(),
+      metadata: { seed_key: AGENT_RATINGS_DEMO_SEED_KEY, source: "demo" },
+    }));
+
+    const { data, error } = await supabase
+      .from("csat_responses")
+      .insert(sampleResponses as never)
+      .select("id");
+    if (error) throw new Error(error.message);
+    return { created: data?.length ?? 0, alreadyExists: false };
+  });
+
+export const createDepartmentRatingsDemoData = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => z.object({}).parse(input ?? {}))
+  .handler(async ({ context }) => {
+    const workspaceId = await getWorkspaceId(context.userId);
+    const supabase = sbAny(context.supabase);
+    const { data: existing, error: existingError } = await supabase
+      .from("csat_responses")
+      .select("id")
+      .eq("workspace_id", workspaceId)
+      .contains("metadata", { seed_key: DEPARTMENT_RATINGS_DEMO_SEED_KEY })
+      .limit(1)
+      .maybeSingle();
+    if (existingError) throw new Error(existingError.message);
+    if (existing) return { created: 0, alreadyExists: true };
+
+    const { data: departments, error: departmentsError } = await supabase
+      .from("departments")
+      .select("id")
+      .eq("workspace_id", workspaceId)
+      .eq("is_active", true)
+      .order("created_at", { ascending: true })
+      .limit(3);
+    if (departmentsError) throw new Error(departmentsError.message);
+    const departmentIds = (departments ?? []).map((department: { id: string }) => department.id);
+    if (!departmentIds.length) {
+      throw new Error("Tambahkan departemen aktif terlebih dahulu untuk membuat data contoh");
+    }
+
+    const scoresByDepartment = [
+      [
+        { rating: 5, nps_score: 10, ces_score: 7 },
+        { rating: 5, nps_score: 10, ces_score: 6 },
+        { rating: 4, nps_score: 9, ces_score: 6 },
+      ],
+      [
+        { rating: 4, nps_score: 9, ces_score: 6 },
+        { rating: 4, nps_score: 8, ces_score: 5 },
+        { rating: 3, nps_score: 7, ces_score: 4 },
+      ],
+      [
+        { rating: 3, nps_score: 7, ces_score: 4 },
+        { rating: 2, nps_score: 6, ces_score: 3 },
+        { rating: 4, nps_score: 8, ces_score: 5 },
+      ],
+    ];
+    const now = Date.now();
+    const sampleResponses = departmentIds.flatMap((departmentId, departmentIndex) =>
+      scoresByDepartment[departmentIndex].map((score, responseIndex) => ({
+        ...score,
+        workspace_id: workspaceId,
+        department_id: departmentId,
+        score_type: "csat",
+        submitted_at: new Date(now - (responseIndex + 1) * 24 * 60 * 60 * 1000).toISOString(),
+        metadata: { seed_key: DEPARTMENT_RATINGS_DEMO_SEED_KEY, source: "demo" },
+      })),
+    );
+
+    const { data, error } = await supabase
+      .from("csat_responses")
+      .insert(sampleResponses as never)
+      .select("id");
+    if (error) throw new Error(error.message);
+    return { created: data?.length ?? 0, alreadyExists: false };
+  });
+
 export const publishReview = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((input: unknown) =>
@@ -267,6 +453,7 @@ type Resp = {
   department_id: string | null;
   comment: string | null;
   sentiment: string | null;
+  metadata: { seed_key?: string } | null;
   submitted_at: string;
 };
 
@@ -317,7 +504,7 @@ export const satisfactionAnalytics = createServerFn({ method: "GET" })
     let q = sbAny(context.supabase)
       .from("csat_responses")
       .select(
-        "rating, nps_score, ces_score, score_type, agent_id, department_id, comment, sentiment, submitted_at",
+        "rating, nps_score, ces_score, score_type, agent_id, department_id, comment, sentiment, metadata, submitted_at",
       )
       .eq("workspace_id", workspaceId)
       .gte("submitted_at", since);
@@ -346,7 +533,15 @@ export const satisfactionAnalytics = createServerFn({ method: "GET" })
     for (const r of responses)
       if (r.sentiment) sentiment[r.sentiment] = (sentiment[r.sentiment] ?? 0) + 1;
 
-    return { metrics, trend, sentiment, recent: responses.slice(0, 20) };
+    return {
+      metrics,
+      trend,
+      sentiment,
+      recent: responses.slice(0, 20),
+      hasDemoSentimentData: responses.some(
+        (response) => response.metadata?.seed_key === SENTIMENT_DEMO_SEED_KEY,
+      ),
+    };
   });
 
 export const agentRatings = createServerFn({ method: "GET" })
@@ -648,6 +843,186 @@ export const deleteAutomation = createServerFn({ method: "POST" })
   });
 
 /* ============================ Send / Trigger ============================ */
+
+export const dispatchResolvedSurvey = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) =>
+    z
+      .object({
+        ticketId: z.string().uuid(),
+        channel: z.enum(["whatsapp"]).default("whatsapp"),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const workspaceId = await getWorkspaceId(context.userId);
+    const admin = sbAny(context.supabase);
+
+    const { data: conversation, error: conversationError } = await admin
+      .from("conversations")
+      .select(
+        "id, workspace_id, channel, channel_account_id, contact_id, external_conversation_id, metadata, assigned_to",
+      )
+      .eq("id", data.ticketId)
+      .eq("workspace_id", workspaceId)
+      .maybeSingle();
+    if (conversationError) throw new Error(conversationError.message);
+    if (!conversation) return { ok: false, reason: "conversation_not_found" };
+
+    const conv = conversation as {
+      id: string;
+      workspace_id: string;
+      channel: string;
+      channel_account_id: string | null;
+      contact_id: string | null;
+      external_conversation_id: string | null;
+      metadata: Record<string, unknown> | null;
+      assigned_to: string | null;
+    };
+    if (conv.channel !== "whatsapp" && conv.channel !== "whatsapp_cloud") {
+      return { ok: false, reason: "unsupported_channel" };
+    }
+
+    const { data: existing } = await admin
+      .from("csat_responses")
+      .select("id, created_at")
+      .eq("workspace_id", workspaceId)
+      .eq("ticket_id", conv.id)
+      .gte("created_at", new Date(Date.now() - SURVEY_COOLDOWN_MS).toISOString())
+      .limit(1)
+      .maybeSingle();
+    if (existing && isSurveyCooldownActive((existing as { created_at: string }).created_at)) {
+      return { ok: false, reason: "cooldown_active" };
+    }
+
+    const { data: automation, error: automationError } = await admin
+      .from("survey_automations")
+      .select("id, survey_id, delay_minutes, run_count, csat_surveys(*)")
+      .eq("workspace_id", workspaceId)
+      .eq("is_active", true)
+      .eq("channel", "whatsapp")
+      .in("trigger_event", ["ticket.resolved", "conversation.closed"])
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (automationError) throw new Error(automationError.message);
+    if (!automation) return { ok: false, reason: "automation_not_configured" };
+
+    const surveyRow = (
+      automation as unknown as {
+        csat_surveys: Record<string, unknown> | Record<string, unknown>[] | null;
+      }
+    ).csat_surveys;
+    const survey = Array.isArray(surveyRow) ? (surveyRow[0] ?? null) : surveyRow;
+    if (!survey || survey.is_active !== true) return { ok: false, reason: "survey_inactive" };
+
+    const accountId = conv.channel_account_id;
+    if (!accountId) return { ok: false, reason: "whatsapp_account_missing" };
+
+    const { data: account, error: accountError } = await admin
+      .from("channel_accounts")
+      .select("id, provider, status")
+      .eq("id", accountId)
+      .eq("workspace_id", workspaceId)
+      .maybeSingle();
+    if (accountError) throw new Error(accountError.message);
+    if (!account || (account as { status: string }).status !== "connected") {
+      return { ok: false, reason: "whatsapp_account_disconnected" };
+    }
+
+    let toAddress = "";
+    if (conv.contact_id) {
+      const { data: contact } = await admin
+        .from("contacts")
+        .select("phone")
+        .eq("id", conv.contact_id)
+        .eq("workspace_id", workspaceId)
+        .maybeSingle();
+      toAddress = (contact as { phone: string | null } | null)?.phone ?? "";
+    }
+    if (!toAddress) {
+      const meta = conv.metadata ?? {};
+      if (typeof meta.chat_id === "string") toAddress = meta.chat_id;
+    }
+    if (!toAddress && conv.external_conversation_id) {
+      const parts = conv.external_conversation_id.split(":").filter(Boolean);
+      toAddress = parts.at(-1) ?? "";
+    }
+    if (!toAddress) return { ok: false, reason: "recipient_missing" };
+
+    const { data: pending, error: pendingError } = await admin
+      .from("csat_responses")
+      .insert({
+        workspace_id: workspaceId,
+        survey_id: (survey as { id: string }).id,
+        ticket_id: conv.id,
+        contact_id: conv.contact_id,
+        agent_id: conv.assigned_to,
+        metadata: {
+          channel: "whatsapp",
+          sent_at: null,
+          status: "pending",
+        },
+      } as never)
+      .select("id, response_token")
+      .single();
+    if (pendingError) throw new Error(pendingError.message);
+
+    const pendingRow = pending as { id: string; response_token: string };
+    const publicToken = survey.public_token as string;
+    const surveyUrl = buildSurveyUrl(
+      publicToken,
+      pendingRow.response_token,
+      conv.id,
+      process.env.APP_ORIGIN,
+    );
+    const idempotencyKey = buildResolvedSurveyIdempotencyKey(conv.id, pendingRow.response_token);
+
+    const { error: outboxError } = await admin.from("message_outbox").insert({
+      workspace_id: workspaceId,
+      channel_account_id: accountId,
+      conversation_id: conv.id,
+      provider: (account as { provider: string }).provider,
+      to_address: toAddress,
+      payload: buildWhatsAppCsatPayload({
+        surveyUrl,
+        responseToken: pendingRow.response_token,
+        ticketId: conv.id,
+      }),
+      idempotency_key: idempotencyKey,
+      status: "queued",
+    } as never);
+    if (outboxError) {
+      await admin
+        .from("csat_responses")
+        .delete()
+        .eq("id", pendingRow.id)
+        .eq("workspace_id", workspaceId);
+      throw new Error(outboxError.message);
+    }
+
+    await admin
+      .from("csat_responses")
+      .update({
+        metadata: {
+          channel: "whatsapp",
+          sent_at: new Date().toISOString(),
+          status: "sent",
+        },
+      } as never)
+      .eq("id", pendingRow.id)
+      .eq("workspace_id", workspaceId);
+
+    await admin
+      .from("survey_automations")
+      .update({
+        run_count: ((automation as { run_count?: number }).run_count ?? 0) + 1,
+        last_run_at: new Date().toISOString(),
+      } as never)
+      .eq("id", (automation as { id: string }).id);
+
+    return { ok: true, responseToken: pendingRow.response_token };
+  });
 
 /**
  * Send a survey manually (or from a workflow node) to a contact or ticket.

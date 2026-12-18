@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
+import { id } from "date-fns/locale";
 import { Inbox, Loader2, User2, Search, ChevronRight, AlertCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -32,12 +33,11 @@ function deriveStatus(response: Record<string, unknown> | null): {
   const raw = (response?.status ?? response?.state) as string | undefined;
   const key = (raw ?? "received").toString().toLowerCase();
   if (["completed", "complete", "success", "submitted"].includes(key))
-    return { label: "Completed", tone: "success" };
-  if (["failed", "error", "rejected"].includes(key))
-    return { label: "Failed", tone: "destructive" };
+    return { label: "Selesai", tone: "success" };
+  if (["failed", "error", "rejected"].includes(key)) return { label: "Gagal", tone: "destructive" };
   if (["partial", "pending", "in_progress"].includes(key))
-    return { label: "Partial", tone: "warning" };
-  return { label: "Received", tone: "default" };
+    return { label: "Sebagian", tone: "warning" };
+  return { label: "Diterima", tone: "default" };
 }
 
 function toneClass(tone: "default" | "success" | "warning" | "destructive") {
@@ -54,10 +54,10 @@ function toneClass(tone: "default" | "success" | "warning" | "destructive") {
 }
 
 function safeDistanceToNow(dateStr: string | null | undefined): string {
-  if (!dateStr) return "unknown";
+  if (!dateStr) return "tidak diketahui";
   const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return "unknown";
-  return formatDistanceToNow(d, { addSuffix: true });
+  if (isNaN(d.getTime())) return "tidak diketahui";
+  return formatDistanceToNow(d, { addSuffix: true, locale: id });
 }
 
 function extractMessage(response: Record<string, unknown> | null): string {
@@ -141,11 +141,11 @@ export function WhatsAppFormSubmissionsDialog({
         <DialogHeader className="p-4 border-b border-border">
           <DialogTitle className="flex items-center gap-2">
             <Inbox className="w-4 h-4 text-primary" />
-            Submissions
+            Kiriman
             {formName && <span className="text-muted-foreground font-normal">· {formName}</span>}
           </DialogTitle>
           <DialogDescription>
-            Every response received from this WhatsApp form, newest first.
+            Semua respons yang diterima dari formulir WhatsApp ini, diurutkan dari yang terbaru.
           </DialogDescription>
         </DialogHeader>
 
@@ -157,7 +157,7 @@ export function WhatsAppFormSubmissionsDialog({
                 <Input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search contact or message"
+                  placeholder="Cari kontak atau pesan"
                   className="pl-8 h-8 text-sm"
                 />
               </div>
@@ -165,23 +165,23 @@ export function WhatsAppFormSubmissionsDialog({
             <ScrollArea className="flex-1">
               {submissions.isLoading ? (
                 <div className="p-6 text-xs text-muted-foreground inline-flex items-center gap-2">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" /> Memuat
                 </div>
               ) : submissions.isError ? (
                 <div className="p-6 text-center">
                   <AlertCircle className="w-8 h-8 mx-auto text-destructive mb-2" />
-                  <div className="text-xs text-destructive">Failed to load submissions</div>
+                  <div className="text-xs text-destructive">Gagal memuat kiriman</div>
                   <div className="text-[11px] text-muted-foreground mt-1">
                     {submissions.error instanceof Error
                       ? submissions.error.message
-                      : "Unknown error"}
+                      : "Kesalahan tidak diketahui"}
                   </div>
                 </div>
               ) : filtered.length === 0 ? (
                 <div className="p-6 text-center">
                   <Inbox className="w-8 h-8 mx-auto text-muted-foreground mb-2" />
                   <div className="text-xs text-muted-foreground">
-                    {submissions.data?.length ? "No matches" : "No submissions yet"}
+                    {submissions.data?.length ? "Tidak ada hasil" : "Belum ada kiriman"}
                   </div>
                 </div>
               ) : (
@@ -202,7 +202,7 @@ export function WhatsAppFormSubmissionsDialog({
                           <div className="flex items-center gap-1.5 min-w-0">
                             <User2 className="w-3 h-3 text-muted-foreground shrink-0" />
                             <span className="text-xs font-medium truncate">
-                              {s.contact_name || s.contact_wa_id || "Anonymous"}
+                              {s.contact_name || s.contact_wa_id || "Anonim"}
                             </span>
                           </div>
                           <ChevronRight className="w-3 h-3 text-muted-foreground shrink-0" />
@@ -239,7 +239,7 @@ export function WhatsAppFormSubmissionsDialog({
                 <div>
                   <Inbox className="w-8 h-8 mx-auto text-muted-foreground mb-2" />
                   <div className="text-xs text-muted-foreground">
-                    Select a submission to view its details.
+                    Pilih kiriman untuk melihat detailnya.
                   </div>
                 </div>
               </div>
@@ -262,7 +262,7 @@ function SubmissionDetail({ submission }: { submission: SubmissionRow }) {
         <div className="space-y-1.5">
           <div className="flex items-center gap-2 flex-wrap">
             <div className="text-sm font-medium">
-              {submission.contact_name || submission.contact_wa_id || "Anonymous"}
+              {submission.contact_name || submission.contact_wa_id || "Anonim"}
             </div>
             <Badge variant="outline" className={`text-[11px] ${toneClass(status.tone)}`}>
               {status.label}
@@ -275,22 +275,24 @@ function SubmissionDetail({ submission }: { submission: SubmissionRow }) {
           )}
           <div className="text-[11px] text-muted-foreground flex flex-wrap gap-x-4">
             <span>
-              Received{" "}
+              Diterima{" "}
               {submission.received_at && !isNaN(new Date(submission.received_at).getTime())
                 ? formatZoned(new Date(submission.received_at), {
                     dateStyle: "medium",
                     timeStyle: "short",
                   })
-                : "unknown"}
+                : "tidak diketahui"}
             </span>
             <span>{safeDistanceToNow(submission.received_at)}</span>
           </div>
         </div>
 
         <div>
-          <div className="text-[11px] uppercase text-muted-foreground mb-2">Response fields</div>
+          <div className="text-[11px] uppercase text-muted-foreground mb-2">Bidang respons</div>
           {entries.length === 0 ? (
-            <div className="text-xs text-muted-foreground italic">No response data captured.</div>
+            <div className="text-xs text-muted-foreground italic">
+              Tidak ada data respons yang tercatat.
+            </div>
           ) : (
             <div className="rounded-control border border-border divide-y divide-border">
               {entries.map(([k, v]) => (

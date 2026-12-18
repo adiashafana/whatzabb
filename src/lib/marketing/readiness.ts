@@ -22,13 +22,13 @@ export type ReadinessSection =
 
 /** Human labels, so the Review step and a server error say the same thing. */
 export const SECTION_LABEL: Record<ReadinessSection, string> = {
-  channel: "Channel",
-  template: "Template",
-  sender: "WhatsApp sender",
-  variables: "Template variables",
-  media: "Header media",
-  audience: "Audience",
-  schedule: "Schedule",
+  channel: "Saluran",
+  template: "Templat",
+  sender: "Pengirim WhatsApp",
+  variables: "Variabel templat",
+  media: "Media header",
+  audience: "Audiens",
+  schedule: "Jadwal",
 };
 
 export interface ReadinessIssue {

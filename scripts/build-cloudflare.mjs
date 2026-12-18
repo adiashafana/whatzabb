@@ -57,6 +57,7 @@ const build = spawnSync(process.execPath, ["node_modules/vite/bin/vite.js", "bui
   env: {
     ...process.env,
     ...appModeEnv,
+    NODE_ENV: "production",
     NITRO_PRESET: nitroPreset,
   },
   stdio: "inherit",

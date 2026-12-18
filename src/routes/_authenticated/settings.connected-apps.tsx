@@ -14,13 +14,13 @@ import { connectedAppsQueryOptions } from "@/lib/oauth/connected-apps-query";
 import { useZonedDateFormatter } from "@/hooks/use-timezone";
 
 export const Route = createFileRoute("/_authenticated/settings/connected-apps")({
-  staticData: { breadcrumb: "Connected Apps" },
+  staticData: { breadcrumb: "Aplikasi terhubung" },
   head: () => ({
     meta: [
-      { title: "Connected Applications" },
+      { title: "Aplikasi terhubung" },
       {
         name: "description",
-        content: "Review and revoke third-party applications connected to your account.",
+        content: "Tinjau dan cabut akses aplikasi pihak ketiga yang terhubung ke akun Anda.",
       },
       { name: "robots", content: "noindex" },
     ],
@@ -29,8 +29,8 @@ export const Route = createFileRoute("/_authenticated/settings/connected-apps")(
   component: () => (
     <>
       <AppTopbar
-        title="Connected applications"
-        subtitle="Third-party apps that can access your the account via OAuth."
+        title="Aplikasi terhubung"
+        subtitle="Aplikasi pihak ketiga yang dapat mengakses akun Anda melalui OAuth."
       />
       <main className="p-6 space-y-6 max-w-7xl w-full mx-auto">
         <Suspense fallback={<Loader2 className="animate-spin" />}>
@@ -41,11 +41,11 @@ export const Route = createFileRoute("/_authenticated/settings/connected-apps")(
   ),
   errorComponent: ({ error }) => (
     <div className="p-6" role="alert">
-      <h1 className="font-display text-xl font-semibold">Connected applications</h1>
+      <h1 className="font-display text-xl font-semibold">Aplikasi terhubung</h1>
       <p className="text-sm text-destructive mt-2">{(error as Error).message}</p>
     </div>
   ),
-  notFoundComponent: () => <div className="p-6">Not found.</div>,
+  notFoundComponent: () => <div className="p-6">Tidak ditemukan.</div>,
 });
 
 function AppsList() {
@@ -58,7 +58,7 @@ function AppsList() {
     return (
       <Card>
         <CardContent className="py-12 text-center text-muted-foreground text-sm">
-          No connected applications.
+          Tidak ada aplikasi yang terhubung.
         </CardContent>
       </Card>
     );
@@ -75,22 +75,24 @@ function AppsList() {
               <AvatarFallback>{a.client?.name?.slice(0, 2).toUpperCase() ?? "?"}</AvatarFallback>
             </Avatar>
             <div className="flex-1">
-              <CardTitle className="text-base">{a.client?.name ?? "Unknown app"}</CardTitle>
+              <CardTitle className="text-base">
+                {a.client?.name ?? "Aplikasi tidak dikenal"}
+              </CardTitle>
               <p className="text-xs text-muted-foreground">
-                Connected {formatZoned(new Date(a.granted_at), { dateStyle: "short" })}
+                Terhubung {formatZoned(new Date(a.granted_at), { dateStyle: "short" })}
               </p>
             </div>
             <Button
               variant="outline"
               size="sm"
               onClick={async () => {
-                if (!confirm(`Revoke access for ${a.client?.name}?`)) return;
+                if (!confirm(`Cabut akses untuk ${a.client?.name}?`)) return;
                 await revoke({ data: { consentId: a.consent_id } });
                 qc.invalidateQueries({ queryKey: ["oauth", "connected-apps"] });
-                toast.success("Access revoked");
+                toast.success("Akses dicabut");
               }}
             >
-              <ShieldOff className="w-4 h-4" /> Revoke
+              <ShieldOff className="w-4 h-4" /> Cabut akses
             </Button>
           </CardHeader>
           <CardContent className="pt-0">

@@ -17,15 +17,15 @@ import type { RoutingRule } from "@/lib/widgets/widgets.functions";
 
 const SAMPLES: { label: string; sample: VisitorSample }[] = [
   {
-    label: "Home page (English)",
+    label: "Beranda (bahasa Inggris)",
     sample: { url: "https://acme.com/", language: "en", now: new Date().toISOString() },
   },
   {
-    label: "Pricing page (English)",
+    label: "Halaman harga (bahasa Inggris)",
     sample: { url: "https://acme.com/pricing", language: "en", now: new Date().toISOString() },
   },
   {
-    label: "Blog article (Spanish)",
+    label: "Artikel blog (bahasa Spanyol)",
     sample: {
       url: "https://acme.com/blog/hello-world",
       language: "es",
@@ -33,7 +33,7 @@ const SAMPLES: { label: string; sample: VisitorSample }[] = [
     },
   },
   {
-    label: "Checkout (French)",
+    label: "Pembayaran (bahasa Prancis)",
     sample: {
       url: "https://acme.com/checkout?step=2",
       language: "fr",
@@ -41,7 +41,7 @@ const SAMPLES: { label: string; sample: VisitorSample }[] = [
     },
   },
   {
-    label: "After hours (2am UTC)",
+    label: "Di luar jam operasional (02.00 UTC)",
     sample: {
       url: "https://acme.com/",
       language: "en",
@@ -70,9 +70,9 @@ export function RoutingRuleTester({ rules, chatbots }: Props) {
       <div className="mb-4 flex items-center gap-2">
         <FlaskConical className="size-5 text-primary" />
         <div>
-          <h3 className="font-bold text-lg">Test routing rules</h3>
+          <h3 className="font-bold text-lg">Uji aturan perutean</h3>
           <p className="text-muted-foreground text-sm">
-            Simulate a visitor to see which rule wins before you save.
+            Simulasikan pengunjung untuk melihat aturan yang digunakan sebelum menyimpan.
           </p>
         </div>
       </div>
@@ -80,10 +80,10 @@ export function RoutingRuleTester({ rules, chatbots }: Props) {
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-3">
           <div>
-            <Label>Preset scenario</Label>
+            <Label>Skenario prasetel</Label>
             <Select onValueChange={setSample}>
               <SelectTrigger>
-                <SelectValue placeholder="Load a sample visitor" />
+                <SelectValue placeholder="Muat contoh pengunjung" />
               </SelectTrigger>
               <SelectContent>
                 {SAMPLES.map((s) => (
@@ -95,7 +95,7 @@ export function RoutingRuleTester({ rules, chatbots }: Props) {
             </Select>
           </div>
           <div>
-            <Label>Visitor URL</Label>
+            <Label>URL pengunjung</Label>
             <Input
               value={visitor.url}
               onChange={(e) => setVisitor({ ...visitor, url: e.target.value })}
@@ -104,7 +104,7 @@ export function RoutingRuleTester({ rules, chatbots }: Props) {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label>Browser language</Label>
+              <Label>Bahasa browser</Label>
               <Input
                 value={visitor.language}
                 onChange={(e) => setVisitor({ ...visitor, language: e.target.value })}
@@ -112,7 +112,7 @@ export function RoutingRuleTester({ rules, chatbots }: Props) {
               />
             </div>
             <div>
-              <Label>Timezone</Label>
+              <Label>Zona waktu</Label>
               <Input
                 value={visitor.timezone ?? ""}
                 onChange={(e) => setVisitor({ ...visitor, timezone: e.target.value })}
@@ -121,7 +121,7 @@ export function RoutingRuleTester({ rules, chatbots }: Props) {
             </div>
           </div>
           <div>
-            <Label>Simulated time</Label>
+            <Label>Waktu simulasi</Label>
             <Input
               type="datetime-local"
               value={new Date(visitor.now).toISOString().slice(0, 16)}
@@ -135,7 +135,7 @@ export function RoutingRuleTester({ rules, chatbots }: Props) {
             size="sm"
             onClick={() => setVisitor({ ...visitor, now: new Date().toISOString() })}
           >
-            Use current time
+            Gunakan waktu saat ini
           </Button>
         </div>
 
@@ -147,37 +147,39 @@ export function RoutingRuleTester({ rules, chatbots }: Props) {
               <Trophy
                 className={`size-4 ${result.winner ? "text-primary" : "text-muted-foreground"}`}
               />
-              <span className="font-bold text-sm">Result</span>
+              <span className="font-bold text-sm">Hasil</span>
             </div>
             {result.winner ? (
               <div className="mt-2 space-y-1 text-sm">
                 <div>
-                  Rule <span className="font-medium">{result.winner.ruleName}</span> wins
+                  Aturan <span className="font-medium">{result.winner.ruleName}</span> digunakan
                 </div>
                 {result.winner.action.hideWidget ? (
                   <div className="flex items-center gap-1.5 text-muted-foreground">
-                    <EyeOff className="size-3.5" /> Widget hidden for this visitor
+                    <EyeOff className="size-3.5" /> Widget disembunyikan untuk pengunjung ini
                   </div>
                 ) : (
                   <div className="flex items-center gap-1.5 text-muted-foreground">
                     <Bot className="size-3.5" />
-                    Route to:{" "}
+                    Arahkan ke:{" "}
                     {result.winner.action.chatbotId
-                      ? (botName.get(result.winner.action.chatbotId) ?? "Unknown")
-                      : "Default chatbot"}
+                      ? (botName.get(result.winner.action.chatbotId) ?? "Tidak diketahui")
+                      : "Chatbot bawaan"}
                   </div>
                 )}
               </div>
             ) : (
               <p className="mt-2 text-muted-foreground text-sm">
-                No rule matched — falls back to the default chatbot.
+                Tidak ada aturan yang cocok — menggunakan chatbot bawaan.
               </p>
             )}
           </Card>
 
           <div className="space-y-2">
             {result.rules.length === 0 && (
-              <p className="text-muted-foreground text-sm">Add a routing rule to test it.</p>
+              <p className="text-muted-foreground text-sm">
+                Tambahkan aturan perutean untuk mengujinya.
+              </p>
             )}
             {result.rules.map((r) => (
               <div
@@ -187,17 +189,17 @@ export function RoutingRuleTester({ rules, chatbots }: Props) {
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate font-medium">{r.ruleName}</span>
                   {r.winner ? (
-                    <Badge>Winner</Badge>
+                    <Badge>Pemenang</Badge>
                   ) : r.matched ? (
-                    <Badge variant="secondary">Matches</Badge>
+                    <Badge variant="secondary">Cocok</Badge>
                   ) : (
-                    <Badge variant="outline">Skipped</Badge>
+                    <Badge variant="outline">Dilewati</Badge>
                   )}
                 </div>
                 <ul className="mt-2 space-y-1">
                   {r.conditions.length === 0 && (
                     <li className="text-muted-foreground text-xs">
-                      No conditions — rule never matches.
+                      Tidak ada kondisi — aturan ini tidak akan pernah cocok.
                     </li>
                   )}
                   {r.conditions.map((c) => (

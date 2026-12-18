@@ -277,6 +277,8 @@ export const getWidgetAnalytics = createServerFn({ method: "POST" })
         messages: number;
         conversions: number;
         sessions: number;
+        googleReviewShown: number;
+        googleReviewClicked: number;
       }
     >();
     const sessionsPerDay = new Map<string, Set<string>>();
@@ -299,7 +301,16 @@ export const getWidgetAnalytics = createServerFn({ method: "POST" })
       const ts = new Date(ev.created_at).getTime();
       const hour = new Date(ev.created_at).getUTCHours();
       if (!byDay.has(day))
-        byDay.set(day, { day, loads: 0, opens: 0, messages: 0, conversions: 0, sessions: 0 });
+        byDay.set(day, {
+          day,
+          loads: 0,
+          opens: 0,
+          messages: 0,
+          conversions: 0,
+          sessions: 0,
+          googleReviewShown: 0,
+          googleReviewClicked: 0,
+        });
       if (!sessionsPerDay.has(day)) sessionsPerDay.set(day, new Set());
       const bucket = byDay.get(day)!;
       const meta = ev.metadata ?? {};
@@ -312,7 +323,12 @@ export const getWidgetAnalytics = createServerFn({ method: "POST" })
         bucket.messages++;
         hourly[hour].messages++;
       } else if (ev.event_type === "conversion") bucket.conversions++;
-      else if (ev.event_type === "csat" && typeof meta.rating === "number")
+      else if (ev.event_type === "google_review_shown") bucket.googleReviewShown++;
+      else if (ev.event_type === "google_review_clicked") bucket.googleReviewClicked++;
+      else if (
+        (ev.event_type === "csat" || ev.event_type === "rating") &&
+        typeof meta.rating === "number"
+      )
         csatScores.push(meta.rating as number);
 
       if (ev.session_id) {
@@ -372,6 +388,8 @@ export const getWidgetAnalytics = createServerFn({ method: "POST" })
       messages: events.filter((e) => e.event_type === "message").length,
       conversions: events.filter((e) => e.event_type === "conversion").length,
       sessions: new Set(events.map((e) => e.session_id).filter(Boolean) as string[]).size,
+      googleReviewShown: events.filter((e) => e.event_type === "google_review_shown").length,
+      googleReviewClicked: events.filter((e) => e.event_type === "google_review_clicked").length,
     };
 
     const derived = {
@@ -383,6 +401,9 @@ export const getWidgetAnalytics = createServerFn({ method: "POST" })
       avgSessionSec: Math.round(avg(sessionDurations) / 1000),
       csatAvg: csatScores.length ? Number(avg(csatScores).toFixed(2)) : null,
       csatCount: csatScores.length,
+      googleReviewClickRate: totals.googleReviewShown
+        ? totals.googleReviewClicked / totals.googleReviewShown
+        : 0,
     };
 
     const topEntries = (m: Map<string, number>, n = 10) =>

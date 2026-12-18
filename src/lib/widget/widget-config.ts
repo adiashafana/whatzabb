@@ -52,6 +52,12 @@ export interface WidgetConfig {
   /** Behavior */
   showBrandingFooter: boolean;
   soundEnabled: boolean;
+  /** Google Review */
+  googleReviewEnabled: boolean;
+  googleReviewUrl: string | null;
+  googleReviewMinRating: number;
+  googleReviewPromptText: string;
+  googleReviewButtonText: string;
 }
 
 export const DEFAULT_WIDGET_CONFIG: WidgetConfig = {
@@ -81,6 +87,11 @@ export const DEFAULT_WIDGET_CONFIG: WidgetConfig = {
   customJs: "",
   showBrandingFooter: true,
   soundEnabled: false,
+  googleReviewEnabled: false,
+  googleReviewUrl: null,
+  googleReviewMinRating: 4,
+  googleReviewPromptText: "Bagus! Mau berbagi pengalaman Anda di Google?",
+  googleReviewButtonText: "Tulis ulasan Google",
 };
 
 /** Merge unknown JSON from the DB with defaults so preview code sees a full config. */

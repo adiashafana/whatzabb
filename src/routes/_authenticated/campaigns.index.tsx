@@ -160,7 +160,7 @@ function CampaignsPage() {
       } as any);
       toast.success(archive ? "Kampanye berhasil diarsipkan" : "Kampanye berhasil dipulihkan");
     } catch (e: any) {
-      toast.error(e.message ?? "Failed");
+      toast.error(e.message ?? "Gagal");
     }
   };
 
@@ -175,7 +175,7 @@ function CampaignsPage() {
       } as any);
       toast.success("Kampanye berhasil disetujui");
     } catch (e: any) {
-      toast.error(e.message ?? "Failed");
+      toast.error(e.message ?? "Gagal");
     }
   };
 
@@ -308,10 +308,10 @@ function CampaignsPage() {
                       </div>
                     </Link>
                     <div className="flex gap-6 text-sm ">
-                      <Kpi label="Sent" v={c.sent_count} />
-                      <Kpi label="Delivered" v={c.delivered_count} />
-                      <Kpi label="Read" v={c.read_count} />
-                      <Kpi label="Failed" v={c.failed_count} />
+                      <Kpi label="Terkirim" v={c.sent_count} />
+                      <Kpi label="Diterima" v={c.delivered_count} />
+                      <Kpi label="Dibaca" v={c.read_count} />
+                      <Kpi label="Gagal" v={c.failed_count} />
                     </div>
                     <div className="flex items-center gap-2">
                       {isPending && (

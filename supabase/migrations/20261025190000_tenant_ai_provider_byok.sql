@@ -177,6 +177,30 @@ comment on column public.ai_providers.api_key_last4 is
 
 -- Keep existing provider rows aligned with the small, current production
 -- catalog used by WACRM's text/chat features.
+create table if not exists public.ai_models_catalog_archive_20261025 as
+  select m.*, p.kind as provider_kind, now() as archived_at
+  from public.ai_models m
+  join public.ai_providers p on p.id = m.provider_id
+  where false;
+
+alter table public.ai_models_catalog_archive_20261025 enable row level security;
+revoke all on public.ai_models_catalog_archive_20261025 from anon, authenticated;
+grant all on public.ai_models_catalog_archive_20261025 to service_role;
+
+insert into public.ai_models_catalog_archive_20261025
+select m.*, p.kind, now()
+from public.ai_models m
+join public.ai_providers p on p.id = m.provider_id
+where (p.kind = 'openai' and m.model_id not in (
+    'gpt-6-luna', 'gpt-5.6-luna', 'gpt-5.4-mini',
+    'gpt-5.6-terra', 'gpt-5.6-sol', 'gpt-5.5'
+  ))
+  or (p.kind = 'gemini' and m.model_id not in (
+    'gemini-3.1-flash-lite', 'gemini-3.5-flash-lite',
+    'gemini-3.6-flash', 'gemini-3.5-flash',
+    'gemini-3.8-flash', 'gemini-4-argon'
+  ));
+
 delete from public.ai_models m
 using public.ai_providers p
 where m.provider_id = p.id

@@ -32,13 +32,13 @@ import { useCampaign } from "@/hooks/use-marketing";
 type Tab = "copy" | "rewrite" | "score" | "audience" | "timing" | "analyze" | "followup";
 
 const TABS: Array<{ id: Tab; label: string; icon: typeof Sparkles }> = [
-  { id: "copy", label: "Copy generator", icon: Sparkles },
-  { id: "rewrite", label: "Rewrite", icon: Wand2 },
-  { id: "score", label: "Score & spam", icon: ShieldAlert },
-  { id: "audience", label: "Audience", icon: Users },
-  { id: "timing", label: "Best time", icon: Clock },
-  { id: "analyze", label: "Performance", icon: LineChart },
-  { id: "followup", label: "Follow-up", icon: Repeat2 },
+  { id: "copy", label: "Pembuatan teks", icon: Sparkles },
+  { id: "rewrite", label: "Tulis ulang", icon: Wand2 },
+  { id: "score", label: "Skor & spam", icon: ShieldAlert },
+  { id: "audience", label: "Audiens", icon: Users },
+  { id: "timing", label: "Waktu terbaik", icon: Clock },
+  { id: "analyze", label: "Performa", icon: LineChart },
+  { id: "followup", label: "Tindak lanjut", icon: Repeat2 },
 ];
 
 export function AiMarketingAssistant({ campaignId }: { campaignId?: string }) {
@@ -47,9 +47,9 @@ export function AiMarketingAssistant({ campaignId }: { campaignId?: string }) {
     <div className="rounded-control border border-border bg-surface shadow-sm overflow-hidden">
       <div className="px-4 py-3 border-b border-border flex items-center gap-2 bg-gradient-to-r from-primary/10 via-transparent to-transparent">
         <Sparkles className="w-4 h-4 text-primary" />
-        <div className="font-medium">AI marketing assistant</div>
+        <div className="font-medium">Asisten pemasaran AI</div>
         <div className="ml-auto text-xs text-muted-foreground">
-          Continuously optimizes campaigns
+          Terus mengoptimalkan kampanye
         </div>
       </div>
       <div className="border-b border-border">

@@ -268,11 +268,15 @@ function RecurringTab() {
             <div>
               <div className="font-medium">{c.name}</div>
               <div className="text-xs text-muted-foreground mt-0.5">
-                {{ DAILY: "Harian", WEEKLY: "Mingguan", MONTHLY: "Bulanan" }[
-                  c.recurrence_rule?.freq
-                ] ??
+                {
+                  ({
+                    DAILY: "Harian",
+                    WEEKLY: "Mingguan",
+                    MONTHLY: "Bulanan",
+                  } as Record<string, string>)[c.recurrence_rule?.freq] ??
                   c.recurrence_rule?.freq ??
-                  "—"}{" "}
+                  "—"
+                }{" "}
                 · setiap {c.recurrence_rule?.interval ?? 1}
               </div>
             </div>

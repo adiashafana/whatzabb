@@ -6,6 +6,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { MergeFieldPicker } from "./merge-field-picker";
 import { mergeFieldSamples } from "./merge-fields";
 import { Languages } from "lucide-react";
@@ -200,50 +201,50 @@ interface Template {
 }
 
 const STATUS_STYLE: Record<Status, { label: string; className: string }> = {
-  draft: { label: "Draft", className: "bg-muted text-muted-foreground border-border" },
-  pending: { label: "Pending", className: "bg-warning/10 text-warning border-warning/30" },
-  approved: { label: "Approved", className: "bg-success/10 text-success border-success/30" },
+  draft: { label: "Draf", className: "bg-muted text-muted-foreground border-border" },
+  pending: { label: "Menunggu", className: "bg-warning/10 text-warning border-warning/30" },
+  approved: { label: "Disetujui", className: "bg-success/10 text-success border-success/30" },
   rejected: {
-    label: "Rejected",
+    label: "Ditolak",
     className: "bg-destructive/10 text-destructive border-destructive/30",
   },
-  paused: { label: "Paused", className: "bg-warning/10 text-warning border-warning/30" },
+  paused: { label: "Dijeda", className: "bg-warning/10 text-warning border-warning/30" },
   disabled: {
-    label: "Disabled",
+    label: "Dinonaktifkan",
     className: "bg-destructive/10 text-destructive border-destructive/30",
   },
 };
 
 const CATEGORY_META: Record<Category, { label: string; icon: typeof Zap; hint: string }> = {
-  MARKETING: { label: "Marketing", icon: Zap, hint: "Promotional messages, offers, newsletters." },
+  MARKETING: { label: "Pemasaran", icon: Zap, hint: "Pesan promosi, penawaran, dan buletin." },
   UTILITY: {
-    label: "Utility",
+    label: "Utilitas",
     icon: ClipboardList,
-    hint: "Order updates, receipts, account alerts.",
+    hint: "Pembaruan pesanan, tanda terima, dan pemberitahuan akun.",
   },
   AUTHENTICATION: {
-    label: "Authentication",
+    label: "Autentikasi",
     icon: ShieldCheck,
-    hint: "One-time passcodes and verification codes.",
+    hint: "Kode sekali pakai dan kode verifikasi.",
   },
 };
 
 const LANGUAGES = [
   { code: "en_US", label: "English (US)" },
   { code: "en_GB", label: "English (UK)" },
-  { code: "es", label: "Spanish" },
-  { code: "pt_BR", label: "Portuguese (BR)" },
-  { code: "fr", label: "French" },
-  { code: "de", label: "German" },
-  { code: "it", label: "Italian" },
-  { code: "nl", label: "Dutch" },
-  { code: "nb_NO", label: "Norwegian" },
-  { code: "sv", label: "Swedish" },
-  { code: "ar", label: "Arabic" },
+  { code: "es", label: "Spanyol" },
+  { code: "pt_BR", label: "Portugis (BR)" },
+  { code: "fr", label: "Prancis" },
+  { code: "de", label: "Jerman" },
+  { code: "it", label: "Italia" },
+  { code: "nl", label: "Belanda" },
+  { code: "nb_NO", label: "Norwegia" },
+  { code: "sv", label: "Swedia" },
+  { code: "ar", label: "Arab" },
   { code: "hi", label: "Hindi" },
-  { code: "id", label: "Indonesian" },
-  { code: "ja", label: "Japanese" },
-  { code: "zh_CN", label: "Chinese (Simplified)" },
+  { code: "id", label: "Bahasa Indonesia" },
+  { code: "ja", label: "Jepang" },
+  { code: "zh_CN", label: "Bahasa Tionghoa (Sederhana)" },
 ];
 
 // ---------------------------------------------------------------------------
@@ -253,6 +254,7 @@ const LANGUAGES = [
 export function WhatsAppTemplatesPanel({
   createOnMount = false,
 }: { createOnMount?: boolean } = {}) {
+  const { t } = useTranslation();
   const { data: ws, isPending: workspacePending } = useCurrentWorkspace();
   const { data: accountsRes, isPending: accountsPending } = useChannelAccounts(ws?.id);
   const accounts = (accountsRes?.accounts ?? []) as ChannelAccountRow[];
@@ -347,7 +349,7 @@ export function WhatsAppTemplatesPanel({
           ) : (
             <RefreshCw className="w-4 h-4" />
           )}
-          Sync from WA
+          {t("waTemplates.syncFromWa")}
         </Button>
         <Button
           size="sm"
@@ -355,19 +357,19 @@ export function WhatsAppTemplatesPanel({
           disabled={!primaryAccountId || !isAdmin}
           title={!isAdmin ? "Only admins can create templates" : undefined}
         >
-          <Plus className="w-4 h-4" /> New template
+          <Plus className="w-4 h-4" /> {t("waTemplates.newTemplate")}
         </Button>
       </TopbarActions>
 
       {/* stats */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         {[
-          { label: "Total", value: totals.total, icon: MessageSquare },
-          { label: "Approved", value: totals.approved, icon: BadgeCheck, tone: "text-success" },
-          { label: "Pending", value: totals.pending, icon: Clock, tone: "text-warning" },
-          { label: "Draft", value: totals.draft, icon: Edit3 },
+          { label: t("waTemplates.total"), value: totals.total, icon: MessageSquare },
+          { label: t("waTemplates.approved"), value: totals.approved, icon: BadgeCheck, tone: "text-success" },
+          { label: t("waTemplates.pending"), value: totals.pending, icon: Clock, tone: "text-warning" },
+          { label: t("waTemplates.draft"), value: totals.draft, icon: Edit3 },
           {
-            label: "Rejected",
+            label: t("waTemplates.rejected"),
             value: totals.rejected,
             icon: CircleAlert,
             tone: "text-destructive",
@@ -388,10 +390,10 @@ export function WhatsAppTemplatesPanel({
         <div className="md:w-64">
           <Select value={accountFilter} onValueChange={setAccountFilter}>
             <SelectTrigger>
-              <SelectValue placeholder="All accounts" />
+              <SelectValue placeholder={t("waTemplates.allAccounts")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All accounts</SelectItem>
+              <SelectItem value="all">{t("waTemplates.allAccounts")}</SelectItem>
               {accounts.map((a) => (
                 <SelectItem key={a.id} value={a.id}>
                   {a.display_name} · {a.phone_number ?? a.phone_number_id}
@@ -402,7 +404,7 @@ export function WhatsAppTemplatesPanel({
         </div>
         <Input
           className="md:flex-1"
-          placeholder="Search by name"
+          placeholder={t("waTemplates.searchByName")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -411,10 +413,9 @@ export function WhatsAppTemplatesPanel({
       {accounts.length === 0 && !accountsPending && editorGate.state !== "blocked" && (
         <Alert>
           <CircleAlert className="w-4 h-4" />
-          <AlertTitle>No WhatsApp account connected</AlertTitle>
+          <AlertTitle>Belum ada akun WhatsApp yang terhubung</AlertTitle>
           <AlertDescription>
-            Connect a WhatsApp Business Account in the WhatsApp Accounts tab before creating
-            templates.
+            Hubungkan Akun WhatsApp Bisnis pada tab Akun WhatsApp sebelum membuat templat.
           </AlertDescription>
         </Alert>
       )}
@@ -432,10 +433,10 @@ export function WhatsAppTemplatesPanel({
       {/* tabs by category */}
       <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
         <TabsList>
-          <TabsTrigger value="all">All</TabsTrigger>
-          <TabsTrigger value="MARKETING">Marketing</TabsTrigger>
-          <TabsTrigger value="UTILITY">Utility</TabsTrigger>
-          <TabsTrigger value="AUTHENTICATION">Authentication</TabsTrigger>
+          <TabsTrigger value="all">{t("waTemplates.all")}</TabsTrigger>
+          <TabsTrigger value="MARKETING">{t("waTemplates.marketing")}</TabsTrigger>
+          <TabsTrigger value="UTILITY">{t("waTemplates.utility")}</TabsTrigger>
+          <TabsTrigger value="AUTHENTICATION">{t("waTemplates.authentication")}</TabsTrigger>
         </TabsList>
         <TabsContent value={tab} className="mt-4">
           {isLoading ? (
@@ -448,7 +449,7 @@ export function WhatsAppTemplatesPanel({
             <div className="rounded-control border border-dashed border-border p-12 text-center">
               <MessageSquare className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
               <p className="text-sm text-muted-foreground">
-                No templates yet. Create one or Sync from WA.
+                {t("waTemplates.noTemplates")}
               </p>
             </div>
           ) : (
@@ -1379,10 +1380,9 @@ export function TemplateEditorDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col">
         <DialogHeader className="shrink-0">
-          <DialogTitle>{existing ? `Edit ${existing.name}` : "Create template"}</DialogTitle>
+          <DialogTitle>{existing ? `Edit ${existing.name}` : "Buat templat"}</DialogTitle>
           <DialogDescription>
-            Templates are submitted to WhatsApp for approval. Approval typically completes within
-            minutes.
+            Templat dikirim ke WhatsApp untuk ditinjau. Persetujuan biasanya selesai dalam hitungan menit.
           </DialogDescription>
         </DialogHeader>
 
@@ -1392,7 +1392,7 @@ export function TemplateEditorDialog({
             <div className="space-y-4">
               {!existing && (
                 <div>
-                  <Label>Account</Label>
+                  <Label>Akun</Label>
                   <Select value={account} onValueChange={setAccount}>
                     <SelectTrigger>
                       <SelectValue />
@@ -1409,7 +1409,7 @@ export function TemplateEditorDialog({
               )}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label>Name</Label>
+                  <Label>Nama</Label>
                   <Input
                     disabled={identityLocked}
                     value={name}
@@ -1427,7 +1427,7 @@ export function TemplateEditorDialog({
                   <FieldError message={errorFor["name"]} field="name" />
                 </div>
                 <div>
-                  <Label>Language</Label>
+                  <Label>Bahasa</Label>
                   <Select value={language} onValueChange={setLanguage} disabled={identityLocked}>
                     <SelectTrigger>
                       <SelectValue />
@@ -1444,7 +1444,7 @@ export function TemplateEditorDialog({
                 </div>
               </div>
               <div>
-                <Label>Category</Label>
+                <Label>Kategori</Label>
                 <Select value={category} onValueChange={(v) => setCategory(v as Category)}>
                   <SelectTrigger>
                     <SelectValue />
@@ -1484,12 +1484,12 @@ export function TemplateEditorDialog({
                     </SelectTrigger>
 
                     <SelectContent>
-                      <SelectItem value="NONE">None</SelectItem>
-                      <SelectItem value="TEXT">Text</SelectItem>
-                      <SelectItem value="IMAGE">Image</SelectItem>
+                      <SelectItem value="NONE">Tidak ada</SelectItem>
+                      <SelectItem value="TEXT">Teks</SelectItem>
+                      <SelectItem value="IMAGE">Gambar</SelectItem>
                       <SelectItem value="VIDEO">Video</SelectItem>
-                      <SelectItem value="DOCUMENT">Document</SelectItem>
-                      <SelectItem value="LOCATION">Location</SelectItem>
+                      <SelectItem value="DOCUMENT">Dokumen</SelectItem>
+                      <SelectItem value="LOCATION">Lokasi</SelectItem>
                     </SelectContent>
                   </Select>
                   {headerFormat === "TEXT" && (

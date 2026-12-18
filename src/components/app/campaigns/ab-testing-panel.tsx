@@ -40,12 +40,12 @@ import {
 } from "@/lib/marketing/ab-testing.functions";
 
 const SPLIT_TYPES = [
-  { id: "message", label: "Message copy" },
-  { id: "template", label: "Template" },
-  { id: "cta", label: "CTA button" },
-  { id: "media", label: "Media / creative" },
-  { id: "schedule", label: "Send time" },
-  { id: "audience", label: "Audience segment" },
+  { id: "message", label: "Teks pesan" },
+  { id: "template", label: "Templat" },
+  { id: "cta", label: "Tombol ajakan" },
+  { id: "media", label: "Media / kreatif" },
+  { id: "schedule", label: "Waktu kirim" },
+  { id: "audience", label: "Segmen audiens" },
 ] as const;
 
 type SplitType = (typeof SPLIT_TYPES)[number]["id"];
@@ -122,7 +122,7 @@ export function AbTestingPanel({ campaignId }: { campaignId: string }) {
         weight: w,
       });
     }
-    toast.success("Weights rebalanced to 100%");
+    toast.success("Bobot disetarakan menjadi 100%");
   }
 
   async function runSuggestions() {
@@ -144,9 +144,9 @@ export function AbTestingPanel({ campaignId }: { campaignId: string }) {
       {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <div className="text-sm font-medium">A/B testing</div>
+          <div className="text-sm font-medium">Pengujian A/B</div>
           <div className="text-xs text-muted-foreground">
-            Split traffic across variants — statistical analysis updates in real time.
+            Bagi lalu lintas antarvarian — analisis statistik diperbarui secara langsung.
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -155,10 +155,10 @@ export function AbTestingPanel({ campaignId }: { campaignId: string }) {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="delivered">Delivery rate</SelectItem>
-              <SelectItem value="read">Read rate</SelectItem>
-              <SelectItem value="replied">Reply rate</SelectItem>
-              <SelectItem value="clicked">Click rate</SelectItem>
+              <SelectItem value="delivered">Tingkat pengiriman</SelectItem>
+              <SelectItem value="read">Tingkat dibaca</SelectItem>
+              <SelectItem value="replied">Tingkat balasan</SelectItem>
+              <SelectItem value="clicked">Tingkat klik</SelectItem>
             </SelectContent>
           </Select>
           <Select value={String(mde)} onValueChange={(v) => setMde(Number(v))}>
@@ -166,16 +166,16 @@ export function AbTestingPanel({ campaignId }: { campaignId: string }) {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="0.02">Detect ≥ 2 pp</SelectItem>
-              <SelectItem value="0.05">Detect ≥ 5 pp</SelectItem>
-              <SelectItem value="0.1">Detect ≥ 10 pp</SelectItem>
+              <SelectItem value="0.02">Deteksi ≥ 2 poin</SelectItem>
+              <SelectItem value="0.05">Deteksi ≥ 5 poin</SelectItem>
+              <SelectItem value="0.1">Deteksi ≥ 10 poin</SelectItem>
             </SelectContent>
           </Select>
           <Button variant="outline" size="sm" onClick={runSuggestions}>
-            <Sparkles className="w-4 h-4 " /> AI suggestions
+            <Sparkles className="w-4 h-4 " /> Saran AI
           </Button>
           <Button size="sm" onClick={() => setCreating((v) => !v)}>
-            <Plus className="w-4 h-4 " /> Variant
+            <Plus className="w-4 h-4 " /> Varian
           </Button>
         </div>
       </div>

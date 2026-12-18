@@ -57,25 +57,25 @@ const BUCKETS: Record<
   { label: string; statuses: string[]; icon: typeof Clock; tone: string }
 > = {
   queued: {
-    label: "Queued",
+    label: "Antrean",
     statuses: ["queued", "pending", "scheduled"],
     icon: Clock,
     tone: "text-muted-foreground",
   },
   sending: {
-    label: "Sending",
+    label: "Mengirim",
     statuses: ["sending", "processing", "in_flight"],
     icon: Send,
     tone: "text-accent",
   },
   completed: {
-    label: "Completed",
+    label: "Selesai",
     statuses: ["sent", "delivered", "read", "replied", "clicked"],
     icon: CheckCircle2,
     tone: "text-success",
   },
   failed: {
-    label: "Failed",
+    label: "Gagal",
     statuses: ["failed", "error", "rejected", "undelivered"],
     icon: XCircle,
     tone: "text-destructive",
@@ -92,7 +92,7 @@ function bucketOf(status: string): Bucket {
 
 function displayName(r: Recipient) {
   const n = `${r.contact?.first_name ?? ""} ${r.contact?.last_name ?? ""}`.trim();
-  return n || r.contact?.phone_number || "Unknown";
+  return n || r.contact?.phone_number || "Tidak diketahui";
 }
 
 function fmt(d: string | null | undefined) {
@@ -170,17 +170,17 @@ export function CampaignDeliveriesPanel({ campaignId }: { campaignId: string }) 
           ? filtered.filter((r) => bucketOf(r.status) === "failed").map((r) => r.id)
           : undefined;
       if (scope === "filtered" && (!recipientIds || recipientIds.length === 0)) {
-        toast.error("No failed recipients in the current view");
+        toast.error("Tidak ada penerima gagal pada tampilan saat ini");
         return;
       }
       const res = (await retryFn({ data: { campaignId, recipientIds } })) as {
         retried: number;
       };
       if (res.retried === 0) {
-        toast.info("No failed recipients to retry");
+        toast.info("Tidak ada penerima gagal untuk dicoba lagi");
       } else {
         toast.success(
-          `Requeued ${res.retried} failed ${res.retried === 1 ? "recipient" : "recipients"}`,
+          `${res.retried} penerima gagal dikembalikan ke antrean`,
         );
       }
       qc.invalidateQueries({ queryKey: ["campaign-recipients", campaignId] });
@@ -188,7 +188,7 @@ export function CampaignDeliveriesPanel({ campaignId }: { campaignId: string }) 
       qc.invalidateQueries({ queryKey: ["campaign-events", campaignId] });
       setRetryOpen(false);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to retry recipients");
+      toast.error(e instanceof Error ? e.message : "Gagal mencoba ulang penerima");
     } finally {
       setRetrying(false);
     }
@@ -238,7 +238,7 @@ export function CampaignDeliveriesPanel({ campaignId }: { campaignId: string }) 
                 <Icon className={`h-4 w-4 ${meta.tone}`} />
               </div>
               <div className="mt-2 text-2xl font-semibold ">{counts[b].toLocaleString()}</div>
-              <div className="mt-1 text-xs text-muted-foreground">{pct}% of loaded</div>
+              <div className="mt-1 text-xs text-muted-foreground">{pct}% dari data dimuat</div>
             </button>
           );
         })}
@@ -251,7 +251,7 @@ export function CampaignDeliveriesPanel({ campaignId }: { campaignId: string }) 
           <Input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search recipient, phone, error code"
+            placeholder="Cari penerima, telepon, atau kode kesalahan"
             className="pl-8 rounded-control"
           />
         </div>
@@ -264,7 +264,13 @@ export function CampaignDeliveriesPanel({ campaignId }: { campaignId: string }) 
               onClick={() => setFilter(b)}
               className="capitalize"
             >
-              {b}
+              {{
+                all: "Semua",
+                queued: "Antrean",
+                sending: "Mengirim",
+                completed: "Selesai",
+                failed: "Gagal",
+              }[b]}
             </Button>
           ))}
         </div>
@@ -278,7 +284,7 @@ export function CampaignDeliveriesPanel({ campaignId }: { campaignId: string }) 
           disabled={isFetching}
         >
           <RefreshCw className={`mr-1 h-4 w-4 ${isFetching ? "animate-spin" : ""}`} />
-          Refresh
+          Segarkan
         </Button>
         <Button
           size="sm"
@@ -286,21 +292,21 @@ export function CampaignDeliveriesPanel({ campaignId }: { campaignId: string }) 
           onClick={() => exportCsv(filtered, campaignId)}
           disabled={filtered.length === 0}
         >
-          <Download className="mr-1 h-4 w-4" /> Export CSV
+          <Download className="mr-1 h-4 w-4" /> Ekspor CSV
         </Button>
         <Button
           size="sm"
           variant="destructive"
           onClick={() => setRetryOpen(true)}
           disabled={failedCount === 0 || retrying}
-          title={failedCount === 0 ? "No failed recipients" : "Resend to failed recipients"}
+          title={failedCount === 0 ? "Tidak ada penerima gagal" : "Kirim ulang ke penerima gagal"}
         >
           <RotateCcw className={`mr-1 h-4 w-4 ${retrying ? "animate-spin" : ""}`} />
-          Retry failed{failedCount > 0 ? ` (${failedCount})` : ""}
+          Coba lagi yang gagal{failedCount > 0 ? ` (${failedCount})` : ""}
         </Button>
         <Button asChild size="sm" variant="ghost">
           <Link to="/campaigns/$campaignId/status" params={{ campaignId }}>
-            <ExternalLink className="mr-1 h-4 w-4" /> Full status view
+            <ExternalLink className="mr-1 h-4 w-4" /> Tampilan status lengkap
           </Link>
         </Button>
       </div>
@@ -309,14 +315,14 @@ export function CampaignDeliveriesPanel({ campaignId }: { campaignId: string }) 
         <div className="flex items-center gap-2 rounded-control border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs">
           <AlertTriangle className="h-4 w-4 text-destructive" />
           <span className="flex-1">
-            {failedCount} failed {failedCount === 1 ? "delivery" : "deliveries"} — filter by{" "}
+            {failedCount} pengiriman gagal — filter berdasarkan{" "}
             <button
               className="underline underline-offset-2 hover:text-destructive"
               onClick={() => setFilter("failed")}
             >
-              Failed
+              Gagal
             </button>{" "}
-            to review error reasons.
+            untuk meninjau penyebab kesalahan.
           </span>
           <Button
             size="sm"
@@ -326,7 +332,7 @@ export function CampaignDeliveriesPanel({ campaignId }: { campaignId: string }) 
             disabled={retrying}
           >
             <RotateCcw className={`mr-1 h-3.5 w-3.5 ${retrying ? "animate-spin" : ""}`} />
-            Retry all failed
+            Coba lagi semua yang gagal
           </Button>
         </div>
       )}
@@ -337,27 +343,27 @@ export function CampaignDeliveriesPanel({ campaignId }: { campaignId: string }) 
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-muted/50 text-left text-xs">
               <tr>
-                <th className="px-4 py-2 font-medium">Recipient</th>
+                <th className="px-4 py-2 font-medium">Penerima</th>
                 <th className="px-4 py-2 font-medium">Status</th>
-                <th className="px-4 py-2 font-medium">Sent</th>
-                <th className="px-4 py-2 font-medium">Delivered</th>
-                <th className="px-4 py-2 font-medium">Read</th>
-                <th className="px-4 py-2 font-medium">Failed</th>
-                <th className="px-4 py-2 font-medium">Error</th>
+                <th className="px-4 py-2 font-medium">Terkirim</th>
+                <th className="px-4 py-2 font-medium">Diterima</th>
+                <th className="px-4 py-2 font-medium">Dibaca</th>
+                <th className="px-4 py-2 font-medium">Gagal</th>
+                <th className="px-4 py-2 font-medium">Kesalahan</th>
               </tr>
             </thead>
             <tbody>
               {isLoading && (
                 <tr>
                   <td colSpan={7} className="px-4 py-6 text-center text-muted-foreground">
-                    Loading deliveries
+                    Memuat pengiriman
                   </td>
                 </tr>
               )}
               {!isLoading && filtered.length === 0 && (
                 <tr>
                   <td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">
-                    No deliveries match this filter.
+                    Tidak ada pengiriman yang cocok dengan filter ini.
                   </td>
                 </tr>
               )}
@@ -399,7 +405,7 @@ export function CampaignDeliveriesPanel({ campaignId }: { campaignId: string }) 
                             {r.error_code ?? "ERROR"}
                           </div>
                           <div className="text-muted-foreground line-clamp-2">
-                            {r.error_message ?? "Unknown error"}
+                            {r.error_message ?? "Kesalahan tidak diketahui"}
                           </div>
                         </div>
                       ) : (
@@ -414,7 +420,7 @@ export function CampaignDeliveriesPanel({ campaignId }: { campaignId: string }) 
         </div>
         {recipients.length >= 500 && (
           <div className="border-t px-4 py-2 text-xs text-muted-foreground">
-            Showing latest 500 deliveries. Refine with search or filters to find specific messages.
+            Menampilkan 500 pengiriman terbaru. Gunakan pencarian atau filter untuk menemukan pesan tertentu.
           </div>
         )}
       </Card>
@@ -422,19 +428,19 @@ export function CampaignDeliveriesPanel({ campaignId }: { campaignId: string }) 
       <AlertDialog open={retryOpen} onOpenChange={setRetryOpen}>
         <AlertDialogContent className="rounded-control">
           <AlertDialogHeader>
-            <AlertDialogTitle>Retry failed recipients?</AlertDialogTitle>
+            <AlertDialogTitle>Coba lagi penerima yang gagal?</AlertDialogTitle>
             <AlertDialogDescription>
-              This requeues{" "}
+              Tindakan ini mengembalikan{" "}
               <strong>
-                {failedCount} failed {failedCount === 1 ? "recipient" : "recipients"}
+                {failedCount} penerima gagal
               </strong>{" "}
-              for immediate resend. Successful, queued, and in-flight messages are unchanged. If the
-              campaign was completed or paused it will resume running.
+              ke antrean untuk dikirim ulang segera. Pesan yang berhasil, menunggu, atau sedang dikirim tidak berubah.
+              Jika kampanye sudah selesai atau dijeda, kampanye akan kembali berjalan.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={retrying} className="rounded-control">
-              Cancel
+              Batal
             </AlertDialogCancel>
             <AlertDialogAction
               disabled={retrying || failedCount === 0}
@@ -444,7 +450,7 @@ export function CampaignDeliveriesPanel({ campaignId }: { campaignId: string }) 
               }}
               className="rounded-control"
             >
-              {retrying ? "Requeuing" : `Retry ${failedCount} failed`}
+              {retrying ? "Mengembalikan ke antrean" : `Coba lagi ${failedCount} penerima gagal`}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

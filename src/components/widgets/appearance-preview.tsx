@@ -61,13 +61,17 @@ export function WidgetAppearancePreview({ config, widgetName }: Props) {
           <span className="size-2.5 rounded-full bg-red-400" />
           <span className="size-2.5 rounded-full bg-yellow-400" />
           <span className="size-2.5 rounded-full bg-green-400" />
-          <span className="ml-3 text-muted-foreground text-xs">Live preview — unsaved</span>
+          <span className="ml-3 text-muted-foreground text-xs">
+            Pratinjau langsung — belum disimpan
+          </span>
         </div>
         <div className="flex items-center gap-1">
           <Button
             size="sm"
             variant={device === "desktop" ? "secondary" : "ghost"}
             onClick={() => setDevice("desktop")}
+            aria-label="Pratinjau desktop"
+            title="Pratinjau desktop"
           >
             <Monitor className="size-3.5" />
           </Button>
@@ -75,6 +79,8 @@ export function WidgetAppearancePreview({ config, widgetName }: Props) {
             size="sm"
             variant={device === "mobile" ? "secondary" : "ghost"}
             onClick={() => setDevice("mobile")}
+            aria-label="Pratinjau seluler"
+            title="Pratinjau seluler"
           >
             <Smartphone className="size-3.5" />
           </Button>
@@ -130,21 +136,21 @@ export function WidgetAppearancePreview({ config, widgetName }: Props) {
               )}
               <div className="min-w-0 flex-1">
                 <div className="truncate font-bold text-base">
-                  {config.welcomeTitle || widgetName || "Chat"}
+                  {config.welcomeTitle || widgetName || "Obrolan"}
                 </div>
                 <div className="truncate text-xs opacity-90">{config.welcomeSubtitle}</div>
               </div>
               <div className="flex items-center gap-1">
                 <button
                   className="grid size-7 place-items-center rounded-control hover:bg-white/15"
-                  aria-label="Minimize"
+                  aria-label="Minimalkan"
                   onClick={() => setOpen(false)}
                 >
                   <Minus className="size-4" />
                 </button>
                 <button
                   className="grid size-7 place-items-center rounded-control hover:bg-white/15"
-                  aria-label="Close"
+                  aria-label="Tutup"
                   onClick={() => setOpen(false)}
                 >
                   <X className="size-4" />
@@ -181,7 +187,7 @@ export function WidgetAppearancePreview({ config, widgetName }: Props) {
                     borderRadius: config.bubbleStyle === "sharp" ? 4 : config.radius,
                   }}
                 >
-                  Sample reply from a visitor
+                  Contoh balasan dari pengunjung
                 </div>
               </div>
             </div>
@@ -209,14 +215,14 @@ export function WidgetAppearancePreview({ config, widgetName }: Props) {
                     color: config.brandTextColor,
                     borderRadius: config.bubbleStyle === "sharp" ? 4 : config.radius,
                   }}
-                  aria-label="Send"
+                  aria-label="Kirim"
                 >
                   <Send className="size-4" />
                 </button>
               </div>
               {config.showBrandingFooter && (
                 <div className="mt-2 text-center text-[11px]" style={{ color: mutedFg }}>
-                  Powered by {brandName}
+                  Didukung oleh {brandName}
                 </div>
               )}
             </div>
@@ -237,7 +243,7 @@ export function WidgetAppearancePreview({ config, widgetName }: Props) {
               padding: config.launcherLabel ? "12px 16px" : 14,
             } as React.CSSProperties
           }
-          aria-label="Toggle chat"
+          aria-label="Buka atau tutup obrolan"
         >
           {config.launcherIcon === "custom" && config.launcherIconUrl ? (
             <img src={config.launcherIconUrl} alt="" className="size-6" />

@@ -16,11 +16,11 @@ export function UnavailableSignalsBanner({ signals }: { signals?: UnavailableSig
     >
       <div className="font-medium flex items-center gap-2">
         <AlertTriangle className="h-4 w-4 text-amber-500" aria-hidden="true" />
-        {signals.length} signal{signals.length === 1 ? "" : "s"} could not be read
+        {signals.length} sumber data tidak dapat dibaca
       </div>
       <p className="text-xs text-muted-foreground mt-1">
-        Figures that depend on these show 0 because the data was unreadable, not because nothing
-        happened.
+        Angka yang bergantung pada sumber ini ditampilkan sebagai 0 karena datanya tidak dapat
+        dibaca, bukan karena tidak ada aktivitas.
       </p>
       <ul className="mt-2 space-y-0.5 text-xs font-mono text-muted-foreground">
         {signals.map((s) => (

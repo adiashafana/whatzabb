@@ -76,8 +76,8 @@ function CampaignDetailPage() {
   const canSend = useCanAct("campaigns.send");
   const canDelete = useCanAct("campaigns.delete");
 
-  if (isLoading) return <div className="p-6 text-sm text-muted-foreground">Loading</div>;
-  if (!campaign) return <div className="p-6 text-sm text-muted-foreground">Not found.</div>;
+  if (isLoading) return <div className="p-6 text-sm text-muted-foreground">Memuat</div>;
+  if (!campaign) return <div className="p-6 text-sm text-muted-foreground">Tidak ditemukan.</div>;
 
   // The campaign row stores the audience estimate captured at launch; once the
   // dispatch queue is materialised the queued rows are the truth. Showing the
@@ -91,16 +91,24 @@ function CampaignDetailPage() {
       queueStats.cancelled
     : 0;
   const recipientsTotal = queuedTotal > 0 ? queuedTotal : (campaign.total_recipients ?? 0);
-  const recipientsLabel = queuedTotal > 0 ? "recipients" : "recipients (estimated)";
+  const recipientsLabel = queuedTotal > 0 ? "penerima" : "penerima (perkiraan)";
+  const statusLabel: Record<string, string> = {
+    running: "Berjalan",
+    scheduled: "Terjadwal",
+    completed: "Selesai",
+    draft: "draf",
+    paused: "Dijeda",
+    failed: "Gagal",
+  };
 
   const tabs: Array<{ id: Tab; label: string; icon: typeof Send }> = [
-    { id: "overview", label: "Overview", icon: Send },
-    { id: "recipients", label: "Recipients", icon: Users },
-    { id: "deliveries", label: "Deliveries", icon: ListChecks },
-    { id: "analytics", label: "Analytics", icon: BarChart3 },
-    { id: "ab", label: "A/B Testing", icon: FlaskConical },
-    { id: "ai", label: "AI Assistant", icon: Sparkles },
-    { id: "schedule", label: "Schedule", icon: Calendar },
+    { id: "overview", label: "Ringkasan", icon: Send },
+    { id: "recipients", label: "Penerima", icon: Users },
+    { id: "deliveries", label: "Pengiriman", icon: ListChecks },
+    { id: "analytics", label: "Analitik", icon: BarChart3 },
+    { id: "ab", label: "Pengujian A/B", icon: FlaskConical },
+    { id: "ai", label: "Asisten AI", icon: Sparkles },
+    { id: "schedule", label: "Jadwal", icon: Calendar },
   ];
 
   async function run(fn: () => Promise<unknown>) {
@@ -116,14 +124,14 @@ function CampaignDetailPage() {
     <>
       <AppTopbar
         title={campaign.name}
-        subtitle={`${recipientsTotal.toLocaleString()} ${recipientsLabel} · ${campaign.status}`}
+        subtitle={`${recipientsTotal.toLocaleString()} ${recipientsLabel} · ${statusLabel[campaign.status] ?? campaign.status}`}
         actions={
           <div className="flex items-center gap-2">
             <Link
               to="/campaigns"
               className="inline-flex items-center gap-1 px-2 py-2 rounded-control text-sm text-muted-foreground hover:bg-muted"
             >
-              <ChevronLeft className="w-4 h-4" /> Back
+              <ChevronLeft className="w-4 h-4" /> Kembali
             </Link>
             <ActionBar
               primary={[
@@ -138,7 +146,7 @@ function CampaignDetailPage() {
                         }}
                         className="inline-flex items-center gap-1.5 px-3 py-2 rounded-control bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
                       >
-                        <Play className="w-4 h-4" /> Launch
+                        <Play className="w-4 h-4" /> Luncurkan
                       </button>
                     </PermissionGate>
                   )}
@@ -149,7 +157,7 @@ function CampaignDetailPage() {
                       onClick={() => run(() => pause({ data: { campaignId } }))}
                       className="inline-flex items-center gap-1.5 px-3 py-2 rounded-control bg-warning text-warning-foreground text-sm font-medium hover:opacity-90 disabled:opacity-50"
                     >
-                      <Pause className="w-4 h-4" /> Pause
+                      <Pause className="w-4 h-4" /> Jeda
                     </button>
                   )}
                   {campaign.status === "paused" && (
@@ -162,7 +170,7 @@ function CampaignDetailPage() {
                         }}
                         className="inline-flex items-center gap-1.5 px-3 py-2 rounded-control bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
                       >
-                        <Play className="w-4 h-4" /> Resume
+                        <Play className="w-4 h-4" /> Lanjutkan
                       </button>
                     </PermissionGate>
                   )}
@@ -173,7 +181,7 @@ function CampaignDetailPage() {
                   params={{ campaignId }}
                   className="inline-flex items-center gap-1.5 px-3 py-2 rounded-control border border-border text-sm hover:bg-muted"
                 >
-                  <BarChart3 className="w-4 h-4" /> Live status
+                  <BarChart3 className="w-4 h-4" /> Status langsung
                 </Link>,
               ]}
               overflow={[
@@ -186,7 +194,7 @@ function CampaignDetailPage() {
                       navigate({ to: "/campaigns/$campaignId", params: { campaignId: dup.id } });
                   }}
                 >
-                  <Copy className="w-4 h-4 mr-2" /> Duplicate
+                  <Copy className="w-4 h-4 mr-2" /> Gandakan
                 </DropdownMenuItem>,
                 ...(campaign.status !== "completed"
                   ? [
@@ -199,7 +207,7 @@ function CampaignDetailPage() {
                           }}
                           className="text-destructive"
                         >
-                          <Trash2 className="w-4 h-4 mr-2" /> Cancel
+                          <Trash2 className="w-4 h-4 mr-2" /> Batalkan
                         </DropdownMenuItem>
                       </PermissionGate>,
                     ]
@@ -257,22 +265,22 @@ function OverviewTab({ campaignId }: { campaignId: string }) {
   const { data: stats } = useDispatchStats(campaignId);
   if (!campaign) return null;
   const items = [
-    { label: "Pending", value: stats?.pending ?? 0 },
-    { label: "Processing", value: stats?.processing ?? 0 },
-    { label: "Sent", value: stats?.sent ?? 0 },
-    { label: "Failed", value: stats?.failed ?? 0 },
-    { label: "Cancelled", value: stats?.cancelled ?? 0 },
+    { label: "Menunggu", value: stats?.pending ?? 0 },
+    { label: "Diproses", value: stats?.processing ?? 0 },
+    { label: "Terkirim", value: stats?.sent ?? 0 },
+    { label: "Gagal", value: stats?.failed ?? 0 },
+    { label: "Dibatalkan", value: stats?.cancelled ?? 0 },
   ];
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
       <div className="lg:col-span-2 rounded-control border border-border bg-surface p-5 shadow-sm">
-        <div className="text-xs  text-muted-foreground">Message</div>
+        <div className="text-xs  text-muted-foreground">Pesan</div>
         <div className="mt-2 whitespace-pre-wrap font-mono text-sm">
-          {campaign.message_body || <span className="text-muted-foreground">No body set.</span>}
+          {campaign.message_body || <span className="text-muted-foreground">Isi pesan belum ditetapkan.</span>}
         </div>
       </div>
       <div className="rounded-control border border-border bg-surface p-5 shadow-sm">
-        <div className="text-xs  text-muted-foreground">Queue</div>
+        <div className="text-xs  text-muted-foreground">Antrean</div>
         <div className="mt-3 space-y-2">
           {items.map((i) => (
             <div key={i.label} className="flex justify-between text-sm">
@@ -303,31 +311,31 @@ function RecipientsTab({
     refetch,
   } = useCampaignRecipients(campaignId);
   const formatZoned = useZonedDateFormatter();
-  if (isLoading) return <div className="text-sm text-muted-foreground">Loading</div>;
+  if (isLoading) return <div className="text-sm text-muted-foreground">Memuat</div>;
   if (isError)
     return (
       <div className="space-y-2 text-sm" role="alert">
-        <p className="font-medium text-destructive">Could not load recipients.</p>
+        <p className="font-medium text-destructive">Penerima tidak dapat dimuat.</p>
         <p className="text-xs text-muted-foreground break-words">
-          {(error as Error | null)?.message ?? "Unknown error"}
+          {(error as Error | null)?.message ?? "Kesalahan tidak diketahui"}
         </p>
         <button
           onClick={() => void refetch()}
           className="rounded-control border border-border px-3 py-1.5 text-sm hover:bg-muted"
         >
-          Retry
+          Coba lagi
         </button>
       </div>
     );
   if (!recipients || recipients.length === 0)
     return (
       <div className="space-y-1 text-sm text-muted-foreground">
-        <p>No recipients yet. Launch to enqueue.</p>
+        <p>Belum ada penerima. Luncurkan untuk menambahkan ke antrean.</p>
         {expected > 0 && (
           <p className="text-xs">
-            This campaign reports {expected.toLocaleString()} recipients, but none have been
-            materialised into the delivery queue yet — the summary count comes from the audience
-            estimate, not from queued rows.
+            Kampanye ini memperkirakan {expected.toLocaleString()} penerima, tetapi belum ada
+            penerima yang masuk ke antrean pengiriman. Jumlah ringkasan berasal dari perkiraan
+            audiens, bukan antrean aktual.
           </p>
         )}
       </div>
@@ -335,21 +343,21 @@ function RecipientsTab({
   return (
     <div className="space-y-2">
       <div className="text-xs text-muted-foreground">
-        Showing {Math.min(recipients.length, 200).toLocaleString()} of{" "}
-        {(queued || recipients.length).toLocaleString()} queued recipients
+        Menampilkan {Math.min(recipients.length, 200).toLocaleString()} dari{" "}
+        {(queued || recipients.length).toLocaleString()} penerima dalam antrean
         {expected > 0 && expected !== (queued || recipients.length) && (
-          <> · audience estimate at launch: {expected.toLocaleString()}</>
+          <> · perkiraan audiens saat diluncurkan: {expected.toLocaleString()}</>
         )}
       </div>
       <div className="rounded-control border border-border bg-surface shadow-sm overflow-hidden">
         <table className="w-full text-sm">
           <thead className="bg-muted/40 text-xs  text-muted-foreground">
             <tr>
-              <th className="text-left px-4 py-2.5">Contact</th>
+              <th className="text-left px-4 py-2.5">Kontak</th>
               <th className="text-left px-4 py-2.5">Status</th>
-              <th className="text-left px-4 py-2.5">Sent</th>
-              <th className="text-left px-4 py-2.5">Delivered</th>
-              <th className="text-left px-4 py-2.5">Read</th>
+              <th className="text-left px-4 py-2.5">Terkirim</th>
+              <th className="text-left px-4 py-2.5">Diterima</th>
+              <th className="text-left px-4 py-2.5">Dibaca</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -395,14 +403,14 @@ function AnalyticsTab({ campaignId }: { campaignId: string }) {
   const formatZoned = useZonedDateFormatter();
   if (!campaign) return null;
   const kpis = [
-    { label: "Recipients", v: campaign.total_recipients },
-    { label: "Sent", v: campaign.sent_count },
-    { label: "Delivered", v: campaign.delivered_count },
-    { label: "Read", v: campaign.read_count },
-    { label: "Replied", v: campaign.replied_count },
-    { label: "Clicked", v: campaign.clicked_count },
-    { label: "Failed", v: campaign.failed_count },
-    { label: "Opted out", v: campaign.opted_out_count },
+    { label: "Penerima", v: campaign.total_recipients },
+    { label: "Terkirim", v: campaign.sent_count },
+    { label: "Diterima", v: campaign.delivered_count },
+    { label: "Dibaca", v: campaign.read_count },
+    { label: "Dibalas", v: campaign.replied_count },
+    { label: "Diklik", v: campaign.clicked_count },
+    { label: "Gagal", v: campaign.failed_count },
+    { label: "Keluar dari langganan", v: campaign.opted_out_count },
   ];
   return (
     <div className="space-y-4">
@@ -418,7 +426,7 @@ function AnalyticsTab({ campaignId }: { campaignId: string }) {
         ))}
       </div>
       <div className="rounded-control border border-border bg-surface shadow-sm">
-        <div className="px-4 py-3 border-b border-border font-medium">Event timeline</div>
+        <div className="px-4 py-3 border-b border-border font-medium">Linimasa acara</div>
         <div className="divide-y divide-border max-h-[400px] overflow-auto">
           {(events ?? []).slice(0, 100).map((e: any) => (
             <div key={e.id} className="p-3 flex items-center gap-3 text-sm">
@@ -434,7 +442,7 @@ function AnalyticsTab({ campaignId }: { campaignId: string }) {
             </div>
           ))}
           {(!events || events.length === 0) && (
-            <div className="p-4 text-sm text-muted-foreground">No events yet.</div>
+            <div className="p-4 text-sm text-muted-foreground">Belum ada acara.</div>
           )}
         </div>
       </div>
@@ -456,9 +464,9 @@ function ScheduleTab({ campaignId }: { campaignId: string }) {
 
   return (
     <div className="rounded-control border border-border bg-surface p-5 shadow-sm max-w-lg space-y-3">
-      <div className="font-medium">Schedule campaign</div>
+      <div className="font-medium">Jadwalkan kampanye</div>
       <div className="text-xs text-muted-foreground">
-        The dispatcher picks up pending queue rows every minute and respects the campaign throttle.
+        Dispatcher mengambil antrean yang menunggu setiap menit dan menghormati pembatasan kampanye.
       </div>
       <DateTimePicker
         value={fromLocalDateTimeString(when)}
@@ -482,7 +490,7 @@ function ScheduleTab({ campaignId }: { campaignId: string }) {
           }}
           className="px-3 py-1.5 rounded-control text-sm bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
         >
-          {when ? "Schedule" : "Send now"}
+          {when ? "Jadwalkan" : "Kirim sekarang"}
         </button>
       </div>
     </div>

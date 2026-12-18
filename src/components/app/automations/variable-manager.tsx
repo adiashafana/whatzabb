@@ -26,17 +26,51 @@ import { MERGE_FIELD_SUGGESTIONS, type VariableScope } from "@/lib/workflows/var
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 const SCOPES: Array<{ key: VariableScope; label: string; hint: string }> = [
-  { key: "global", label: "Global", hint: "Workspace-wide values" },
-  { key: "environment", label: "Environment", hint: "API keys, URLs (env.*)" },
-  { key: "workflow", label: "Workflow", hint: "Scoped to one workflow" },
-  { key: "contact", label: "Contact", hint: "Defaults for contact.*" },
-  { key: "deal", label: "Deal", hint: "Defaults for deal.*" },
-  { key: "conversation", label: "Conversation", hint: "Defaults for conversation.*" },
-  { key: "organization", label: "Organization", hint: "Company data" },
-  { key: "custom", label: "Custom", hint: "Free-form namespace" },
+  { key: "global", label: "Umum", hint: "Nilai untuk seluruh ruang kerja" },
+  { key: "environment", label: "Lingkungan", hint: "Kunci API, URL (env.*)" },
+  { key: "workflow", label: "Alur kerja", hint: "Khusus untuk satu alur kerja" },
+  { key: "contact", label: "Kontak", hint: "Nilai bawaan untuk contact.*" },
+  { key: "deal", label: "Kesepakatan", hint: "Nilai bawaan untuk deal.*" },
+  { key: "conversation", label: "Percakapan", hint: "Nilai bawaan untuk conversation.*" },
+  { key: "organization", label: "Organisasi", hint: "Data perusahaan" },
+  { key: "custom", label: "Kustom", hint: "Ruang nama bebas" },
 ];
 
 const DATA_TYPES = ["string", "number", "boolean", "json", "date", "secret"] as const;
+const DATA_TYPE_LABELS: Record<(typeof DATA_TYPES)[number], string> = {
+  string: "Teks",
+  number: "Angka",
+  boolean: "Benar/salah",
+  json: "JSON",
+  date: "Tanggal",
+  secret: "Rahasia",
+};
+const MERGE_GROUP_LABELS: Record<string, string> = {
+  Trigger: "Pemicu",
+  Contact: "Kontak",
+  Deal: "Kesepakatan",
+  Conversation: "Percakapan",
+  Organization: "Organisasi",
+  Actor: "Pengguna",
+};
+const MERGE_DESCRIPTION_LABELS: Record<string, string> = {
+  "Incoming message text": "Isi pesan yang masuk",
+  "Sender phone number": "Nomor telepon pengirim",
+  "Trigger event name": "Nama peristiwa pemicu",
+  "Contact ID": "ID kontak",
+  "Contact full name": "Nama lengkap kontak",
+  "Contact email": "Email kontak",
+  "Contact phone": "Nomor telepon kontak",
+  "Contact tags (array)": "Tag kontak (larik)",
+  "Deal ID": "ID kesepakatan",
+  "Deal amount": "Nilai kesepakatan",
+  "Current pipeline stage": "Tahap alur penjualan saat ini",
+  "Assigned agent": "Agen yang ditugaskan",
+  "Conversation ID": "ID percakapan",
+  "Open / closed / snoozed": "Terbuka / ditutup / ditunda",
+  "Workspace name": "Nama ruang kerja",
+  "User who launched the run": "Pengguna yang memulai alur",
+};
 
 type EditingRow = {
   id?: string;
@@ -94,7 +128,7 @@ export function VariableManager({ automationId }: { automationId?: string }) {
         else if (row.dataType === "boolean") value = row.value === "true";
         else if (row.dataType === "json") value = JSON.parse(row.value || "null");
       } catch {
-        throw new Error("Invalid value for selected data type");
+        throw new Error("Nilai tidak valid untuk jenis data yang dipilih");
       }
       return upsertFn({
         data: {
@@ -110,7 +144,7 @@ export function VariableManager({ automationId }: { automationId?: string }) {
       });
     },
     onSuccess: () => {
-      toast.success("Variable saved");
+      toast.success("Variabel disimpan");
       qc.invalidateQueries({ queryKey: ["workflow-variables"] });
       setEditing(null);
     },
@@ -120,7 +154,7 @@ export function VariableManager({ automationId }: { automationId?: string }) {
   const delMut = useMutation({
     mutationFn: (id: string) => deleteFn({ data: { id } }),
     onSuccess: () => {
-      toast.success("Variable deleted");
+      toast.success("Variabel dihapus");
       qc.invalidateQueries({ queryKey: ["workflow-variables"] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -132,8 +166,8 @@ export function VariableManager({ automationId }: { automationId?: string }) {
         <ScopeChip
           active={scope === "all"}
           onClick={() => setScope("all")}
-          label="All"
-          hint="Every scope"
+          label="Semua"
+          hint="Semua cakupan"
         />
         {SCOPES.map((s) => (
           <ScopeChip
@@ -153,7 +187,7 @@ export function VariableManager({ automationId }: { automationId?: string }) {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search variables"
+              placeholder="Cari variabel"
               className="w-full h-9 pl-8 pr-3 rounded-control border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
             />
           </div>
@@ -162,29 +196,29 @@ export function VariableManager({ automationId }: { automationId?: string }) {
             className="inline-flex items-center gap-1.5 h-9 px-3 rounded-control bg-primary text-primary-foreground text-xs font-medium hover:opacity-90 transition-opacity"
           >
             <Plus className="w-3.5 h-3.5" />
-            New variable
+            Variabel baru
           </button>
         </div>
 
         <div className="rounded-control border border-border bg-surface overflow-hidden">
           {isLoading ? (
             <div className="p-8 text-center text-sm text-muted-foreground flex items-center justify-center gap-2">
-              <Loader2 className="w-4 h-4 animate-spin" /> Loading variables
+              <Loader2 className="w-4 h-4 animate-spin" /> Memuat variabel
             </div>
           ) : items.length === 0 ? (
             <div className="p-8 text-center text-sm text-muted-foreground">
               <VarIcon className="w-6 h-6 mx-auto mb-2 opacity-50" />
-              No variables in this scope yet.
+              Belum ada variabel dalam cakupan ini.
             </div>
           ) : (
             <table className="w-full text-sm">
               <thead className="text-xs uppercase text-muted-foreground bg-muted/40">
                 <tr>
-                  <th className="text-left px-3 py-2">Scope</th>
-                  <th className="text-left px-3 py-2">Key</th>
-                  <th className="text-left px-3 py-2">Value</th>
-                  <th className="text-left px-3 py-2">Type</th>
-                  <th className="text-right px-3 py-2 w-24">Actions</th>
+                  <th className="text-left px-3 py-2">Cakupan</th>
+                  <th className="text-left px-3 py-2">Kunci</th>
+                  <th className="text-left px-3 py-2">Nilai</th>
+                  <th className="text-left px-3 py-2">Jenis</th>
+                  <th className="text-right px-3 py-2 w-24">Tindakan</th>
                 </tr>
               </thead>
               <tbody>
@@ -192,7 +226,7 @@ export function VariableManager({ automationId }: { automationId?: string }) {
                   <tr key={v.id} className="border-t border-border hover:bg-muted/30">
                     <td className="px-3 py-2">
                       <span className="text-[11px] uppercase px-1.5 py-0.5 rounded bg-primary/10 text-primary">
-                        {v.scope}
+                        {SCOPES.find((s) => s.key === v.scope)?.label ?? v.scope}
                       </span>
                     </td>
                     <td className="px-3 py-2 font-mono text-xs">{v.key}</td>
@@ -203,7 +237,7 @@ export function VariableManager({ automationId }: { automationId?: string }) {
                     </td>
                     <td className="px-3 py-2">
                       <span className="text-[11px] uppercase text-muted-foreground">
-                        {v.data_type}
+                        {DATA_TYPE_LABELS[v.data_type as EditingRow["dataType"]] ?? v.data_type}
                       </span>
                       {v.is_secret && <Lock className="inline w-3 h-3 ml-1 text-amber-500" />}
                     </td>
@@ -213,7 +247,7 @@ export function VariableManager({ automationId }: { automationId?: string }) {
                           <button
                             onClick={() => setShowSecret((s) => ({ ...s, [v.id]: !s[v.id] }))}
                             className="p-1 rounded hover:bg-muted text-muted-foreground"
-                            title={showSecret[v.id] ? "Hide" : "Reveal"}
+                            title={showSecret[v.id] ? "Sembunyikan" : "Tampilkan"}
                           >
                             {showSecret[v.id] ? (
                               <EyeOff className="w-3.5 h-3.5" />
@@ -238,16 +272,16 @@ export function VariableManager({ automationId }: { automationId?: string }) {
                             })
                           }
                           className="p-1 rounded hover:bg-muted text-muted-foreground"
-                          title="Edit"
+                          title="Ubah"
                         >
                           <Code2 className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => {
-                            if (confirm(`Delete variable ${v.key}?`)) delMut.mutate(v.id);
+                            if (confirm(`Hapus variabel ${v.key}?`)) delMut.mutate(v.id);
                           }}
                           className="p-1 rounded hover:bg-destructive/10 text-destructive"
-                          title="Delete"
+                          title="Hapus"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -322,13 +356,13 @@ function EditDrawer({
     <div className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-4 animate-in fade-in duration-150">
       <div className="w-full max-w-lg rounded-control border border-border bg-background shadow-xl animate-in slide-in-from-bottom-2 duration-200">
         <div className="px-4 py-3 border-b border-border flex items-center justify-between">
-          <div className="font-semibold text-sm">{row.id ? "Edit variable" : "New variable"}</div>
+          <div className="font-semibold text-sm">{row.id ? "Ubah variabel" : "Variabel baru"}</div>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground text-sm">
-            Close
+            Tutup
           </button>
         </div>
         <div className="p-4 space-y-3">
-          <Field label="Scope">
+          <Field label="Cakupan">
             <select
               value={row.scope}
               onChange={(e) => onChange({ ...row, scope: e.target.value as VariableScope })}
@@ -342,7 +376,7 @@ function EditDrawer({
               ))}
             </select>
           </Field>
-          <Field label="Key">
+          <Field label="Kunci">
             <input
               value={row.key}
               onChange={(e) => onChange({ ...row, key: e.target.value })}
@@ -350,7 +384,7 @@ function EditDrawer({
               className="w-full h-9 px-2 rounded-control border border-border bg-background font-mono text-sm"
             />
           </Field>
-          <Field label="Data type">
+          <Field label="Jenis data">
             <select
               value={row.dataType}
               onChange={(e) =>
@@ -360,21 +394,21 @@ function EditDrawer({
             >
               {DATA_TYPES.map((t) => (
                 <option key={t} value={t}>
-                  {t}
+                  {DATA_TYPE_LABELS[t]}
                 </option>
               ))}
             </select>
           </Field>
-          <Field label="Value">
+          <Field label="Nilai">
             <textarea
               value={row.value}
               onChange={(e) => onChange({ ...row, value: e.target.value })}
               rows={row.dataType === "json" ? 5 : 2}
-              placeholder={row.dataType === "json" ? '{ "example": true }' : "Value"}
+              placeholder={row.dataType === "json" ? '{ "example": true }' : "Nilai"}
               className="w-full px-2 py-1.5 rounded-control border border-border bg-background font-mono text-sm"
             />
           </Field>
-          <Field label="Description">
+          <Field label="Deskripsi">
             <input
               value={row.description}
               onChange={(e) => onChange({ ...row, description: e.target.value })}
@@ -389,7 +423,7 @@ function EditDrawer({
             />
             <Label htmlFor="store-as-secret" className="flex items-center gap-1.5 font-normal">
               <Lock className="w-3.5 h-3.5 text-amber-500" />
-              Store as secret (redacted in previews)
+              Simpan sebagai rahasia (disamarkan di pratinjau)
             </Label>
           </div>
         </div>
@@ -398,7 +432,7 @@ function EditDrawer({
             onClick={onClose}
             className="h-9 px-3 rounded-control border border-border text-sm hover:bg-muted"
           >
-            Cancel
+            Batal
           </button>
           <button
             onClick={onSave}
@@ -410,7 +444,7 @@ function EditDrawer({
             ) : (
               <Save className="w-3.5 h-3.5" />
             )}
-            Save
+            Simpan
           </button>
         </div>
       </div>
@@ -436,24 +470,28 @@ function MergeFieldReference() {
   return (
     <details className="rounded-control border border-border bg-surface">
       <summary className="cursor-pointer px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground">
-        Available merge fields & functions
+        Variabel penggabungan dan fungsi yang tersedia
       </summary>
       <div className="p-3 pt-1 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
         {Object.entries(grouped).map(([group, fields]) => (
           <div key={group}>
-            <div className="text-[11px] uppercase text-muted-foreground mb-1">{group}</div>
+            <div className="text-[11px] uppercase text-muted-foreground mb-1">
+              {MERGE_GROUP_LABELS[group] ?? group}
+            </div>
             <div className="space-y-1">
               {fields.map((f) => (
                 <div key={f.path} className="font-mono">
                   <span className="text-primary">{`{{${f.path}}}`}</span>
-                  <div className="text-muted-foreground text-[11px] font-sans">{f.description}</div>
+                  <div className="text-muted-foreground text-[11px] font-sans">
+                    {MERGE_DESCRIPTION_LABELS[f.description] ?? f.description}
+                  </div>
                 </div>
               ))}
             </div>
           </div>
         ))}
         <div className="sm:col-span-2">
-          <div className="text-[11px] uppercase text-muted-foreground mb-1">Functions</div>
+          <div className="text-[11px] uppercase text-muted-foreground mb-1">Fungsi</div>
           <div className="font-mono text-[11px] space-y-0.5 text-muted-foreground">
             <div>
               <span className="text-primary">date.now()</span>,{" "}
@@ -473,11 +511,11 @@ function MergeFieldReference() {
               <span className="text-primary">str.default(s, fallback)</span>
             </div>
             <div>
-              Pipe form: <span className="text-primary">{`{{contact.name | upper}}`}</span>,{" "}
+              Format pipe: <span className="text-primary">{`{{contact.name | upper}}`}</span>,{" "}
               <span className="text-primary">{`{{deal.value | number:2}}`}</span>
             </div>
             <div>
-              Inline expression:{" "}
+              Ekspresi sebaris:{" "}
               <span className="text-primary">{`\${ deal.value * 0.1 + 100 }`}</span>
             </div>
           </div>
@@ -540,7 +578,7 @@ export function ExpressionBuilder({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={
-          placeholder ?? "Type your message. Use {{contact.name}} or ${deal.value * 0.1}"
+          placeholder ?? "Ketik pesan Anda. Gunakan {{contact.name}} atau ${deal.value * 0.1}"
         }
         rows={rows}
         className="w-full px-2 py-1.5 rounded-control border border-border bg-background font-mono text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
@@ -550,10 +588,10 @@ export function ExpressionBuilder({
           onClick={() => setShowFields((s) => !s)}
           className="inline-flex items-center gap-1 h-6 px-2 rounded border border-border text-muted-foreground hover:bg-muted"
         >
-          <VarIcon className="w-3 h-3" /> Insert field
+          <VarIcon className="w-3 h-3" /> Sisipkan variabel
         </button>
         <div className="flex-1 truncate">
-          <span className="text-muted-foreground ">Preview:</span>
+          <span className="text-muted-foreground ">Pratinjau:</span>
           {busy ? (
             <Loader2 className="inline w-3 h-3 animate-spin text-muted-foreground" />
           ) : (

@@ -29,7 +29,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { WORKFLOW_TEMPLATES } from "@/lib/workflows/templates";
+import { getWorkflowTemplateCopy, WORKFLOW_TEMPLATES } from "@/lib/workflows/templates";
 import type { WorkflowGraph } from "@/lib/workflows/types";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
@@ -44,66 +44,66 @@ type TriggerOption = {
 const CURATED_TRIGGERS: TriggerOption[] = [
   {
     type: "trigger.message.received",
-    label: "Message received",
-    description: "When a customer sends a message on any channel.",
+    label: "Pesan diterima",
+    description: "Saat pelanggan mengirim pesan melalui saluran apa pun.",
     icon: "MessageSquare",
-    group: "Messaging",
+    group: "Pesan",
   },
   {
     type: "trigger.conversation.created",
-    label: "Conversation started",
-    description: "When a new conversation opens.",
+    label: "Percakapan dimulai",
+    description: "Saat percakapan baru dibuka.",
     icon: "MessagesSquare",
-    group: "Messaging",
+    group: "Pesan",
   },
   {
     type: "trigger.conversation.closed",
-    label: "Conversation closed",
-    description: "When a conversation is resolved or closed.",
+    label: "Percakapan ditutup",
+    description: "Saat percakapan diselesaikan atau ditutup.",
     icon: "CheckCircle2",
-    group: "Messaging",
+    group: "Pesan",
   },
   {
     type: "trigger.contact.created",
-    label: "Contact created",
-    description: "When a new contact is added.",
+    label: "Kontak dibuat",
+    description: "Saat kontak baru ditambahkan.",
     icon: "UserPlus",
     group: "CRM",
   },
   {
     type: "trigger.lead.created",
-    label: "Lead created",
-    description: "When a new lead is captured.",
+    label: "Prospek dibuat",
+    description: "Saat prospek baru tercatat.",
     icon: "UserCheck",
     group: "CRM",
   },
   {
     type: "trigger.deal.stage_changed",
-    label: "Deal stage changed",
-    description: "When a deal moves to a new pipeline stage.",
+    label: "Tahap kesepakatan berubah",
+    description: "Saat kesepakatan berpindah ke tahap baru dalam alur penjualan.",
     icon: "TrendingUp",
-    group: "Sales",
+    group: "Penjualan",
   },
   {
     type: "trigger.deal.won",
-    label: "Deal won",
-    description: "When a deal is marked won.",
+    label: "Kesepakatan berhasil",
+    description: "Saat kesepakatan ditandai berhasil.",
     icon: "Trophy",
-    group: "Sales",
+    group: "Penjualan",
   },
   {
     type: "trigger.schedule.cron",
-    label: "On schedule",
-    description: "Run on a recurring schedule (cron).",
+    label: "Sesuai jadwal",
+    description: "Jalankan berulang sesuai jadwal (cron).",
     icon: "Clock",
-    group: "Schedule",
+    group: "Jadwal",
   },
   {
     type: "trigger.webhook",
     label: "Webhook",
-    description: "Trigger from an inbound HTTP webhook.",
+    description: "Picu alur kerja dari webhook HTTP masuk.",
     icon: "Webhook",
-    group: "Integration",
+    group: "Integrasi",
   },
 ];
 
@@ -117,26 +117,26 @@ const basicsSchema = z.object({
   name: z
     .string()
     .trim()
-    .min(3, "Name must be at least 3 characters")
-    .max(NAME_MAX, `Name must be under ${NAME_MAX} characters`)
+    .min(3, "Nama harus terdiri dari minimal 3 karakter")
+    .max(NAME_MAX, `Nama harus kurang dari ${NAME_MAX} karakter`)
     .regex(
       /^[\p{L}\p{N}][\p{L}\p{N} \-_.,'&()/]*$/u,
-      "Use letters, numbers and simple punctuation only",
+      "Gunakan hanya huruf, angka, dan tanda baca sederhana",
     ),
   description: z
     .string()
     .trim()
-    .min(10, "Add a short description (at least 10 characters)")
-    .max(DESC_MAX, `Description must be under ${DESC_MAX} characters`),
+    .min(10, "Tambahkan deskripsi singkat (minimal 10 karakter)")
+    .max(DESC_MAX, `Deskripsi harus kurang dari ${DESC_MAX} karakter`),
   mode: z.enum(["blank", "template"]),
 });
 
 const triggerSchema = z.object({
-  trigger: z.enum(VALID_TRIGGER_TYPES, { message: "Select a trigger to continue" }),
+  trigger: z.enum(VALID_TRIGGER_TYPES, { message: "Pilih pemicu untuk melanjutkan" }),
 });
 
 const templateSchema = z.object({
-  templateId: z.enum(VALID_TEMPLATE_IDS, { message: "Select a template to continue" }),
+  templateId: z.enum(VALID_TEMPLATE_IDS, { message: "Pilih templat untuk melanjutkan" }),
 });
 
 type Mode = "blank" | "template";
@@ -224,7 +224,7 @@ export function NewFlowDialog({
       }
     }
     if (!e.name && nameTaken) {
-      e.name = `"${nameCheckQ.data?.name ?? name.trim()}" already exists in this workspace`;
+      e.name = `"${nameCheckQ.data?.name ?? name.trim()}" sudah digunakan di ruang kerja ini`;
     }
     if (step !== "basics" && mode === "blank") {
       const t = triggerSchema.safeParse({ trigger });
@@ -256,8 +256,8 @@ export function NewFlowDialog({
         if (!t.success) throw new Error(t.error.issues[0].message);
       }
 
-      if (nameTaken) throw new Error("Name already exists in this workspace");
-      if (!workspaceId) throw new Error("No workspace found");
+      if (nameTaken) throw new Error("Nama sudah digunakan di ruang kerja ini");
+      if (!workspaceId) throw new Error("Ruang kerja tidak ditemukan");
 
       let graph: WorkflowGraph = { nodes: [], edges: [] };
       let triggerType = trigger;
@@ -292,7 +292,7 @@ export function NewFlowDialog({
       return data.id as string;
     },
     onSuccess: (id) => {
-      toast.success("Workflow created");
+      toast.success("Alur kerja berhasil dibuat");
       qc.invalidateQueries({ queryKey: ["workflows"] });
       onOpenChange(false);
       navigate({ to: "/automations/$workflowId", params: { workflowId: id } });
@@ -313,7 +313,7 @@ export function NewFlowDialog({
   const handleContinue = () => {
     setTouched((prev) => ({ ...prev, name: true, description: true, mode: true }));
     if (!basicsValid) {
-      toast.error(errors.name ?? errors.description ?? "Fix the highlighted fields");
+      toast.error(errors.name ?? errors.description ?? "Perbaiki kolom yang ditandai");
       return;
     }
     setStep(mode === "template" ? "template" : "trigger");
@@ -337,22 +337,23 @@ export function NewFlowDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Create a new workflow</DialogTitle>
+          <DialogTitle>Buat alur kerja baru</DialogTitle>
           <DialogDescription>
-            {step === "basics" && "Name your workflow and choose how to start."}
-            {step === "trigger" && "Pick the event that starts this workflow."}
-            {step === "template" && "Start from a proven pattern — you can edit everything after."}
+            {step === "basics" && "Beri nama alur kerja dan pilih cara memulainya."}
+            {step === "trigger" && "Pilih peristiwa yang akan memulai alur kerja ini."}
+            {step === "template" &&
+              "Mulai dari pola yang sudah tersedia — Anda dapat mengubah semuanya nanti."}
           </DialogDescription>
         </DialogHeader>
 
         {/* Stepper */}
         <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-          <StepDot active={step === "basics"} done={step !== "basics"} label="1. Basics" />
+          <StepDot active={step === "basics"} done={step !== "basics"} label="1. Dasar" />
           <div className="h-px flex-1 bg-border" />
           <StepDot
             active={step !== "basics"}
             done={false}
-            label={mode === "template" ? "2. Template" : "2. Trigger"}
+            label={mode === "template" ? "2. Templat" : "2. Pemicu"}
           />
         </div>
 
@@ -360,7 +361,7 @@ export function NewFlowDialog({
           <div className="space-y-4">
             <Field
               id="wf-name"
-              label="Workflow name"
+              label="Nama alur kerja"
               required
               error={showErr("name")}
               hint={`${name.trim().length}/${NAME_MAX}`}
@@ -377,7 +378,7 @@ export function NewFlowDialog({
                 maxLength={NAME_MAX}
                 aria-invalid={!!showErr("name")}
                 aria-describedby={showErr("name") ? "wf-name-err" : undefined}
-                placeholder="e.g. Welcome new WhatsApp leads"
+                placeholder="mis. Sambut prospek WhatsApp baru"
                 className={cn(
                   showErr("name") && "border-destructive focus-visible:ring-destructive/30",
                 )}
@@ -386,12 +387,12 @@ export function NewFlowDialog({
                 <p className="text-[11px] flex items-center gap-1 text-muted-foreground">
                   {nameChecking ? (
                     <>
-                      <Loader2 className="w-3 h-3 animate-spin" /> Checking availability
+                      <Loader2 className="w-3 h-3 animate-spin" /> Memeriksa ketersediaan
                     </>
                   ) : (
                     <>
                       <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                      <span className="text-emerald-600">Name is available</span>
+                      <span className="text-emerald-600">Nama tersedia</span>
                     </>
                   )}
                 </p>
@@ -400,7 +401,7 @@ export function NewFlowDialog({
 
             <Field
               id="wf-desc"
-              label="Description"
+              label="Deskripsi"
               required
               error={showErr("description")}
               hint={`${description.trim().length}/${DESC_MAX}`}
@@ -417,7 +418,7 @@ export function NewFlowDialog({
                 rows={3}
                 aria-invalid={!!showErr("description")}
                 aria-describedby={showErr("description") ? "wf-desc-err" : undefined}
-                placeholder="What does this workflow do, and when should it run?"
+                placeholder="Apa fungsi alur kerja ini dan kapan sebaiknya dijalankan?"
                 className={cn(
                   "flex w-full rounded-control border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 resize-y",
                   showErr("description") && "border-destructive focus-visible:ring-destructive/30",
@@ -427,7 +428,7 @@ export function NewFlowDialog({
 
             <div className="space-y-2">
               <Label>
-                Start from <span className="text-destructive">*</span>
+                Mulai dari <span className="text-destructive">*</span>
               </Label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <ModeCard
@@ -437,8 +438,8 @@ export function NewFlowDialog({
                     markTouched("mode");
                   }}
                   icon={<Zap className="w-4 h-4" />}
-                  title="Blank workflow"
-                  subtitle="Pick a trigger and build from scratch."
+                  title="Alur kerja kosong"
+                  subtitle="Pilih pemicu dan buat alur kerja dari awal."
                 />
                 <ModeCard
                   active={mode === "template"}
@@ -447,8 +448,8 @@ export function NewFlowDialog({
                     markTouched("mode");
                   }}
                   icon={<Sparkles className="w-4 h-4" />}
-                  title="From template"
-                  subtitle={`${WORKFLOW_TEMPLATES.length} ready-made patterns.`}
+                  title="Dari templat"
+                  subtitle={`${WORKFLOW_TEMPLATES.length} pola siap pakai.`}
                 />
               </div>
             </div>
@@ -529,7 +530,7 @@ export function NewFlowDialog({
           <div className="space-y-3">
             {showErr("templateId") && <InlineError message={errors.templateId!} />}
             <Input
-              placeholder="Search templates"
+              placeholder="Cari templat"
               value={templateQuery}
               onChange={(e) => setTemplateQuery(e.target.value)}
             />
@@ -541,10 +542,11 @@ export function NewFlowDialog({
               <div className="px-1 grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {filteredTemplates.length === 0 ? (
                   <div className="col-span-full text-center text-sm text-muted-foreground py-8">
-                    No templates match "{templateQuery}".
+                    Tidak ada templat yang cocok dengan "{templateQuery}".
                   </div>
                 ) : (
                   filteredTemplates.map((tpl) => {
+                    const copy = getWorkflowTemplateCopy(tpl);
                     const Icon =
                       (
                         Icons as unknown as Record<
@@ -582,17 +584,17 @@ export function NewFlowDialog({
                           </div>
                           <div className="min-w-0 flex-1">
                             <div className="text-[11px]  text-muted-foreground font-medium">
-                              {tpl.category}
+                              {copy.category}
                             </div>
                             <div className="text-sm font-semibold truncate flex items-center gap-1.5">
-                              {tpl.name}
+                              {copy.name}
                               {active && <Check className="w-3.5 h-3.5 text-primary" />}
                             </div>
                             <div className="text-[11px] text-muted-foreground line-clamp-2 mt-0.5">
-                              {tpl.description}
+                              {copy.description}
                             </div>
                             <div className="text-[11px] text-muted-foreground mt-1">
-                              {tpl.graph.nodes.length} nodes
+                              {tpl.graph.nodes.length} simpul
                             </div>
                           </div>
                         </div>
@@ -613,7 +615,7 @@ export function NewFlowDialog({
                 onClick={() => setStep("basics")}
                 disabled={createMutation.isPending}
               >
-                Back
+                Kembali
               </Button>
             )}
           </div>
@@ -623,12 +625,12 @@ export function NewFlowDialog({
               onClick={() => onOpenChange(false)}
               disabled={createMutation.isPending}
             >
-              Cancel
+              Batal
             </Button>
             {step === "basics" ? (
               <Button onClick={handleContinue} disabled={nameChecking || nameTaken}>
                 {nameChecking ? <Loader2 className="w-4 h-4 animate-spin " /> : null}
-                Continue <ArrowRight className="w-4 h-4 ml-1" />
+                Lanjutkan <ArrowRight className="w-4 h-4 ml-1" />
               </Button>
             ) : (
               <Button onClick={handleCreate} disabled={createMutation.isPending}>
@@ -637,7 +639,7 @@ export function NewFlowDialog({
                 ) : (
                   <Sparkles className="w-4 h-4 " />
                 )}
-                Create workflow
+                Buat alur kerja
               </Button>
             )}
           </div>

@@ -71,8 +71,32 @@ const CATEGORIES = [
   "OTHER",
 ] as const;
 
+const CATEGORY_LABELS: Record<(typeof CATEGORIES)[number], string> = {
+  SIGN_UP: "Pendaftaran",
+  SIGN_IN: "Masuk",
+  APPOINTMENT_BOOKING: "Pemesanan Janji",
+  LEAD_GENERATION: "Pengumpulan Prospek",
+  SHOPPING: "Belanja",
+  CONTACT_US: "Hubungi Kami",
+  CUSTOMER_SUPPORT: "Dukungan Pelanggan",
+  SURVEY: "Survei",
+  OTHER: "Lainnya",
+};
+
+function getCategoryLabel(category: string) {
+  return CATEGORIES.includes(category as (typeof CATEGORIES)[number])
+    ? CATEGORY_LABELS[category as (typeof CATEGORIES)[number]]
+    : category;
+}
+
+function getStatusLabel(status: string) {
+  if (status === "PUBLISHED") return "Dipublikasikan";
+  if (status === "DRAFT") return "Draf";
+  return status;
+}
+
 const formSchema = z.object({
-  name: z.string().trim().min(1, "Name is required").max(120),
+  name: z.string().trim().min(1, "Nama wajib diisi").max(120, "Nama maksimal 120 karakter"),
   category: z.enum(CATEGORIES),
   description: z.string().trim().max(500).optional(),
 });
@@ -80,7 +104,7 @@ const formSchema = z.object({
 export function WhatsAppFormsPanel() {
   const { data: ws } = useCurrentWorkspace();
   const workspaceId = ws?.id;
-  const formatZoned = useZonedDateFormatter();
+  const formatZoned = useZonedDateFormatter("id-ID");
   const qc = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [submissionsFor, setSubmissionsFor] = useState<FormRow | null>(null);
@@ -123,9 +147,11 @@ export function WhatsAppFormsPanel() {
       qc.invalidateQueries({ queryKey: ["wa-forms", workspaceId] });
       const warnings = (res as { warnings?: string[] })?.warnings ?? [];
       if (warnings.length) {
-        toast.warning("Published with warnings from Meta", { description: warnings.join(" · ") });
+        toast.warning("Dipublikasikan dengan peringatan dari Meta", {
+          description: warnings.join(" · "),
+        });
       } else {
-        toast.success("Form updated");
+        toast.success("Formulir diperbarui");
       }
     },
     onError: (e: unknown, form: FormRow) => {
@@ -136,7 +162,7 @@ export function WhatsAppFormsPanel() {
 
   const removeForm = useMutation({
     mutationFn: async (form: FormRow) => {
-      if (!workspaceId) throw new Error("Workspace not loaded");
+      if (!workspaceId) throw new Error("Ruang kerja belum dimuat");
       // Deprecate at Meta first if published (so the Flow slot is freed).
       if (form.status === "PUBLISHED") {
         try {
@@ -155,7 +181,7 @@ export function WhatsAppFormsPanel() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["wa-forms", workspaceId] });
-      toast.success("Form deleted");
+      toast.success("Formulir dihapus");
     },
     onError: (e: unknown) => {
       const f = explainFlowError("delete", e);
@@ -169,36 +195,36 @@ export function WhatsAppFormsPanel() {
         <div>
           <h2 className="font-bold text-xl flex items-center gap-2">
             <ClipboardList className="w-5 h-5 text-primary" />
-            WhatsApp Forms
+            Formulir WhatsApp
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
-            Collect leads instantly through WhatsApp with smart, automated forms.
+            Kumpulkan prospek melalui WhatsApp dengan formulir otomatis.
           </p>
         </div>
         <Button onClick={() => setDialogOpen(true)} disabled={!workspaceId} className="gap-2">
           <Plus className="w-4 h-4" />
-          Add Form
+          Tambah Formulir
         </Button>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <StatCard label="Total Forms" value={stats.total} />
-        <StatCard label="Published" value={stats.published} tone="success" />
-        <StatCard label="Drafts" value={stats.drafts} tone="muted" />
-        <StatCard label="Submissions" value={stats.submissions} />
+        <StatCard label="Total Formulir" value={stats.total} />
+        <StatCard label="Dipublikasikan" value={stats.published} tone="success" />
+        <StatCard label="Draf" value={stats.drafts} tone="muted" />
+        <StatCard label="Kiriman" value={stats.submissions} />
       </div>
 
       {forms.isLoading ? (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="w-4 h-4 animate-spin" /> Loading forms
+          <Loader2 className="w-4 h-4 animate-spin" /> Memuat formulir
         </div>
       ) : (forms.data ?? []).length === 0 ? (
         <div className="rounded-control border border-dashed border-border p-10 text-center">
           <ClipboardList className="w-8 h-8 mx-auto text-muted-foreground mb-3" />
-          <div className="font-medium text-sm">No WhatsApp forms yet</div>
+          <div className="font-medium text-sm">Belum ada formulir WhatsApp</div>
           <div className="text-xs text-muted-foreground mt-1">
-            Click <span className="font-medium text-foreground">Add Form</span> to build your first
-            Flow.
+            Klik <span className="font-medium text-foreground">Tambah Formulir</span> untuk membuat
+            Flow pertama Anda.
           </div>
         </div>
       ) : (
@@ -212,10 +238,10 @@ export function WhatsAppFormsPanel() {
                     <div className="flex items-center gap-2 flex-wrap">
                       <div className="font-medium text-sm truncate">{form.name}</div>
                       <Badge variant={published ? "default" : "secondary"} className="text-[11px]">
-                        {form.status}
+                        {getStatusLabel(form.status)}
                       </Badge>
                       <Badge variant="outline" className="text-[11px]">
-                        {form.category}
+                        {getCategoryLabel(form.category)}
                       </Badge>
                     </div>
                     {form.description && (
@@ -226,12 +252,12 @@ export function WhatsAppFormsPanel() {
                     <div className="text-[11px] text-muted-foreground mt-2 flex flex-wrap gap-x-4 gap-y-1">
                       {form.flow_id && (
                         <span className="flex items-center gap-1">
-                          Flow ID
+                          ID Flow
                           <button
                             className="font-mono text-foreground/80 hover:underline inline-flex items-center gap-1"
                             onClick={() => {
                               navigator.clipboard.writeText(form.flow_id!);
-                              toast.success("Flow ID copied");
+                              toast.success("ID Flow disalin");
                             }}
                           >
                             {form.flow_id}
@@ -240,9 +266,9 @@ export function WhatsAppFormsPanel() {
                         </span>
                       )}
                       <span>
-                        Created {formatZoned(new Date(form.created_at), { dateStyle: "medium" })}
+                        Dibuat {formatZoned(new Date(form.created_at), { dateStyle: "medium" })}
                       </span>
-                      <span>{form.submissions_count} submissions</span>
+                      <span>{form.submissions_count} kiriman</span>
                     </div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
@@ -251,20 +277,20 @@ export function WhatsAppFormsPanel() {
                       variant="outline"
                       className="gap-1.5"
                       onClick={() => setEditorFor(form)}
-                      title="Edit steps"
+                      title="Edit langkah"
                     >
                       <Wand2 className="w-3.5 h-3.5" />
-                      Edit steps
+                      Edit langkah
                     </Button>
                     <Button
                       size="sm"
                       variant="outline"
                       className="gap-1.5"
                       onClick={() => setSubmissionsFor(form)}
-                      title="View submissions"
+                      title="Lihat kiriman"
                     >
                       <Inbox className="w-3.5 h-3.5" />
-                      Submissions
+                      Kiriman
                       {form.submissions_count > 0 && (
                         <Badge variant="secondary" className="ml-0.5 h-4 px-1 text-[11px]">
                           {form.submissions_count}
@@ -285,16 +311,16 @@ export function WhatsAppFormsPanel() {
                       ) : (
                         <CheckCircle2 className="w-3.5 h-3.5" />
                       )}
-                      {published ? "Unpublish" : "Publish"}
+                      {published ? "Batalkan publikasi" : "Publikasikan"}
                     </Button>
                     <Button
                       size="icon"
                       variant="outline"
                       disabled={togglePublish.isPending || removeForm.isPending}
                       onClick={() => {
-                        if (confirm(`Delete "${form.name}"?`)) removeForm.mutate(form);
+                        if (confirm(`Hapus "${form.name}"?`)) removeForm.mutate(form);
                       }}
-                      title="Delete"
+                      title="Hapus"
                     >
                       <Trash2 className="w-4 h-4 text-destructive" />
                     </Button>
@@ -380,9 +406,10 @@ function AddFormDialog({
 
   const create = useMutation({
     mutationFn: async () => {
-      if (!workspaceId) throw new Error("No workspace");
+      if (!workspaceId) throw new Error("Ruang kerja tidak tersedia");
       const parsed = formSchema.safeParse({ name, category, description });
-      if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Invalid input");
+      if (!parsed.success)
+        throw new Error(parsed.error.issues[0]?.message ?? "Data yang dimasukkan tidak valid");
       const { error } = await sbAny(supabase)
         .from("whatsapp_forms")
         .insert({
@@ -395,7 +422,7 @@ function AddFormDialog({
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success("Form created");
+      toast.success("Formulir dibuat");
       setName("");
       setDescription("");
       onCreated();
@@ -410,23 +437,23 @@ function AddFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>New WhatsApp form</DialogTitle>
+          <DialogTitle>Formulir WhatsApp Baru</DialogTitle>
           <DialogDescription>
-            Create a WhatsApp Flow to collect leads and structured responses inside the chat.
+            Buat Flow WhatsApp untuk mengumpulkan prospek dan jawaban terstruktur di dalam chat.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label>Name</Label>
+            <Label>Nama</Label>
             <Input
               value={name}
               maxLength={120}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Contact Form"
+              placeholder="Formulir Kontak"
             />
           </div>
           <div className="space-y-1.5">
-            <Label>Category</Label>
+            <Label>Kategori</Label>
             <Select
               value={category}
               onValueChange={(v) => setCategory(v as (typeof CATEGORIES)[number])}
@@ -437,34 +464,35 @@ function AddFormDialog({
               <SelectContent>
                 {CATEGORIES.map((c) => (
                   <SelectItem key={c} value={c}>
-                    {c}
+                    {getCategoryLabel(c)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label>Description</Label>
+            <Label>Deskripsi</Label>
             <RichTextarea
               rows={2}
               maxLength={500}
               value={description}
               onChange={(v) => setDescription(v)}
-              placeholder="What is this form for?"
+              placeholder="Formulir ini digunakan untuk apa?"
             />
           </div>
           <div className="rounded-control border border-dashed border-border p-3 text-xs text-muted-foreground flex gap-2">
             <FileText className="w-4 h-4 shrink-0 mt-0.5" />
-            Forms start as drafts. Publish to sync the Flow with Meta and get a Flow ID.
+            Formulir akan dibuat sebagai draf. Publikasikan untuk menyinkronkan Flow dengan Meta dan
+            mendapatkan ID Flow.
           </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            Batal
           </Button>
           <Button onClick={() => create.mutate()} disabled={create.isPending || !workspaceId}>
             {create.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-            Create form
+            Buat Formulir
           </Button>
         </DialogFooter>
       </DialogContent>

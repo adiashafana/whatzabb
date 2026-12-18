@@ -15,13 +15,13 @@ export function ChatbotNodePalette({ onAdd }: { onAdd: (def: ChatbotNodeDef) => 
   return (
     <div className="w-60 border-r border-border bg-surface flex flex-col shrink-0">
       <div className="p-3 border-b border-border">
-        <div className="text-xs font-semibold text-muted-foreground uppercase mb-2">Nodes</div>
+        <div className="text-xs font-semibold text-muted-foreground uppercase mb-2">Simpul</div>
         <div className="relative">
           <Search className="w-3.5 h-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search"
+            placeholder="Cari simpul"
             className="w-full pl-7 pr-2 h-9 text-xs rounded-control border border-input bg-background"
           />
         </div>
@@ -64,7 +64,7 @@ export function ChatbotNodePalette({ onAdd }: { onAdd: (def: ChatbotNodeDef) => 
         </div>
       </ScrollArea>
       <div className="p-2 border-t border-border text-[11px] text-muted-foreground">
-        Drag onto the canvas or click to add
+        Seret ke kanvas atau klik untuk menambahkan
       </div>
     </div>
   );

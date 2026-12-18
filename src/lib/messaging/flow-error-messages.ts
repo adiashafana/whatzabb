@@ -18,11 +18,11 @@ export type FriendlyFlowError = {
 };
 
 const ACTION_TITLE: Record<FlowAction, string> = {
-  publish: "Could not publish this form",
-  unpublish: "Could not unpublish this form",
-  create: "Could not create this form",
-  delete: "Could not delete this form",
-  send: "Could not send this form",
+  publish: "Tidak dapat memublikasikan formulir ini",
+  unpublish: "Tidak dapat membatalkan publikasi formulir ini",
+  create: "Tidak dapat membuat formulir ini",
+  delete: "Tidak dapat menghapus formulir ini",
+  send: "Tidak dapat mengirim formulir ini",
 };
 
 export function rawErrorMessage(error: unknown): string {
@@ -37,10 +37,10 @@ export function rawErrorMessage(error: unknown): string {
     try {
       return JSON.stringify(error).slice(0, 300);
     } catch {
-      return "Unknown error";
+      return "Kesalahan tidak diketahui";
     }
   }
-  return "Unknown error";
+  return "Kesalahan tidak diketahui";
 }
 
 type Rule = { match: RegExp; description: string };
@@ -49,58 +49,59 @@ type Rule = { match: RegExp; description: string };
 const RULES: Rule[] = [
   {
     match: /(offline|failed to fetch|network ?error|load failed|err_internet|timed? ?out|timeout)/i,
-    description: "We could not reach the server. Check your connection and try again in a moment.",
+    description:
+      "Server tidak dapat dijangkau. Periksa koneksi Anda, lalu coba lagi sebentar lagi.",
   },
   {
     match: /(unauthori[sz]ed|not authenticated|jwt|session (expired|missing)|401)/i,
-    description: "Your session has expired. Sign in again and retry.",
+    description: "Sesi Anda telah berakhir. Masuk kembali, lalu coba lagi.",
   },
   {
     match: /(forbidden|permission|not allowed|row-level security|rls|403)/i,
     description:
-      "You do not have permission to do this in this workspace. Ask an owner or admin to grant you access.",
+      "Anda tidak memiliki izin untuk melakukan tindakan ini di ruang kerja. Minta pemilik atau admin memberikan akses.",
   },
   {
     match: /(access token|oauthexception|code.?190|invalid[_ ]token)/i,
     description:
-      "The WhatsApp access token is expired or invalid. Reconnect the WhatsApp Business account in Settings → Channels, then try again.",
+      "Token akses WhatsApp kedaluwarsa atau tidak valid. Hubungkan kembali akun WhatsApp Business di Pengaturan → Saluran, lalu coba lagi.",
   },
   {
     match:
       /(whatsapp_business_management|whatsapp_business_messaging|missing permission|#(10|200|294))/i,
     description:
-      "The connected WhatsApp token is missing the permissions needed to manage Flows. Reconnect the account with full WhatsApp Business management access.",
+      "Token WhatsApp yang terhubung tidak memiliki izin untuk mengelola Flow. Hubungkan kembali akun dengan akses pengelolaan WhatsApp Business yang lengkap.",
   },
   {
     match:
       /(no (whatsapp )?(channel|account|credential)|not configured|missing (waba|phone number|credentials))/i,
     description:
-      "No WhatsApp Business account is connected for this workspace. Connect one in Settings → Channels before publishing or sending forms.",
+      "Belum ada akun WhatsApp Business yang terhubung ke ruang kerja ini. Hubungkan akun di Pengaturan → Saluran sebelum memublikasikan atau mengirim formulir.",
   },
   {
     match: /(flow[_ ]?id|not published|draft)/i,
     description:
-      "This form is not published on Meta yet. Publish it first, then send it to a customer.",
+      "Formulir ini belum dipublikasikan di Meta. Publikasikan terlebih dahulu sebelum mengirimkannya kepada pelanggan.",
   },
   {
     match: /(invalid (flow ?)?json|validation|schema|invalid parameter|#100)/i,
     description:
-      "Meta rejected the form contents. Review the questions and screens for unsupported fields, then publish again.",
+      "Meta menolak isi formulir. Periksa pertanyaan dan layar untuk menemukan bidang yang tidak didukung, lalu publikasikan kembali.",
   },
   {
     match:
       /(duplicate|already exists|unique constraint|name should be unique|flow name.*unique|unique.*flow name)/i,
     description:
-      "A WhatsApp Flow with this name already exists in your business account. Rename the form and publish again.",
+      "Flow WhatsApp dengan nama ini sudah ada di akun bisnis Anda. Ganti nama formulir, lalu publikasikan kembali.",
   },
   {
     match: /(rate ?limit|too many requests|429)/i,
-    description: "Meta is rate-limiting requests right now. Wait a minute and try again.",
+    description: "Meta sedang membatasi permintaan. Tunggu sebentar, lalu coba lagi.",
   },
   {
     match: /(24[- ]hour|outside the (allowed )?window|re[- ]?engagement|131047)/i,
     description:
-      "The customer is outside the 24-hour messaging window. Send an approved template first to reopen the conversation.",
+      "Batas waktu percakapan 24 jam dengan pelanggan telah berakhir. Kirim templat yang disetujui terlebih dahulu untuk membuka kembali percakapan.",
   },
 ];
 
@@ -111,9 +112,9 @@ export function explainFlowError(action: FlowAction, error: unknown): FriendlyFl
     title: ACTION_TITLE[action],
     description: rule
       ? rule.description
-      : raw && raw !== "Unknown error"
-        ? `${raw}. If this keeps happening, reconnect the WhatsApp account and try again.`
-        : "Something went wrong. Please try again — if it keeps failing, reconnect the WhatsApp account.",
+      : raw && raw !== "Kesalahan tidak diketahui"
+        ? `${raw}. Jika masalah terus terjadi, hubungkan kembali akun WhatsApp lalu coba lagi.`
+        : "Terjadi kesalahan. Silakan coba lagi. Jika masalah berlanjut, hubungkan kembali akun WhatsApp.",
     raw,
   };
 }

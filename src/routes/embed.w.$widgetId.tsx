@@ -215,10 +215,25 @@ function WidgetEmbed() {
       >
         <LiveChatWidget
           chatbotId={state.data!.chatbotId!}
+          widgetId={widgetId}
           accent={accent}
           compact
           isMaximized={maximized}
           isMinimized={minimized}
+          googleReview={{
+            enabled: cfg.googleReviewEnabled === true,
+            url: typeof cfg.googleReviewUrl === "string" ? cfg.googleReviewUrl : null,
+            minRating:
+              typeof cfg.googleReviewMinRating === "number" ? cfg.googleReviewMinRating : 4,
+            promptText:
+              typeof cfg.googleReviewPromptText === "string"
+                ? cfg.googleReviewPromptText
+                : "Bagus! Mau berbagi pengalaman Anda di Google?",
+            buttonText:
+              typeof cfg.googleReviewButtonText === "string"
+                ? cfg.googleReviewButtonText
+                : "Tulis ulasan Google",
+          }}
           onToggleMaximize={() => changeWindowState(maximized ? "open" : "maximized")}
           onClose={() => changeWindowState("minimized")}
         />

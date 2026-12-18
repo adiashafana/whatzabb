@@ -74,6 +74,11 @@ const SaveInput = z.object({
     customJs: z.string().max(20_000),
     showBrandingFooter: z.boolean(),
     soundEnabled: z.boolean(),
+    googleReviewEnabled: z.boolean(),
+    googleReviewUrl: z.string().url().nullable(),
+    googleReviewMinRating: z.number().int().min(1).max(5),
+    googleReviewPromptText: z.string().max(200),
+    googleReviewButtonText: z.string().max(80),
   }),
 });
 

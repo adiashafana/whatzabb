@@ -385,6 +385,7 @@ import { Route as ApiPublicSocialThreadsCallbackRouteImport } from './routes/api
 import { Route as ApiPublicSocialTiktokCallbackRouteImport } from './routes/api/public/social/tiktok-callback'
 import { Route as ApiPublicSocialXCallbackRouteImport } from './routes/api/public/social/x-callback'
 import { Route as ApiPublicSocialYoutubeCallbackRouteImport } from './routes/api/public/social/youtube-callback'
+import { Route as ApiPublicSurveysReviewClickRouteImport } from './routes/api/public/surveys/review-click'
 import { Route as ApiPublicSurveysSubmitRouteImport } from './routes/api/public/surveys/submit'
 import { Route as ApiPublicTiktokDmCallbackRouteImport } from './routes/api/public/tiktok-dm/callback'
 import { Route as ApiPublicV1BulkRouteImport } from './routes/api/public/v1/bulk'
@@ -2563,6 +2564,12 @@ const ApiPublicSocialYoutubeCallbackRoute =
     path: '/api/public/social/youtube-callback',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicSurveysReviewClickRoute =
+  ApiPublicSurveysReviewClickRouteImport.update({
+    id: '/api/public/surveys/review-click',
+    path: '/api/public/surveys/review-click',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicSurveysSubmitRoute = ApiPublicSurveysSubmitRouteImport.update({
   id: '/api/public/surveys/submit',
   path: '/api/public/surveys/submit',
@@ -3209,6 +3216,7 @@ export interface FileRoutesByFullPath {
   '/api/public/social/tiktok-callback': typeof ApiPublicSocialTiktokCallbackRoute
   '/api/public/social/x-callback': typeof ApiPublicSocialXCallbackRoute
   '/api/public/social/youtube-callback': typeof ApiPublicSocialYoutubeCallbackRoute
+  '/api/public/surveys/review-click': typeof ApiPublicSurveysReviewClickRoute
   '/api/public/surveys/submit': typeof ApiPublicSurveysSubmitRoute
   '/api/public/tiktok-dm/callback': typeof ApiPublicTiktokDmCallbackRoute
   '/api/public/v1/bulk': typeof ApiPublicV1BulkRoute
@@ -3624,6 +3632,7 @@ export interface FileRoutesByTo {
   '/api/public/social/tiktok-callback': typeof ApiPublicSocialTiktokCallbackRoute
   '/api/public/social/x-callback': typeof ApiPublicSocialXCallbackRoute
   '/api/public/social/youtube-callback': typeof ApiPublicSocialYoutubeCallbackRoute
+  '/api/public/surveys/review-click': typeof ApiPublicSurveysReviewClickRoute
   '/api/public/surveys/submit': typeof ApiPublicSurveysSubmitRoute
   '/api/public/tiktok-dm/callback': typeof ApiPublicTiktokDmCallbackRoute
   '/api/public/v1/bulk': typeof ApiPublicV1BulkRoute
@@ -4052,6 +4061,7 @@ export interface FileRoutesById {
   '/api/public/social/tiktok-callback': typeof ApiPublicSocialTiktokCallbackRoute
   '/api/public/social/x-callback': typeof ApiPublicSocialXCallbackRoute
   '/api/public/social/youtube-callback': typeof ApiPublicSocialYoutubeCallbackRoute
+  '/api/public/surveys/review-click': typeof ApiPublicSurveysReviewClickRoute
   '/api/public/surveys/submit': typeof ApiPublicSurveysSubmitRoute
   '/api/public/tiktok-dm/callback': typeof ApiPublicTiktokDmCallbackRoute
   '/api/public/v1/bulk': typeof ApiPublicV1BulkRoute
@@ -4479,6 +4489,7 @@ export interface FileRouteTypes {
     | '/api/public/social/tiktok-callback'
     | '/api/public/social/x-callback'
     | '/api/public/social/youtube-callback'
+    | '/api/public/surveys/review-click'
     | '/api/public/surveys/submit'
     | '/api/public/tiktok-dm/callback'
     | '/api/public/v1/bulk'
@@ -4894,6 +4905,7 @@ export interface FileRouteTypes {
     | '/api/public/social/tiktok-callback'
     | '/api/public/social/x-callback'
     | '/api/public/social/youtube-callback'
+    | '/api/public/surveys/review-click'
     | '/api/public/surveys/submit'
     | '/api/public/tiktok-dm/callback'
     | '/api/public/v1/bulk'
@@ -5321,6 +5333,7 @@ export interface FileRouteTypes {
     | '/api/public/social/tiktok-callback'
     | '/api/public/social/x-callback'
     | '/api/public/social/youtube-callback'
+    | '/api/public/surveys/review-click'
     | '/api/public/surveys/submit'
     | '/api/public/tiktok-dm/callback'
     | '/api/public/v1/bulk'
@@ -5490,6 +5503,7 @@ export interface RootRouteChildren {
   ApiPublicSocialTiktokCallbackRoute: typeof ApiPublicSocialTiktokCallbackRoute
   ApiPublicSocialXCallbackRoute: typeof ApiPublicSocialXCallbackRoute
   ApiPublicSocialYoutubeCallbackRoute: typeof ApiPublicSocialYoutubeCallbackRoute
+  ApiPublicSurveysReviewClickRoute: typeof ApiPublicSurveysReviewClickRoute
   ApiPublicSurveysSubmitRoute: typeof ApiPublicSurveysSubmitRoute
   ApiPublicTiktokDmCallbackRoute: typeof ApiPublicTiktokDmCallbackRoute
   ApiPublicV1BulkRoute: typeof ApiPublicV1BulkRoute
@@ -8169,6 +8183,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicSocialYoutubeCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/surveys/review-click': {
+      id: '/api/public/surveys/review-click'
+      path: '/api/public/surveys/review-click'
+      fullPath: '/api/public/surveys/review-click'
+      preLoaderRoute: typeof ApiPublicSurveysReviewClickRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/surveys/submit': {
       id: '/api/public/surveys/submit'
       path: '/api/public/surveys/submit'
@@ -9494,6 +9515,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicSocialTiktokCallbackRoute: ApiPublicSocialTiktokCallbackRoute,
   ApiPublicSocialXCallbackRoute: ApiPublicSocialXCallbackRoute,
   ApiPublicSocialYoutubeCallbackRoute: ApiPublicSocialYoutubeCallbackRoute,
+  ApiPublicSurveysReviewClickRoute: ApiPublicSurveysReviewClickRoute,
   ApiPublicSurveysSubmitRoute: ApiPublicSurveysSubmitRoute,
   ApiPublicTiktokDmCallbackRoute: ApiPublicTiktokDmCallbackRoute,
   ApiPublicV1BulkRoute: ApiPublicV1BulkRoute,

@@ -54,46 +54,67 @@ type FlowJson = {
 };
 
 const STEP_TYPES: { value: FormStepType; label: string; hint: string }[] = [
-  { value: "text", label: "Short text", hint: "Single line answer" },
-  { value: "textarea", label: "Long text", hint: "Multi-line answer" },
-  { value: "email", label: "Email", hint: "Validated email address" },
-  { value: "phone", label: "Phone", hint: "E.164 phone number" },
-  { value: "number", label: "Number", hint: "Numeric answer" },
-  { value: "select", label: "Single choice", hint: "Pick one option" },
-  { value: "multiselect", label: "Multiple choice", hint: "Pick many options" },
+  { value: "text", label: "Teks singkat", hint: "Jawaban satu baris" },
+  { value: "textarea", label: "Teks panjang", hint: "Jawaban beberapa baris" },
+  { value: "email", label: "Email", hint: "Alamat email yang divalidasi" },
+  { value: "phone", label: "Telepon", hint: "Nomor telepon format E.164" },
+  { value: "number", label: "Angka", hint: "Jawaban berupa angka" },
+  { value: "select", label: "Pilihan tunggal", hint: "Pilih satu opsi" },
+  { value: "multiselect", label: "Pilihan ganda", hint: "Pilih beberapa opsi" },
 ];
 
 const FIELD_KEY_RE = /^[a-z][a-z0-9_]{0,39}$/;
 
 const stepSchema = z.object({
-  title: z.string().trim().min(1, "Title is required").max(80),
-  question: z.string().trim().min(1, "Question is required").max(300),
+  title: z.string().trim().min(1, "Judul wajib diisi").max(80, "Judul maksimal 80 karakter"),
+  question: z
+    .string()
+    .trim()
+    .min(1, "Pertanyaan wajib diisi")
+    .max(300, "Pertanyaan maksimal 300 karakter"),
   type: z.enum(["text", "textarea", "email", "phone", "number", "select", "multiselect"]),
   required: z.boolean(),
   field_key: z
     .string()
     .trim()
-    .regex(FIELD_KEY_RE, "lowercase, digits and _ only, starts with a letter, max 40"),
-  help: z.string().trim().max(200).optional().nullable(),
+    .regex(
+      FIELD_KEY_RE,
+      "Gunakan huruf kecil, angka, dan _; awali dengan huruf, maksimal 40 karakter",
+    ),
+  help: z.string().trim().max(200, "Teks bantuan maksimal 200 karakter").optional().nullable(),
   validation: z.object({
     min: z.number().int().nullable().optional(),
     max: z.number().int().nullable().optional(),
-    pattern: z.string().max(200).nullable().optional(),
+    pattern: z.string().max(200, "Pola Regex maksimal 200 karakter").nullable().optional(),
   }),
   options: z
-    .array(z.object({ value: z.string().min(1).max(40), label: z.string().min(1).max(80) }))
-    .max(20),
+    .array(
+      z.object({
+        value: z
+          .string()
+          .min(1, "Nilai opsi wajib diisi")
+          .max(40, "Nilai opsi maksimal 40 karakter"),
+        label: z
+          .string()
+          .min(1, "Label opsi wajib diisi")
+          .max(80, "Label opsi maksimal 80 karakter"),
+      }),
+    )
+    .max(20, "Maksimal 20 opsi"),
 });
 
 const flowSchema = z.object({
   version: z.number().int().positive(),
-  steps: z.array(stepSchema).min(1, "Add at least one step").max(30),
+  steps: z
+    .array(stepSchema)
+    .min(1, "Tambahkan setidaknya satu langkah")
+    .max(30, "Maksimal 30 langkah"),
 });
 
 function makeStep(index: number): FormStep {
   return {
     id: crypto.randomUUID(),
-    title: `Step ${index + 1}`,
+    title: `Langkah ${index + 1}`,
     question: "",
     type: "text",
     required: true,
@@ -109,7 +130,7 @@ function normalize(flow: unknown): FlowJson {
   const steps: FormStep[] = Array.isArray(raw.steps)
     ? raw.steps.map((s, i) => ({
         id: (s as FormStep)?.id ?? crypto.randomUUID(),
-        title: (s as FormStep)?.title ?? `Step ${i + 1}`,
+        title: (s as FormStep)?.title ?? `Langkah ${i + 1}`,
         question: (s as FormStep)?.question ?? "",
         type: ((s as FormStep)?.type as FormStepType) ?? "text",
         required: Boolean((s as FormStep)?.required ?? true),
@@ -173,7 +194,7 @@ export function WhatsAppFormEditorDialog({
   const removeStep = (id: string) => {
     setSteps((prev) => {
       if (prev.length <= 1) {
-        toast.error("At least one step is required");
+        toast.error("Setidaknya satu langkah harus tersedia");
         return prev;
       }
       const next = prev.filter((s) => s.id !== id);
@@ -194,22 +215,23 @@ export function WhatsAppFormEditorDialog({
 
   const save = useMutation({
     mutationFn: async () => {
-      if (!formId) throw new Error("No form selected");
+      if (!formId) throw new Error("Tidak ada formulir yang dipilih");
       // Duplicate field_key detection.
       const keys = new Set<string>();
       for (const s of steps) {
         if (keys.has(s.field_key)) {
-          throw new Error(`Duplicate field key: ${s.field_key}`);
+          throw new Error(`Kunci bidang duplikat: ${s.field_key}`);
         }
         keys.add(s.field_key);
         if (["select", "multiselect"].includes(s.type) && s.options.length === 0) {
-          throw new Error(`"${s.title}" needs at least one option`);
+          throw new Error(`"${s.title}" perlu memiliki setidaknya satu opsi`);
         }
       }
-      if (!workspaceId) throw new Error("Workspace not loaded — please try again");
+      if (!workspaceId) throw new Error("Ruang kerja belum dimuat — silakan coba lagi");
       const flow: FlowJson = { version: 1, steps };
       const parsed = flowSchema.safeParse(flow);
-      if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Invalid steps");
+      if (!parsed.success)
+        throw new Error(parsed.error.issues[0]?.message ?? "Langkah tidak valid");
       // Fetch the current row to preserve metadata (e.g. flow_token set by publish).
       const { data: existing } = await supabase
         .from("whatsapp_forms")
@@ -227,10 +249,11 @@ export function WhatsAppFormEditorDialog({
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success("Form saved");
+      toast.success("Formulir disimpan");
       onSaved();
     },
-    onError: (e: unknown) => toast.error(e instanceof Error ? e.message : "Failed to save"),
+    onError: (e: unknown) =>
+      toast.error(e instanceof Error ? e.message : "Gagal menyimpan formulir"),
   });
 
   return (
@@ -239,12 +262,12 @@ export function WhatsAppFormEditorDialog({
         <DialogHeader className="p-4 border-b border-border">
           <DialogTitle className="flex items-center gap-2">
             <Wand2 className="w-4 h-4 text-primary" />
-            Edit form steps
+            Edit langkah formulir
             {formName && <span className="text-muted-foreground font-normal">· {formName}</span>}
           </DialogTitle>
           <DialogDescription>
-            Design each question, its answer type, validation, and the field key used in
-            submissions.
+            Atur setiap pertanyaan, jenis jawaban, validasi, dan kunci bidang yang digunakan pada
+            kiriman.
           </DialogDescription>
         </DialogHeader>
 
@@ -252,7 +275,7 @@ export function WhatsAppFormEditorDialog({
           <div className="border-r border-border flex flex-col min-h-0">
             <div className="p-2 border-b border-border">
               <Button size="sm" variant="outline" className="w-full gap-1.5" onClick={addStep}>
-                <Plus className="w-3.5 h-3.5" /> Add step
+                <Plus className="w-3.5 h-3.5" /> Tambah langkah
               </Button>
             </div>
             <ScrollArea className="flex-1">
@@ -273,16 +296,18 @@ export function WhatsAppFormEditorDialog({
                           {idx + 1}
                         </span>
                         <span className="text-xs font-medium truncate flex-1">
-                          {s.title || "Untitled"}
+                          {s.title || "Tanpa judul"}
                         </span>
                         {s.required && (
                           <Badge variant="outline" className="text-[11px] h-4 px-1">
-                            req
+                            Wajib
                           </Badge>
                         )}
                       </div>
                       <div className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1.5 font-mono">
-                        <span>{s.type}</span>
+                        <span>
+                          {STEP_TYPES.find((type) => type.value === s.type)?.label ?? s.type}
+                        </span>
                         <span>→ {s.field_key}</span>
                       </div>
                     </button>
@@ -307,7 +332,7 @@ export function WhatsAppFormEditorDialog({
               </ScrollArea>
             ) : (
               <div className="flex-1 flex items-center justify-center text-xs text-muted-foreground">
-                Select a step to edit.
+                Pilih langkah untuk diedit.
               </div>
             )}
           </div>
@@ -315,7 +340,7 @@ export function WhatsAppFormEditorDialog({
 
         <DialogFooter className="p-3 border-t border-border">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            Batal
           </Button>
           <Button onClick={() => save.mutate()} disabled={save.isPending} className="gap-1.5">
             {save.isPending ? (
@@ -323,7 +348,7 @@ export function WhatsAppFormEditorDialog({
             ) : (
               <Save className="w-3.5 h-3.5" />
             )}
-            Save form
+            Simpan formulir
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -356,7 +381,7 @@ function StepEditor({
     onChange({
       options: [
         ...step.options,
-        { value: `opt_${step.options.length + 1}`, label: `Option ${step.options.length + 1}` },
+        { value: `opt_${step.options.length + 1}`, label: `Opsi ${step.options.length + 1}` },
       ],
     });
 
@@ -372,7 +397,7 @@ function StepEditor({
     <div className="p-4 space-y-5">
       <div className="flex items-center justify-between gap-2">
         <div className="text-[11px] uppercase text-muted-foreground">
-          Step {index + 1} of {total}
+          Langkah {index + 1} dari {total}
         </div>
         <div className="flex items-center gap-1">
           <Button
@@ -380,7 +405,7 @@ function StepEditor({
             variant="outline"
             onClick={onMoveUp}
             disabled={index === 0}
-            title="Move up"
+            title="Pindahkan ke atas"
           >
             <ArrowUp className="w-4 h-4" />
           </Button>
@@ -389,11 +414,11 @@ function StepEditor({
             variant="outline"
             onClick={onMoveDown}
             disabled={index === total - 1}
-            title="Move down"
+            title="Pindahkan ke bawah"
           >
             <ArrowDown className="w-4 h-4" />
           </Button>
-          <Button size="icon" variant="outline" onClick={onDelete} title="Delete step">
+          <Button size="icon" variant="outline" onClick={onDelete} title="Hapus langkah">
             <Trash2 className="w-4 h-4 text-destructive" />
           </Button>
         </div>
@@ -401,16 +426,16 @@ function StepEditor({
 
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5">
-          <Label>Title</Label>
+          <Label>Judul</Label>
           <Input
             value={step.title}
             maxLength={80}
             onChange={(e) => onChange({ title: e.target.value })}
-            placeholder="Your name"
+            placeholder="Nama Anda"
           />
         </div>
         <div className="space-y-1.5">
-          <Label>Answer type</Label>
+          <Label>Jenis jawaban</Label>
           <Select value={step.type} onValueChange={(v) => onChange({ type: v as FormStepType })}>
             <SelectTrigger>
               <SelectValue />
@@ -430,29 +455,29 @@ function StepEditor({
       </div>
 
       <div className="space-y-1.5">
-        <Label>Question shown in WhatsApp</Label>
+        <Label>Pertanyaan yang ditampilkan di WhatsApp</Label>
         <Textarea
           rows={2}
           value={step.question}
           maxLength={300}
           onChange={(e) => onChange({ question: e.target.value })}
-          placeholder="What is your full name?"
+          placeholder="Siapa nama lengkap Anda?"
         />
       </div>
 
       <div className="space-y-1.5">
-        <Label>Helper text (optional)</Label>
+        <Label>Teks bantuan (opsional)</Label>
         <Input
           value={step.help ?? ""}
           maxLength={200}
           onChange={(e) => onChange({ help: e.target.value })}
-          placeholder="Shown as a subtitle under the question"
+          placeholder="Ditampilkan sebagai teks pendukung di bawah pertanyaan"
         />
       </div>
 
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5">
-          <Label>Submission field key</Label>
+          <Label>Kunci bidang kiriman</Label>
           <Input
             value={step.field_key}
             maxLength={40}
@@ -463,27 +488,27 @@ function StepEditor({
             className="font-mono text-xs"
           />
           <p className="text-[11px] text-muted-foreground">
-            Stored as <span className="font-mono">response_data.{step.field_key || ""}</span> on
-            every submission.
+            Disimpan sebagai <span className="font-mono">response_data.{step.field_key || ""}</span>{" "}
+            pada setiap kiriman.
           </p>
         </div>
         <div className="space-y-1.5">
-          <Label>Required</Label>
+          <Label>Wajib diisi</Label>
           <div className="flex items-center gap-2 h-9">
             <Switch checked={step.required} onCheckedChange={(v) => onChange({ required: v })} />
             <span className="text-xs text-muted-foreground">
-              {step.required ? "Answer is required" : "Answer is optional"}
+              {step.required ? "Jawaban wajib diisi" : "Jawaban bersifat opsional"}
             </span>
           </div>
         </div>
       </div>
 
       <div className="space-y-2">
-        <div className="text-[11px] uppercase text-muted-foreground">Validation</div>
+        <div className="text-[11px] uppercase text-muted-foreground">Validasi</div>
         {isTextual && (
           <div className="grid grid-cols-3 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-xs">Min length</Label>
+              <Label className="text-xs">Panjang minimum</Label>
               <Input
                 type="number"
                 min={0}
@@ -499,7 +524,7 @@ function StepEditor({
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Max length</Label>
+              <Label className="text-xs">Panjang maksimum</Label>
               <Input
                 type="number"
                 min={1}
@@ -515,7 +540,7 @@ function StepEditor({
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Regex pattern</Label>
+              <Label className="text-xs">Pola Regex</Label>
               <Input
                 value={step.validation.pattern ?? ""}
                 maxLength={200}
@@ -533,7 +558,7 @@ function StepEditor({
         {isNumeric && (
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-xs">Min value</Label>
+              <Label className="text-xs">Nilai minimum</Label>
               <Input
                 type="number"
                 value={step.validation.min ?? ""}
@@ -548,7 +573,7 @@ function StepEditor({
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Max value</Label>
+              <Label className="text-xs">Nilai maksimum</Label>
               <Input
                 type="number"
                 value={step.validation.max ?? ""}
@@ -565,7 +590,9 @@ function StepEditor({
           </div>
         )}
         {!isNumeric && !isTextual && !needsOptions && (
-          <p className="text-[11px] text-muted-foreground">No validation options for this type.</p>
+          <p className="text-[11px] text-muted-foreground">
+            Tidak ada opsi validasi untuk jenis ini.
+          </p>
         )}
       </div>
 
@@ -573,15 +600,15 @@ function StepEditor({
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <div className="text-[11px] uppercase text-muted-foreground">
-              Options ({step.options.length})
+              Opsi ({step.options.length})
             </div>
             <Button size="sm" variant="outline" className="gap-1.5" onClick={addOption}>
-              <Plus className="w-3 h-3" /> Add option
+              <Plus className="w-3 h-3" /> Tambah opsi
             </Button>
           </div>
           {step.options.length === 0 ? (
             <div className="text-[11px] text-muted-foreground italic">
-              Add at least one option — required for choice questions.
+              Tambahkan setidaknya satu opsi — wajib untuk pertanyaan pilihan.
             </div>
           ) : (
             <div className="space-y-1.5">
@@ -605,13 +632,13 @@ function StepEditor({
                     value={opt.label}
                     maxLength={80}
                     onChange={(e) => updateOption(i, { label: e.target.value })}
-                    placeholder="Label shown to user"
+                    placeholder="Label yang ditampilkan kepada pengguna"
                   />
                   <Button
                     size="icon"
                     variant="outline"
                     onClick={() => removeOption(i)}
-                    title="Remove"
+                    title="Hapus"
                   >
                     <Trash2 className="w-4 h-4 text-destructive" />
                   </Button>

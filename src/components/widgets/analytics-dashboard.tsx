@@ -37,16 +37,16 @@ import { getWidgetAnalytics } from "@/lib/widgets/widgets.functions";
 
 function fmtMs(ms: number) {
   if (!ms) return "—";
-  if (ms < 1000) return `${ms}ms`;
-  if (ms < 60_000) return `${(ms / 1000).toFixed(1)}s`;
-  return `${Math.round(ms / 60_000)}m ${Math.round((ms % 60_000) / 1000)}s`;
+  if (ms < 1000) return `${ms} ms`;
+  if (ms < 60_000) return `${(ms / 1000).toFixed(1)} dtk`;
+  return `${Math.round(ms / 60_000)} mnt ${Math.round((ms % 60_000) / 1000)} dtk`;
 }
 function fmtSec(sec: number) {
   if (!sec) return "—";
-  if (sec < 60) return `${sec}s`;
+  if (sec < 60) return `${sec} dtk`;
   const m = Math.floor(sec / 60);
   const s = sec % 60;
-  return `${m}m ${s}s`;
+  return `${m} mnt ${s} dtk`;
 }
 function fmtPct(n: number) {
   return `${(n * 100).toFixed(1)}%`;
@@ -70,37 +70,37 @@ export function WidgetAnalyticsDashboard({ widgetId }: { widgetId: string }) {
 
   const kpis = [
     {
-      label: "Page loads",
+      label: "Pemuatan halaman",
       value: data.totals.loads.toLocaleString(),
       icon: MousePointerClick,
-      hint: "Widget script served",
+      hint: "Skrip widget dikirim",
     },
     {
-      label: "Widget opens",
+      label: "Widget dibuka",
       value: data.totals.opens.toLocaleString(),
       icon: TrendingUp,
-      hint: fmtPct(data.derived.engagementRate) + " engagement",
+      hint: fmtPct(data.derived.engagementRate) + " interaksi",
     },
     {
-      label: "Messages",
+      label: "Pesan",
       value: data.totals.messages.toLocaleString(),
       icon: MessageSquare,
-      hint: `${data.derived.messagesPerSession.toFixed(1)} / session`,
+      hint: `${data.derived.messagesPerSession.toFixed(1)} / sesi`,
     },
     {
-      label: "Sessions",
+      label: "Sesi",
       value: data.totals.sessions.toLocaleString(),
       icon: Users,
-      hint: fmtSec(data.derived.avgSessionSec) + " avg",
+      hint: fmtSec(data.derived.avgSessionSec) + " rata-rata",
     },
     {
-      label: "Conversions",
+      label: "Konversi",
       value: data.totals.conversions.toLocaleString(),
       icon: Target,
-      hint: fmtPct(data.derived.conversionRate) + " rate",
+      hint: fmtPct(data.derived.conversionRate) + " tingkat konversi",
     },
     {
-      label: "Avg response",
+      label: "Rata-rata respons",
       value: fmtMs(data.derived.avgResponseMs),
       icon: Timer,
       hint: `p50 ${fmtMs(data.derived.medianResponseMs)}`,
@@ -109,13 +109,25 @@ export function WidgetAnalyticsDashboard({ widgetId }: { widgetId: string }) {
       label: "CSAT",
       value: data.derived.csatAvg != null ? `${data.derived.csatAvg} / 5` : "—",
       icon: Star,
-      hint: `${data.derived.csatCount} ratings`,
+      hint: `${data.derived.csatCount} penilaian`,
     },
     {
-      label: "Countries",
+      label: "Ajakan ulasan Google",
+      value: data.totals.googleReviewShown.toLocaleString(),
+      icon: Star,
+      hint: `${fmtPct(data.derived.googleReviewClickRate)} rasio klik`,
+    },
+    {
+      label: "Klik ulasan Google",
+      value: data.totals.googleReviewClicked.toLocaleString(),
+      icon: MousePointerClick,
+      hint: "Halaman ulasan dibuka",
+    },
+    {
+      label: "Negara",
       value: data.topCountries.length.toLocaleString(),
       icon: Globe,
-      hint: data.topCountries[0]?.country ?? "No data yet",
+      hint: data.topCountries[0]?.country ?? "Belum ada data",
     },
   ];
 
@@ -126,9 +138,9 @@ export function WidgetAnalyticsDashboard({ widgetId }: { widgetId: string }) {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-bold text-xl">Analytics</h2>
+          <h2 className="font-bold text-xl">Analitik</h2>
           <p className="text-muted-foreground text-sm">
-            Message counts, response times, and conversions for this widget.
+            Jumlah pesan, waktu respons, dan konversi untuk widget ini.
           </p>
         </div>
         <Select value={String(days)} onValueChange={(v) => setDays(Number(v))}>
@@ -136,11 +148,11 @@ export function WidgetAnalyticsDashboard({ widgetId }: { widgetId: string }) {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="7">Last 7 days</SelectItem>
-            <SelectItem value="14">Last 14 days</SelectItem>
-            <SelectItem value="30">Last 30 days</SelectItem>
-            <SelectItem value="60">Last 60 days</SelectItem>
-            <SelectItem value="90">Last 90 days</SelectItem>
+            <SelectItem value="7">7 hari terakhir</SelectItem>
+            <SelectItem value="14">14 hari terakhir</SelectItem>
+            <SelectItem value="30">30 hari terakhir</SelectItem>
+            <SelectItem value="60">60 hari terakhir</SelectItem>
+            <SelectItem value="90">90 hari terakhir</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -162,15 +174,25 @@ export function WidgetAnalyticsDashboard({ widgetId }: { widgetId: string }) {
       {/* Conversion funnel */}
       <Card className="p-6">
         <div className="flex items-center justify-between">
-          <h3 className="font-bold text-lg">Conversion funnel</h3>
-          <Badge variant="secondary">{fmtPct(data.derived.conversionRate)} end-to-end</Badge>
+          <h3 className="font-bold text-lg">Corong konversi</h3>
+          <Badge variant="secondary">{fmtPct(data.derived.conversionRate)} keseluruhan</Badge>
         </div>
         <div className="mt-4 grid gap-3">
           {[
-            { label: "Loads", value: data.totals.loads, base: data.totals.loads },
-            { label: "Opens", value: data.totals.opens, base: data.totals.loads },
-            { label: "Messages", value: data.totals.messages, base: data.totals.loads },
-            { label: "Conversions", value: data.totals.conversions, base: data.totals.loads },
+            { label: "Pemuatan", value: data.totals.loads, base: data.totals.loads },
+            { label: "Dibuka", value: data.totals.opens, base: data.totals.loads },
+            { label: "Pesan", value: data.totals.messages, base: data.totals.loads },
+            { label: "Konversi", value: data.totals.conversions, base: data.totals.loads },
+            {
+              label: "Ajakan ulasan Google",
+              value: data.totals.googleReviewShown,
+              base: data.totals.loads,
+            },
+            {
+              label: "Klik ulasan Google",
+              value: data.totals.googleReviewClicked,
+              base: data.totals.googleReviewShown,
+            },
           ].map((s) => {
             const pct = s.base ? (s.value / s.base) * 100 : 0;
             return (
@@ -190,7 +212,7 @@ export function WidgetAnalyticsDashboard({ widgetId }: { widgetId: string }) {
 
       {/* Time series */}
       <Card className="p-6">
-        <h3 className="font-bold text-lg">Volume over time</h3>
+        <h3 className="font-bold text-lg">Aktivitas dari waktu ke waktu</h3>
         <div className="mt-4 h-72">
           <ResponsiveContainer>
             <AreaChart data={data.series}>
@@ -202,7 +224,7 @@ export function WidgetAnalyticsDashboard({ widgetId }: { widgetId: string }) {
               <Area
                 type="monotone"
                 dataKey="loads"
-                name="Loads"
+                name="Pemuatan"
                 stroke="hsl(var(--chart-1))"
                 fill="hsl(var(--chart-1))"
                 fillOpacity={0.2}
@@ -210,7 +232,7 @@ export function WidgetAnalyticsDashboard({ widgetId }: { widgetId: string }) {
               <Area
                 type="monotone"
                 dataKey="opens"
-                name="Opens"
+                name="Dibuka"
                 stroke="hsl(var(--chart-2))"
                 fill="hsl(var(--chart-2))"
                 fillOpacity={0.2}
@@ -218,7 +240,7 @@ export function WidgetAnalyticsDashboard({ widgetId }: { widgetId: string }) {
               <Area
                 type="monotone"
                 dataKey="messages"
-                name="Messages"
+                name="Pesan"
                 stroke="hsl(var(--chart-3))"
                 fill="hsl(var(--chart-3))"
                 fillOpacity={0.2}
@@ -226,10 +248,26 @@ export function WidgetAnalyticsDashboard({ widgetId }: { widgetId: string }) {
               <Area
                 type="monotone"
                 dataKey="conversions"
-                name="Conversions"
+                name="Konversi"
                 stroke="hsl(var(--chart-4))"
                 fill="hsl(var(--chart-4))"
                 fillOpacity={0.3}
+              />
+              <Area
+                type="monotone"
+                dataKey="googleReviewShown"
+                name="Ajakan ulasan Google"
+                stroke="hsl(var(--chart-5))"
+                fill="hsl(var(--chart-5))"
+                fillOpacity={0.2}
+              />
+              <Area
+                type="monotone"
+                dataKey="googleReviewClicked"
+                name="Klik ulasan Google"
+                stroke="hsl(var(--chart-5))"
+                fill="hsl(var(--chart-5))"
+                fillOpacity={0.35}
               />
             </AreaChart>
           </ResponsiveContainer>
@@ -238,7 +276,7 @@ export function WidgetAnalyticsDashboard({ widgetId }: { widgetId: string }) {
 
       {/* Hourly activity */}
       <Card className="p-6">
-        <h3 className="font-bold text-lg">Activity by hour (UTC)</h3>
+        <h3 className="font-bold text-lg">Aktivitas per jam (UTC)</h3>
         <div className="mt-4 h-64">
           <ResponsiveContainer>
             <BarChart data={data.hourly}>
@@ -247,8 +285,8 @@ export function WidgetAnalyticsDashboard({ widgetId }: { widgetId: string }) {
               <YAxis fontSize={11} domain={[0, maxHourly]} />
               <Tooltip />
               <Legend />
-              <Bar dataKey="opens" name="Opens" fill="hsl(var(--chart-2))" />
-              <Bar dataKey="messages" name="Messages" fill="hsl(var(--chart-3))" />
+              <Bar dataKey="opens" name="Dibuka" fill="hsl(var(--chart-2))" />
+              <Bar dataKey="messages" name="Pesan" fill="hsl(var(--chart-3))" />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -257,18 +295,18 @@ export function WidgetAnalyticsDashboard({ widgetId }: { widgetId: string }) {
       {/* Breakdowns */}
       <div className="grid gap-6 lg:grid-cols-3">
         <BreakdownCard
-          title="Top pages"
-          empty="No page data yet."
+          title="Halaman teratas"
+          empty="Belum ada data halaman."
           rows={data.topPages.map((p) => ({ label: p.url, count: p.count, href: p.url }))}
         />
         <BreakdownCard
-          title="Top referrers"
-          empty="No referrer data yet."
+          title="Sumber rujukan teratas"
+          empty="Belum ada data sumber rujukan."
           rows={data.topReferrers.map((r) => ({ label: r.host, count: r.count }))}
         />
         <BreakdownCard
-          title="Top countries"
-          empty="No country data yet."
+          title="Negara teratas"
+          empty="Belum ada data negara."
           rows={data.topCountries.map((c) => ({ label: c.country, count: c.count }))}
         />
       </div>

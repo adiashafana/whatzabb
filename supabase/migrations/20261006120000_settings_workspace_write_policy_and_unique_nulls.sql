@@ -1,3 +1,5 @@
+BEGIN;
+
 -- public.settings: fix "new row violates row-level security policy" and
 -- duplicate rows from upserts.
 --
@@ -29,6 +31,8 @@ COMMENT ON TABLE public.settings_dedupe_backup_20261006 IS
   'Superseded duplicate public.settings rows removed by migration 20261006120000 (service role only). Safe to drop once verified.';
 
 -- ---------------------------------------------------------------- dedupe
+LOCK TABLE public.settings IN SHARE ROW EXCLUSIVE MODE;
+
 WITH ranked AS (
   SELECT id,
          row_number() OVER (
@@ -40,9 +44,18 @@ WITH ranked AS (
 INSERT INTO public.settings_dedupe_backup_20261006
 SELECT s.*, now() FROM public.settings s JOIN ranked r ON r.id = s.id WHERE r.rn > 1;
 
+WITH ranked AS (
+  SELECT id,
+         row_number() OVER (
+           PARTITION BY scope, organization_id, workspace_id, user_id, key
+           ORDER BY updated_at DESC, created_at DESC, id DESC
+         ) AS rn
+  FROM public.settings
+)
 DELETE FROM public.settings s
-USING public.settings_dedupe_backup_20261006 b
-WHERE s.id = b.id;
+USING ranked r
+WHERE r.id = s.id
+  AND r.rn > 1;
 
 -- ---------------------------------------------------------------- unique key
 ALTER TABLE public.settings
@@ -69,3 +82,5 @@ CREATE POLICY "Workspace admins manage workspace settings"
     AND public.has_workspace_role(workspace_id, auth.uid(),
           ARRAY['owner'::public.workspace_role, 'admin'::public.workspace_role])
   );
+
+COMMIT;

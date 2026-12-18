@@ -69,6 +69,35 @@ type AutomationRow = {
 
 type StatusFilter = "all" | "active" | "paused" | "draft" | "archived";
 
+const VALIDATION_LABELS: Record<string, string> = {
+  "Workflow is empty.": "Alur kerja masih kosong.",
+  "Workflow needs at least one trigger.": "Alur kerja harus memiliki setidaknya satu pemicu.",
+  "Multiple triggers detected — only the first will fire.":
+    "Beberapa pemicu terdeteksi — hanya pemicu pertama yang akan dijalankan.",
+  "Edge references missing node.": "Koneksi merujuk ke simpul yang tidak ditemukan.",
+  "Workflow contains a cycle.": "Alur kerja memiliki siklus.",
+  "Send WhatsApp message": "Kirim pesan WhatsApp",
+  Contact: "Kontak",
+};
+
+function validationMessage(message: string): string {
+  const known = VALIDATION_LABELS[message];
+  if (known) return known;
+  const required = message.match(/^(.+): "([^"]+)" is required\.$/);
+  if (required) {
+    const nodeLabel = VALIDATION_LABELS[required[1]] ?? required[1];
+    const fieldLabel = VALIDATION_LABELS[required[2]] ?? required[2];
+    return `${nodeLabel}: kolom "${fieldLabel}" wajib diisi.`;
+  }
+  if (message.startsWith("Unknown node type: ")) {
+    return message.replace("Unknown node type: ", "Jenis simpul tidak dikenal: ");
+  }
+  if (message.endsWith(" has no incoming connection.")) {
+    return message.replace(" has no incoming connection.", " tidak memiliki koneksi masuk.");
+  }
+  return message;
+}
+
 const EXPORT_FORMAT = "wacrm.workflow/v1" as const;
 
 type ExportedWorkflow = {
@@ -85,18 +114,18 @@ function parseImported(raw: string): ExportedWorkflow {
   try {
     json = JSON.parse(raw);
   } catch {
-    throw new Error("That file is not valid JSON.");
+    throw new Error("File tersebut bukan JSON yang valid.");
   }
   const o = json as Partial<ExportedWorkflow>;
-  if (!o || typeof o !== "object") throw new Error("Unrecognised workflow file.");
-  if (o.format !== EXPORT_FORMAT) throw new Error("Unrecognised workflow file format.");
+  if (!o || typeof o !== "object") throw new Error("File alur kerja tidak dikenali.");
+  if (o.format !== EXPORT_FORMAT) throw new Error("Format file alur kerja tidak dikenali.");
   if (typeof o.name !== "string" || !o.name.trim())
-    throw new Error("Workflow file is missing a name.");
+    throw new Error("Nama tidak ditemukan di dalam file alur kerja.");
   if (typeof o.trigger_type !== "string" || !o.trigger_type)
-    throw new Error("Workflow file is missing a trigger.");
+    throw new Error("Pemicu tidak ditemukan di dalam file alur kerja.");
   const graph = o.graph as WorkflowGraph | undefined;
   if (!graph || !Array.isArray(graph.nodes) || !Array.isArray(graph.edges)) {
-    throw new Error("Workflow file has no valid graph.");
+    throw new Error("File alur kerja tidak memiliki grafik yang valid.");
   }
   return {
     format: EXPORT_FORMAT,
@@ -196,7 +225,9 @@ export function WorkflowsList() {
     },
     onSuccess: (res) => {
       toast.success(
-        res.status === "success" ? "Workflow ran successfully" : `Run finished: ${res.status}`,
+        res.status === "success"
+          ? "Alur kerja berhasil dijalankan"
+          : `Alur kerja selesai dijalankan: ${runStatusLabel(res.status)}`,
       );
       invalidate();
     },
@@ -222,10 +253,10 @@ export function WorkflowsList() {
     onSuccess: (next) => {
       toast.success(
         next === "active"
-          ? "Workflow enabled"
+          ? "Alur kerja diaktifkan"
           : next === "paused"
-            ? "Workflow paused"
-            : "Moved to draft",
+            ? "Alur kerja dijeda"
+            : "Dipindahkan ke draf",
       );
       invalidate();
     },
@@ -245,7 +276,7 @@ export function WorkflowsList() {
       return archive;
     },
     onSuccess: (archived) => {
-      toast.success(archived ? "Workflow archived" : "Workflow restored");
+      toast.success(archived ? "Alur kerja diarsipkan" : "Alur kerja dipulihkan");
       invalidate();
     },
     onError: (err: Error) => toast.error(err.message),
@@ -255,8 +286,8 @@ export function WorkflowsList() {
   const duplicateMutation = useMutation({
     mutationFn: async (row: AutomationRow) => {
       setPendingId(row.id);
-      if (!workspaceId) throw new Error("No active workspace");
-      const base = `${row.name} (copy)`.slice(0, 80);
+      if (!workspaceId) throw new Error("Tidak ada ruang kerja yang aktif");
+      const base = `${row.name} (salinan)`.slice(0, 80);
       const { data: clashes } = await supabase
         .from("automations")
         .select("name")
@@ -265,7 +296,7 @@ export function WorkflowsList() {
       const taken = new Set((clashes ?? []).map((c) => (c.name as string).toLowerCase()));
       let name = base;
       let n = 2;
-      while (taken.has(name.toLowerCase())) name = `${row.name} (copy ${n++})`.slice(0, 80);
+      while (taken.has(name.toLowerCase())) name = `${row.name} (salinan ${n++})`.slice(0, 80);
 
       const { data, error } = await supabase
         .from("automations")
@@ -285,7 +316,7 @@ export function WorkflowsList() {
       return data as { id: string; name: string };
     },
     onSuccess: (created) => {
-      toast.success(`Duplicated as "${created.name}"`);
+      toast.success(`Duplikat dibuat dengan nama "${created.name}"`);
       invalidate();
     },
     onError: (err: Error) => toast.error(err.message),
@@ -299,7 +330,7 @@ export function WorkflowsList() {
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success("Workflow deleted");
+      toast.success("Alur kerja dihapus");
       setConfirmDelete(null);
       invalidate();
     },
@@ -309,7 +340,7 @@ export function WorkflowsList() {
 
   const importMutation = useMutation({
     mutationFn: async (file: File) => {
-      if (!workspaceId) throw new Error("No active workspace");
+      if (!workspaceId) throw new Error("Tidak ada ruang kerja yang aktif");
       const parsed = parseImported(await file.text());
       const { data: clashes } = await supabase
         .from("automations")
@@ -338,7 +369,7 @@ export function WorkflowsList() {
       return data as { id: string; name: string };
     },
     onSuccess: (created) => {
-      toast.success(`Imported "${created.name}" as a draft`);
+      toast.success(`"${created.name}" diimpor sebagai draf`);
       invalidate();
     },
     onError: (err: Error) => toast.error(err.message),
@@ -362,7 +393,7 @@ export function WorkflowsList() {
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    toast.success("Workflow exported");
+    toast.success("Alur kerja diekspor");
   };
 
   /* --------------------------------- Derived -------------------------------- */
@@ -396,20 +427,21 @@ export function WorkflowsList() {
   }, [data]);
 
   const filters: { key: StatusFilter; label: string }[] = [
-    { key: "all", label: `All (${counts.all})` },
-    { key: "active", label: `Active (${counts.active})` },
-    { key: "paused", label: `Paused (${counts.paused})` },
-    { key: "draft", label: `Drafts (${counts.draft})` },
-    { key: "archived", label: `Archived (${counts.archived})` },
+    { key: "all", label: `Semua (${counts.all})` },
+    { key: "active", label: `Aktif (${counts.active})` },
+    { key: "paused", label: `Dijeda (${counts.paused})` },
+    { key: "draft", label: `Draf (${counts.draft})` },
+    { key: "archived", label: `Diarsipkan (${counts.archived})` },
   ];
 
   return (
-    <section aria-label="Workflows" className="space-y-4">
+    <section aria-label="Alur kerja" className="space-y-4">
       <NewFlowDialog open={newOpen} onOpenChange={setNewOpen} />
       <input
         ref={fileInputRef}
         type="file"
         accept="application/json,.json"
+        aria-label="Pilih file alur kerja untuk diimpor"
         className="sr-only"
         onChange={(e) => {
           const file = e.target.files?.[0];
@@ -420,9 +452,9 @@ export function WorkflowsList() {
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="text-sm font-medium">Workflows</div>
+          <div className="text-sm font-medium">Alur kerja</div>
           <div className="text-xs text-muted-foreground">
-            No-code automations for WhatsApp, CRM, AI and integrations.
+            Otomatisasi tanpa kode untuk WhatsApp, CRM, AI, dan integrasi.
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -437,7 +469,7 @@ export function WorkflowsList() {
             ) : (
               <Upload className="w-4 h-4" />
             )}
-            Import
+            Impor
           </button>
           <button
             type="button"
@@ -445,7 +477,7 @@ export function WorkflowsList() {
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-control bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90"
           >
             <Plus className="w-4 h-4" />
-            New workflow
+            Alur kerja baru
           </button>
         </div>
       </div>
@@ -459,8 +491,8 @@ export function WorkflowsList() {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search workflows"
-            aria-label="Search workflows"
+            placeholder="Cari alur kerja"
+            aria-label="Cari alur kerja"
             className="pl-8 h-9"
           />
         </div>
@@ -505,14 +537,14 @@ export function WorkflowsList() {
       ) : isError ? (
         <div className="rounded-control border border-destructive/30 bg-destructive/5 p-8 text-center">
           <AlertTriangle className="w-6 h-6 mx-auto text-destructive" aria-hidden="true" />
-          <div className="mt-2 text-sm font-medium">Could not load workflows</div>
+          <div className="mt-2 text-sm font-medium">Alur kerja tidak dapat dimuat</div>
           <div className="text-xs text-muted-foreground mt-1">{(error as Error)?.message}</div>
           <button
             type="button"
             onClick={() => void refetch()}
             className="mt-3 px-3 py-1.5 rounded-control border border-border bg-surface text-xs hover:bg-muted"
           >
-            Try again
+            Coba lagi
           </button>
         </div>
       ) : rows.length === 0 ? (
@@ -520,13 +552,13 @@ export function WorkflowsList() {
           <Workflow className="w-8 h-8 mx-auto text-muted-foreground" aria-hidden="true" />
           <div className="mt-3 font-medium">
             {search || statusFilter !== "all"
-              ? "No workflows match your filters"
-              : "No workflows yet"}
+              ? "Tidak ada alur kerja yang sesuai dengan filter"
+              : "Belum ada alur kerja"}
           </div>
           <div className="text-sm text-muted-foreground mt-1">
             {search || statusFilter !== "all"
-              ? "Try a different search term or clear the status filter."
-              : "Create your first workflow to automate WhatsApp replies, CRM updates and more."}
+              ? "Coba kata pencarian lain atau hapus filter status."
+              : "Buat alur kerja pertama untuk mengotomatiskan balasan WhatsApp, pembaruan CRM, dan lainnya."}
           </div>
           {(search || statusFilter !== "all") && (
             <button
@@ -537,7 +569,7 @@ export function WorkflowsList() {
               }}
               className="mt-3 px-3 py-1.5 rounded-control border border-border bg-surface text-xs hover:bg-muted"
             >
-              Clear filters
+              Hapus filter
             </button>
           )}
         </div>
@@ -565,7 +597,7 @@ export function WorkflowsList() {
                       to="/automations/$workflowId"
                       params={{ workflowId: wf.id }}
                       className="font-medium truncate block hover:underline"
-                      aria-label={`Open workflow ${wf.name}`}
+                      aria-label={`Buka alur kerja ${wf.name}`}
                     >
                       {wf.name}
                     </Link>
@@ -573,7 +605,7 @@ export function WorkflowsList() {
                   </div>
                   {archived ? (
                     <span className="inline-flex items-center rounded-control border border-border bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
-                      Archived
+                      Diarsipkan
                     </span>
                   ) : (
                     <StatusPill status={wf.status} />
@@ -583,7 +615,7 @@ export function WorkflowsList() {
                       <button
                         type="button"
                         className="p-1 rounded-control hover:bg-muted text-muted-foreground"
-                        aria-label={`Actions for ${wf.name}`}
+                        aria-label={`Tindakan untuk ${wf.name}`}
                         disabled={busy}
                       >
                         {busy ? (
@@ -596,17 +628,17 @@ export function WorkflowsList() {
                     <DropdownMenuContent align="end" className="w-52">
                       <DropdownMenuItem asChild>
                         <Link to="/automations/$workflowId" params={{ workflowId: wf.id }}>
-                          <PencilLine className="w-4 h-4" /> Edit in builder
+                          <PencilLine className="w-4 h-4" /> Edit di pembuat
                         </Link>
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         onSelect={() => duplicateMutation.mutate(wf)}
                         disabled={busy}
                       >
-                        <Copy className="w-4 h-4" /> Duplicate
+                        <Copy className="w-4 h-4" /> Buat duplikat
                       </DropdownMenuItem>
                       <DropdownMenuItem onSelect={() => exportWorkflow(wf)}>
-                        <Download className="w-4 h-4" /> Export JSON
+                        <Download className="w-4 h-4" /> Ekspor JSON
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       {!archived && wf.status !== "active" && (
@@ -614,7 +646,7 @@ export function WorkflowsList() {
                           onSelect={() => statusMutation.mutate({ id: wf.id, next: "active" })}
                           disabled={busy || errors > 0}
                         >
-                          <Rocket className="w-4 h-4" /> Enable
+                          <Rocket className="w-4 h-4" /> Aktifkan
                         </DropdownMenuItem>
                       )}
                       {!archived && wf.status === "active" && (
@@ -622,7 +654,7 @@ export function WorkflowsList() {
                           onSelect={() => statusMutation.mutate({ id: wf.id, next: "paused" })}
                           disabled={busy}
                         >
-                          <Pause className="w-4 h-4" /> Unpublish / pause
+                          <Pause className="w-4 h-4" /> Batalkan publikasi / jeda
                         </DropdownMenuItem>
                       )}
                       {!archived && wf.status !== "draft" && (
@@ -630,7 +662,7 @@ export function WorkflowsList() {
                           onSelect={() => statusMutation.mutate({ id: wf.id, next: "draft" })}
                           disabled={busy}
                         >
-                          <PencilLine className="w-4 h-4" /> Move to draft
+                          <PencilLine className="w-4 h-4" /> Pindahkan ke draf
                         </DropdownMenuItem>
                       )}
                       <DropdownMenuItem
@@ -642,7 +674,7 @@ export function WorkflowsList() {
                         ) : (
                           <Archive className="w-4 h-4" />
                         )}
-                        {archived ? "Restore" : "Archive"}
+                        {archived ? "Pulihkan" : "Arsipkan"}
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem
@@ -650,14 +682,14 @@ export function WorkflowsList() {
                         disabled={busy}
                         className="text-destructive focus:text-destructive"
                       >
-                        <Trash2 className="w-4 h-4" /> Delete
+                        <Trash2 className="w-4 h-4" /> Hapus
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </header>
 
                 <div className="mt-3 flex items-center gap-3 text-xs text-muted-foreground flex-wrap">
-                  <span className="">{(wf.runs_count ?? 0).toLocaleString()} runs</span>
+                  <span className="">{(wf.runs_count ?? 0).toLocaleString()} kali dijalankan</span>
                   {wf.last_run_at && (
                     <span className="inline-flex items-center gap-1">
                       <LastRunIcon status={wf.last_run_status} />
@@ -672,19 +704,18 @@ export function WorkflowsList() {
                       className="inline-flex items-center gap-1 text-destructive"
                       title={issues
                         .filter((i) => i.level === "error")
-                        .map((i) => i.message)
+                        .map((i) => validationMessage(i.message))
                         .join("\n")}
                     >
-                      <AlertTriangle className="w-3 h-3" /> {errors} error{errors > 1 ? "s" : ""}
+                      <AlertTriangle className="w-3 h-3" /> {errors} kesalahan
                     </span>
                   )}
                   {errors === 0 && warnings > 0 && (
                     <span
                       className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400"
-                      title={issues.map((i) => i.message).join("\n")}
+                      title={issues.map((i) => validationMessage(i.message)).join("\n")}
                     >
-                      <AlertTriangle className="w-3 h-3" /> {warnings} warning
-                      {warnings > 1 ? "s" : ""}
+                      <AlertTriangle className="w-3 h-3" /> {warnings} peringatan
                     </span>
                   )}
                 </div>
@@ -697,7 +728,7 @@ export function WorkflowsList() {
                       disabled={busy}
                       className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-control border border-border bg-surface text-xs hover:bg-muted disabled:opacity-60 transition"
                     >
-                      <ArchiveRestore className="w-3.5 h-3.5" /> Restore
+                      <ArchiveRestore className="w-3.5 h-3.5" /> Pulihkan
                     </button>
                   ) : (
                     <>
@@ -712,24 +743,30 @@ export function WorkflowsList() {
                         disabled={busy || (wf.status !== "active" && errors > 0)}
                         title={
                           wf.status !== "active" && errors > 0
-                            ? "Fix validation errors before enabling"
+                            ? "Perbaiki kesalahan validasi sebelum mengaktifkan"
                             : undefined
                         }
                         className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-control border border-border bg-surface text-xs hover:bg-muted disabled:opacity-60 disabled:cursor-not-allowed transition"
-                        aria-label={wf.status === "active" ? "Pause workflow" : "Activate workflow"}
+                        aria-label={
+                          wf.status === "active" ? "Jeda alur kerja" : "Aktifkan alur kerja"
+                        }
                       >
                         {wf.status === "active" ? (
                           <Pause className="w-3.5 h-3.5" />
                         ) : (
                           <Play className="w-3.5 h-3.5" />
                         )}
-                        {wf.status === "active" ? "Pause" : "Activate"}
+                        {wf.status === "active" ? "Jeda" : "Aktifkan"}
                       </button>
                       <button
                         type="button"
                         onClick={() => runMutation.mutate(wf.id)}
                         disabled={busy || !canRun}
-                        title={!canRun ? "Fix validation errors before running" : "Run workflow"}
+                        title={
+                          !canRun
+                            ? "Perbaiki kesalahan validasi sebelum menjalankan"
+                            : "Jalankan alur kerja"
+                        }
                         className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-control bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 disabled:opacity-60 disabled:cursor-not-allowed"
                       >
                         {busy && runMutation.isPending ? (
@@ -737,7 +774,7 @@ export function WorkflowsList() {
                         ) : (
                           <Play className="w-3.5 h-3.5" />
                         )}
-                        Run
+                        Jalankan
                       </button>
                     </>
                   )}
@@ -751,14 +788,15 @@ export function WorkflowsList() {
       <AlertDialog open={!!confirmDelete} onOpenChange={(o) => !o && setConfirmDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete “{confirmDelete?.name}”?</AlertDialogTitle>
+            <AlertDialogTitle>Hapus “{confirmDelete?.name}”?</AlertDialogTitle>
             <AlertDialogDescription>
-              This permanently removes the workflow, its version history and queued jobs. This
-              cannot be undone — archive it instead if you may need it later.
+              Tindakan ini akan menghapus alur kerja, riwayat versi, dan tugas dalam antreannya
+              secara permanen. Tindakan ini tidak dapat dibatalkan — arsipkan jika mungkin
+              diperlukan lagi nanti.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteMutation.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={deleteMutation.isPending}>Batal</AlertDialogCancel>
             <AlertDialogAction
               disabled={deleteMutation.isPending}
               onClick={(e) => {
@@ -768,7 +806,7 @@ export function WorkflowsList() {
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               {deleteMutation.isPending && <Loader2 className="w-4 h-4 animate-spin mr-1.5" />}
-              Delete workflow
+              Hapus alur kerja
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -787,9 +825,24 @@ function StatusPill({ status }: { status: AutomationRow["status"] }) {
     <span
       className={`inline-flex items-center rounded-control border px-2 py-0.5 text-[11px] capitalize ${map[status]}`}
     >
-      {status}
+      {statusLabel(status)}
     </span>
   );
+}
+
+function statusLabel(status: AutomationRow["status"]): string {
+  return { active: "Aktif", paused: "Dijeda", draft: "Draf" }[status];
+}
+
+function runStatusLabel(status: string): string {
+  const labels: Record<string, string> = {
+    success: "berhasil",
+    failed: "gagal",
+    running: "berjalan",
+    queued: "dalam antrean",
+    cancelled: "dibatalkan",
+  };
+  return labels[status] ?? status;
 }
 
 function LastRunIcon({ status }: { status: string | null }) {

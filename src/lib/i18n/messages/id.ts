@@ -1358,6 +1358,33 @@ const idMessages = {
       },
     },
   },
+  waTemplates: {
+    pageTitle: "Buat templat Meta",
+    pageTitleIndex: "Templat WhatsApp",
+    pageSubtitle:
+      "Unggah media, simpan sebagai draf, atau kirim ke WhatsApp untuk ditinjau",
+    pageSubtitleIndex:
+      "Templat Pemasaran, Utilitas, dan Autentikasi yang disinkronkan dengan WhatsApp Cloud API resmi",
+    breadcrumbCreate: "Buat",
+    syncFromWa: "Sinkronkan dari WA",
+    newTemplate: "Templat baru",
+    total: "Total",
+    approved: "Disetujui",
+    pending: "Menunggu",
+    draft: "Draf",
+    rejected: "Ditolak",
+    allAccounts: "Semua akun",
+    searchByName: "Cari berdasarkan nama",
+    noAccountConnected: "Belum ada akun WhatsApp yang terhubung",
+    connectAccount:
+      "Hubungkan Akun WhatsApp Bisnis pada tab Akun WhatsApp sebelum membuat templat.",
+    all: "Semua",
+    marketing: "Pemasaran",
+    utility: "Utilitas",
+    authentication: "Autentikasi",
+    noTemplates:
+      "Belum ada templat. Buat templat baru atau sinkronkan dari WA.",
+  },
   auth: {
     pageTitle: "Masuk atau buat akun",
     pageDescription: "Masuk atau buat akun untuk mengelola percakapan pelanggan.",

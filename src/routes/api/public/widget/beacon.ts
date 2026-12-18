@@ -14,7 +14,16 @@ const CORS = {
   "Access-Control-Allow-Headers": "Content-Type",
 } as const;
 
-const ALLOWED = new Set(["load", "open", "close", "message", "handoff", "rating"]);
+const ALLOWED = new Set([
+  "load",
+  "open",
+  "close",
+  "message",
+  "handoff",
+  "rating",
+  "google_review_shown",
+  "google_review_clicked",
+]);
 
 export const Route = createFileRoute("/api/public/widget/beacon")({
   server: {
@@ -33,6 +42,8 @@ export const Route = createFileRoute("/api/public/widget/beacon")({
           url?: unknown;
           referrer?: unknown;
           sessionId?: unknown;
+          rating?: unknown;
+          metadata?: unknown;
         };
         const widgetId = typeof b.widgetId === "string" ? b.widgetId : "";
         const event = typeof b.event === "string" ? b.event : "";
@@ -57,6 +68,12 @@ export const Route = createFileRoute("/api/public/widget/beacon")({
             url: typeof b.url === "string" ? b.url.slice(0, 2048) : null,
             referrer: typeof b.referrer === "string" ? b.referrer.slice(0, 2048) : null,
             user_agent: request.headers.get("user-agent")?.slice(0, 500) ?? null,
+            metadata: {
+              ...(typeof b.metadata === "object" && b.metadata !== null
+                ? (b.metadata as Record<string, unknown>)
+                : {}),
+              ...(typeof b.rating === "number" ? { rating: b.rating } : {}),
+            },
           } as never);
         return new Response(null, { status: 204, headers: CORS });
       },

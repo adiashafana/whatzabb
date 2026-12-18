@@ -58,23 +58,23 @@ import {
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 const STEPS = [
-  { id: "basics", label: "Basics", icon: Sparkles },
-  { id: "audience", label: "Audience", icon: Users },
-  { id: "message", label: "Message", icon: FileText },
-  { id: "preview", label: "Preview", icon: Eye },
-  { id: "schedule", label: "Schedule", icon: CalendarClock },
-  { id: "review", label: "Review", icon: Rocket },
+  { id: "basics", label: "Dasar", icon: Sparkles },
+  { id: "audience", label: "Audiens", icon: Users },
+  { id: "message", label: "Pesan", icon: FileText },
+  { id: "preview", label: "Pratinjau", icon: Eye },
+  { id: "schedule", label: "Jadwal", icon: CalendarClock },
+  { id: "review", label: "Tinjauan", icon: Rocket },
 ] as const;
 
 const GOALS = [
-  { id: "awareness", label: "Awareness", desc: "Announce news or product updates", icon: "📣" },
-  { id: "engagement", label: "Engagement", desc: "Drive replies and conversations", icon: "💬" },
-  { id: "conversion", label: "Conversion", desc: "Turn contacts into customers", icon: "🛒" },
-  { id: "retention", label: "Retention", desc: "Re-engage inactive customers", icon: "❤️" },
+  { id: "awareness", label: "Kesadaran", desc: "Umumkan berita atau pembaruan produk", icon: "📣" },
+  { id: "engagement", label: "Keterlibatan", desc: "Dorong balasan dan percakapan", icon: "💬" },
+  { id: "conversion", label: "Konversi", desc: "Ubah kontak menjadi pelanggan", icon: "🛒" },
+  { id: "retention", label: "Retensi", desc: "Libatkan kembali pelanggan yang tidak aktif", icon: "❤️" },
   {
     id: "transactional",
-    label: "Transactional",
-    desc: "Order, delivery, or booking updates",
+    label: "Transaksional",
+    desc: "Pembaruan pesanan, pengiriman, atau pemesanan",
     icon: "📦",
   },
 ] as const;
@@ -199,13 +199,13 @@ export function CampaignWizard({
   const audienceLabel = useMemo(() => {
     if (form.contact_list_id) {
       const l = lists?.find((x) => x.id === form.contact_list_id);
-      return l ? `List · ${l.name} (${l.member_count})` : "List";
+      return l ? `Daftar · ${l.name} (${l.member_count})` : "Daftar";
     }
     if (form.segment_id) {
       const s = segments?.find((x) => x.id === form.segment_id);
-      return s ? `Segment · ${s.name} (${s.member_count})` : "Segment";
+      return s ? `Segmen · ${s.name} (${s.member_count})` : "Segmen";
     }
-    return "All contacts in workspace";
+    return "Semua kontak dalam ruang kerja";
   }, [form.contact_list_id, form.segment_id, lists, segments]);
 
   // The sender is whichever WhatsApp account issued the chosen template — the
@@ -351,11 +351,11 @@ export function CampaignWizard({
         .from("campaign-media")
         .createSignedUrl(key, 60 * 60 * 24 * 7);
       if (signedError) throw signedError;
-      if (!signed?.signedUrl) throw new Error("Could not create a media preview URL.");
+      if (!signed?.signedUrl) throw new Error("Tidak dapat membuat URL pratinjau media.");
       patch({ media_url: signed.signedUrl });
-      toast.success("Media uploaded");
+      toast.success("Media berhasil diunggah");
     } catch (e: any) {
-      toast.error(e.message ?? "Upload failed");
+      toast.error(e.message ?? "Unggah gagal");
     } finally {
       setUploading(false);
     }
@@ -368,10 +368,10 @@ export function CampaignWizard({
       setSaving("draft");
       try {
         await upsert.mutateAsync({ id: (initial as any)?.id, ...buildPayload("draft") });
-        toast.success("Saved as draft");
+        toast.success("Disimpan sebagai draf");
         onOpenChange(false);
       } catch (e: any) {
-        toast.error(e.message ?? "Failed to save");
+        toast.error(e.message ?? "Gagal menyimpan");
       } finally {
         // Released in `finally` so a failed save can be retried at once.
         setSaving(null);
@@ -381,7 +381,7 @@ export function CampaignWizard({
 
   async function launch() {
     if (!readiness.ready) {
-      toast.error("This campaign is not ready to send", { description: readiness.summary });
+      toast.error("Kampanye ini belum siap dikirim", { description: readiness.summary });
       return;
     }
     await submitGuard.current.run(async () => {
@@ -392,20 +392,20 @@ export function CampaignWizard({
           ...buildPayload("draft"),
         });
         if (form.requires_approval) {
-          toast.success("Submitted for approval");
+          toast.success("Dikirim untuk persetujuan");
         } else {
           // The server re-runs readiness inside `enqueueCampaign`, so this is
           // the request that actually decides whether the campaign launches.
           await enqueue({ data: { campaignId: saved.id } });
           toast.success(
             form.send_mode === "schedule"
-              ? "Campaign scheduled"
-              : "Campaign launched — dispatching now",
+              ? "Kampanye dijadwalkan"
+              : "Kampanye diluncurkan — sedang dikirim",
           );
         }
         onOpenChange(false);
       } catch (e: any) {
-        toast.error(e.message ?? "Failed to launch");
+        toast.error(e.message ?? "Gagal meluncurkan");
       } finally {
         setSaving(null);
       }
@@ -416,7 +416,7 @@ export function CampaignWizard({
     let out = form.message_body;
     for (const [k, v] of Object.entries(form.variables))
       out = out.replaceAll(`{{${k}}}`, v || `{{${k}}}`);
-    return out || "Your message will appear here";
+    return out || "Pesan Anda akan tampil di sini";
   }, [form.message_body, form.variables]);
 
   // The selected template's footer and buttons so the preview shows the whole
@@ -450,10 +450,10 @@ export function CampaignWizard({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-7xl max-h-[calc(100dvh-2rem)] p-0 gap-0 overflow-hidden bg-background">
         <DialogTitle className="sr-only">
-          {isBroadcast ? "Create a broadcast" : "Create a campaign"}
+          {isBroadcast ? "Buat siaran" : "Buat kampanye"}
         </DialogTitle>
         <DialogDescription className="sr-only">
-          Choose the audience, template, preview, and delivery schedule before launching.
+          Pilih audiens, templat, pratinjau, dan jadwal pengiriman sebelum meluncurkan.
         </DialogDescription>
         <div className="grid md:grid-cols-[240px_1fr] h-[min(720px,calc(100dvh-2rem))] min-h-0">
           {/* Rail */}
@@ -464,10 +464,10 @@ export function CampaignWizard({
               </div>
               <div>
                 <div className="text-sm font-semibold">
-                  {isBroadcast ? "New Broadcast" : "New Campaign"}
+                  {isBroadcast ? "Siaran baru" : "Kampanye baru"}
                 </div>
                 <div className="text-[11px] text-muted-foreground">
-                  {isBroadcast ? "One-time WhatsApp broadcast" : "Campaign wizard"}
+                  {isBroadcast ? "Siaran WhatsApp satu kali" : "Wizard kampanye"}
                 </div>
               </div>
             </div>
@@ -502,7 +502,7 @@ export function CampaignWizard({
               );
             })}
             <div className="mt-auto pt-6 text-[11px] text-muted-foreground leading-relaxed">
-              Use Save draft to keep your changes. You can go back before launching.
+              Gunakan Simpan draf untuk menyimpan perubahan. Anda dapat kembali sebelum meluncurkan.
             </div>
           </aside>
 
@@ -511,7 +511,7 @@ export function CampaignWizard({
             <header className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-border">
               <div>
                 <div className="text-xs  text-muted-foreground">
-                  Step {step + 1} of {STEPS.length}
+                  Langkah {step + 1} dari {STEPS.length}
                 </div>
                 <div className="text-lg font-semibold">{STEPS[step].label}</div>
               </div>
@@ -529,24 +529,24 @@ export function CampaignWizard({
             >
               {step === 0 && (
                 <div className="space-y-5 max-w-2xl">
-                  <Field label="Campaign name" required>
+                  <Field label="Nama kampanye" required>
                     <input
                       className="w-full px-3 py-2.5 rounded-control border border-border bg-background text-sm focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none"
-                      placeholder="e.g. Black Friday · Early Access"
+                      placeholder="Contoh: Jumat Hitam · Akses awal"
                       value={form.name}
                       onChange={(e) => patch({ name: e.target.value })}
                       autoFocus
                     />
                   </Field>
-                  <Field label="Description" hint="Optional — visible only to your team">
+                  <Field label="Deskripsi" hint="Opsional — hanya terlihat oleh tim Anda">
                     <textarea
                       className="w-full px-3 py-2.5 rounded-control border border-border bg-background text-sm min-h-[80px] focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none"
-                      placeholder="What is this campaign about?"
+                      placeholder="Tentang apa kampanye ini?"
                       value={form.description}
                       onChange={(e) => patch({ description: e.target.value })}
                     />
                   </Field>
-                  <Field label="Campaign goal" required>
+                  <Field label="Tujuan kampanye" required>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {GOALS.map((g) => (
                         <button
@@ -579,38 +579,38 @@ export function CampaignWizard({
                   <div className="rounded-control border border-border p-4 bg-surface flex items-start gap-3">
                     <Target className="w-4 h-4 text-primary mt-0.5" />
                     <div className="text-sm">
-                      <div className="font-medium">Reach</div>
+                      <div className="font-medium">Jangkauan</div>
                       <div className="text-muted-foreground">
-                        {audienceLabel}. Contacts who opted out will be skipped automatically.
+                        {audienceLabel}. Kontak yang memilih keluar akan dilewati secara otomatis.
                       </div>
                     </div>
                   </div>
 
-                  <Field label="Contact List">
+                  <Field label="Daftar kontak">
                     <select
                       className="w-full px-3 py-2.5 rounded-control border border-border bg-background text-sm"
                       value={form.contact_list_id}
                       onChange={(e) => patch({ contact_list_id: e.target.value, segment_id: "" })}
                     >
-                      <option value="">— None —</option>
+                      <option value="">— Tidak ada —</option>
                       {(lists ?? []).map((l) => (
                         <option key={l.id} value={l.id}>
-                          {l.name} · {l.member_count.toLocaleString()} members
+                          {l.name} · {l.member_count.toLocaleString()} anggota
                         </option>
                       ))}
                     </select>
                   </Field>
 
-                  <Field label="Segment" hint="Dynamic audience by tag, status, geography, etc.">
+                  <Field label="Segmen" hint="Audiens dinamis berdasarkan tag, status, wilayah, dan lainnya.">
                     <select
                       className="w-full px-3 py-2.5 rounded-control border border-border bg-background text-sm"
                       value={form.segment_id}
                       onChange={(e) => patch({ segment_id: e.target.value, contact_list_id: "" })}
                     >
-                      <option value="">— None —</option>
+                      <option value="">— Tidak ada —</option>
                       {(segments ?? []).map((s) => (
                         <option key={s.id} value={s.id}>
-                          {s.name} · {s.member_count.toLocaleString()} members
+                          {s.name} · {s.member_count.toLocaleString()} anggota
                         </option>
                       ))}
                     </select>
@@ -623,7 +623,7 @@ export function CampaignWizard({
                       onCheckedChange={(v) => patch({ respect_opt_out: v === true })}
                     />
                     <Label htmlFor="respect-opt-out" className="font-normal text-muted-foreground">
-                      Respect opt-outs (recommended)
+                      Hormati pilihan keluar (disarankan)
                     </Label>
                   </div>
                 </div>
@@ -632,8 +632,8 @@ export function CampaignWizard({
               {step === 2 && (
                 <div className="space-y-4 max-w-2xl">
                   <Field
-                    label="Start from template"
-                    hint="Optional — pre-fill message and variables"
+                    label="Mulai dari templat"
+                    hint="Opsional — isi otomatis pesan dan variabel"
                   >
                     <select
                       className="w-full px-3 py-2.5 rounded-control border border-border bg-background text-sm"
@@ -649,7 +649,7 @@ export function CampaignWizard({
                         });
                       }}
                     >
-                      <option value="">— Blank —</option>
+                      <option value="">— Kosong —</option>
                       {(templates ?? []).map((t) => (
                         <option key={t.id} value={t.id}>
                           {t.name} {t.category ? `· ${t.category}` : ""}
@@ -659,25 +659,25 @@ export function CampaignWizard({
                   </Field>
 
                   <Field
-                    label="Message body"
+                    label="Isi pesan"
                     required
-                    hint="Use {{first_name}}, {{company}},  for personalization"
+                    hint="Gunakan {{first_name}}, {{company}} untuk personalisasi"
                   >
                     <textarea
                       className="w-full px-3 py-2.5 rounded-control border border-border bg-background text-sm min-h-[160px] font-mono focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none"
-                      placeholder="Hi {{first_name}}, we thought you'd love our new collection"
+                      placeholder="Hai {{first_name}}, kami rasa Anda akan menyukai koleksi baru kami"
                       value={form.message_body}
                       readOnly
                     />
                     <div className="flex items-center justify-between mt-1">
                       <div className="text-[11px] text-muted-foreground">
-                        {form.message_body.length} chars
+                        {form.message_body.length} karakter
                       </div>
                     </div>
                   </Field>
 
                   {detectedVars.length > 0 && (
-                    <Field label="Template variables" hint="Required values for this campaign">
+                    <Field label="Variabel templat" hint="Nilai wajib untuk kampanye ini">
                       <div className="grid grid-cols-2 gap-2">
                         {detectedVars.map((v) => (
                           <div key={v} className="flex items-center gap-2">
@@ -686,7 +686,7 @@ export function CampaignWizard({
                             </code>
                             <input
                               className="flex-1 px-2 py-1.5 rounded-control border border-border bg-background text-sm"
-                              placeholder="Default value"
+                              placeholder="Nilai bawaan"
                               value={form.variables[v] ?? ""}
                               onChange={(e) =>
                                 patch({
@@ -700,7 +700,7 @@ export function CampaignWizard({
                     </Field>
                   )}
 
-                  <Field label="Media" hint="Optional image, video, or document">
+                  <Field label="Media" hint="Opsional: gambar, video, atau dokumen">
                     <div className="flex gap-2 items-center">
                       <label className="inline-flex items-center gap-2 px-3 py-2 rounded-control border border-border bg-background text-sm cursor-pointer hover:bg-muted">
                         {uploading ? (
@@ -708,7 +708,7 @@ export function CampaignWizard({
                         ) : (
                           <Upload className="w-4 h-4" />
                         )}
-                        Upload
+                        Unggah
                         <input
                           type="file"
                           className="hidden"
@@ -721,7 +721,7 @@ export function CampaignWizard({
                       </label>
                       <input
                         className="flex-1 px-3 py-2 rounded-control border border-border bg-background text-sm"
-                        placeholder="or paste a URL"
+                        placeholder="atau tempel URL"
                         value={form.media_url}
                         onChange={(e) => patch({ media_url: e.target.value })}
                       />
@@ -741,7 +741,7 @@ export function CampaignWizard({
               {step === 3 && (
                 <div className="grid md:grid-cols-2 gap-6 max-w-3xl">
                   <div>
-                    <div className="text-sm font-medium mb-3">Live preview</div>
+                    <div className="text-sm font-medium mb-3">Pratinjau langsung</div>
                     <div className="rounded-control bg-[#e5ddd5] dark:bg-muted p-4 shadow-inner min-h-[320px] relative overflow-hidden">
                       <div className="absolute inset-0 opacity-30 pointer-events-none bg-[radial-gradient(circle_at_1px_1px,rgba(0,0,0,0.15)_1px,transparent_0)] [background-size:14px_14px]" />
                       <div className="relative max-w-[85%] ml-auto animate-in slide-in-from-bottom-2 duration-300">
@@ -801,26 +801,26 @@ export function CampaignWizard({
                     </div>
                   </div>
                   <div className="space-y-3">
-                    <div className="text-sm font-medium">Summary</div>
+                    <div className="text-sm font-medium">Ringkasan</div>
                     <SummaryRow
                       icon={<Target className="w-4 h-4" />}
-                      label="Goal"
+                      label="Tujuan"
                       value={GOALS.find((g) => g.id === form.goal)?.label ?? "—"}
                     />
                     <SummaryRow
                       icon={<Users className="w-4 h-4" />}
-                      label="Audience"
+                      label="Audiens"
                       value={audienceLabel}
                     />
                     <SummaryRow
                       icon={<ImageIcon className="w-4 h-4" />}
                       label="Media"
-                      value={form.media_url ? "Attached" : "None"}
+                      value={form.media_url ? "Terpasang" : "Tidak ada"}
                     />
                     <SummaryRow
                       icon={<FileText className="w-4 h-4" />}
-                      label="Variables"
-                      value={detectedVars.length ? detectedVars.join(", ") : "None"}
+                      label="Variabel"
+                      value={detectedVars.length ? detectedVars.join(", ") : "Tidak ada"}
                     />
                   </div>
                 </div>
@@ -833,20 +833,20 @@ export function CampaignWizard({
                       icon={<Send className="w-4 h-4" />}
                       active={form.send_mode === "now"}
                       onClick={() => patch({ send_mode: "now" })}
-                      title="Send immediately"
-                      desc="Dispatch as soon as you launch"
+                      title="Kirim segera"
+                      desc="Kirim segera setelah diluncurkan"
                     />
                     <ChoiceCard
                       icon={<CalendarClock className="w-4 h-4" />}
                       active={form.send_mode === "schedule"}
                       onClick={() => patch({ send_mode: "schedule" })}
-                      title="Schedule for later"
-                      desc="Pick a date and time"
+                      title="Jadwalkan untuk nanti"
+                      desc="Pilih tanggal dan waktu"
                     />
                   </div>
 
                   {form.send_mode === "schedule" && (
-                    <Field label="Send at" required>
+                    <Field label="Kirim pada" required>
                       <DateTimePicker
                         value={fromLocalDateTimeString(form.scheduled_at)}
                         onChange={(d) => patch({ scheduled_at: toLocalDateTimeString(d) })}
@@ -856,8 +856,7 @@ export function CampaignWizard({
 
                   {isBroadcast ? (
                     <div className="rounded-control border border-border p-4 flex items-center gap-2 text-sm text-muted-foreground">
-                      <Repeat className="w-4 h-4" />A broadcast sends once. Use a campaign if you
-                      need it to repeat.
+                      <Repeat className="w-4 h-4" />Siaran dikirim satu kali. Gunakan kampanye jika harus berulang.
                     </div>
                   ) : (
                     <div className="rounded-control border border-border p-4 space-y-3">
@@ -865,9 +864,9 @@ export function CampaignWizard({
                         <div className="flex items-center gap-2">
                           <Repeat className="w-4 h-4 text-primary" />
                           <div>
-                            <div className="text-sm font-medium">Recurring campaign</div>
+                            <div className="text-sm font-medium">Kampanye berulang</div>
                             <div className="text-xs text-muted-foreground">
-                              Automatically re-run on a schedule
+                              Jalankan otomatis sesuai jadwal
                             </div>
                           </div>
                         </div>
@@ -878,7 +877,7 @@ export function CampaignWizard({
                       </div>
                       {form.is_recurring && (
                         <div className="flex items-center gap-2 pt-1">
-                          <span className="text-sm text-muted-foreground">Every</span>
+                          <span className="text-sm text-muted-foreground">Setiap</span>
                           <input
                             type="number"
                             min={1}
@@ -891,16 +890,16 @@ export function CampaignWizard({
                             value={form.recurrence_freq}
                             onChange={(e) => patch({ recurrence_freq: e.target.value as any })}
                           >
-                            <option value="daily">day(s)</option>
-                            <option value="weekly">week(s)</option>
-                            <option value="monthly">month(s)</option>
+                            <option value="daily">hari</option>
+                            <option value="weekly">minggu</option>
+                            <option value="monthly">bulan</option>
                           </select>
                         </div>
                       )}
                     </div>
                   )}
 
-                  <Field label="Throttle" hint="Messages per minute — keeps deliverability healthy">
+                  <Field label="Pembatasan" hint="Pesan per menit — menjaga kesehatan pengiriman">
                     <input
                       type="number"
                       min={1}
@@ -914,9 +913,9 @@ export function CampaignWizard({
                   <div className="flex items-center gap-3 rounded-control border border-border p-4">
                     <ShieldCheck className="w-4 h-4 text-primary" />
                     <div className="flex-1">
-                      <div className="text-sm font-medium">Require approval before sending</div>
+                      <div className="text-sm font-medium">Memerlukan persetujuan sebelum dikirim</div>
                       <div className="text-xs text-muted-foreground">
-                        A teammate must approve this campaign before dispatch
+                        Rekan tim harus menyetujui kampanye ini sebelum dikirim
                       </div>
                     </div>
                     <Checkbox
@@ -942,80 +941,80 @@ export function CampaignWizard({
                         {readiness.ready ? (
                           <>
                             <CheckCircle2 className="w-3.5 h-3.5 text-success" />
-                            Ready to {form.send_mode === "schedule" ? "schedule" : "launch"}
+                            Siap untuk {form.send_mode === "schedule" ? "dijadwalkan" : "diluncurkan"}
                           </>
                         ) : (
                           <>
                             <AlertTriangle className="w-3.5 h-3.5 text-destructive" />
-                            Not ready — {readiness.issues.length} item
-                            {readiness.issues.length === 1 ? "" : "s"} to fix
+                            Belum siap — {readiness.issues.length} butir
+                            {readiness.issues.length === 1 ? "" : ""} perlu diperbaiki
                           </>
                         )}
                       </div>
                       <div className="text-xl font-semibold mt-1">
-                        {form.name || (isBroadcast ? "Untitled broadcast" : "Untitled campaign")}
+                        {form.name || (isBroadcast ? "Siaran tanpa judul" : "Kampanye tanpa judul")}
                       </div>
                       {form.description && (
                         <div className="text-sm text-muted-foreground mt-1">{form.description}</div>
                       )}
                     </div>
                     <div className="p-5 grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
-                      <ReviewRow k="Type" v={isBroadcast ? "Broadcast (one-time)" : "Campaign"} />
-                      <ReviewRow k="Channel" v="WhatsApp" />
+                      <ReviewRow k="Jenis" v={isBroadcast ? "Siaran (satu kali)" : "Kampanye"} />
+                      <ReviewRow k="Saluran" v="WhatsApp" />
                       <ReviewRow
-                        k="Sender"
+                        k="Pengirim"
                         v={
                           sender
-                            ? `${sender.displayName ?? "WhatsApp account"} · ${sender.status ?? "unknown"}`
-                            : "Not resolved"
+                            ? `${sender.displayName ?? "Akun WhatsApp"} · ${sender.status ?? "tidak diketahui"}`
+                            : "Belum ditentukan"
                         }
                         bad={issuesFor("sender").length > 0}
                       />
                       <ReviewRow
-                        k="Template"
+                        k="Templat"
                         v={
                           selectedTemplate
                             ? `${selectedTemplate.name} · ${selectedTemplate.status ?? "—"}`
-                            : "None selected"
+                            : "Belum dipilih"
                         }
                         bad={issuesFor("template").length > 0}
                       />
                       <ReviewRow
-                        k="Template language"
+                        k="Bahasa templat"
                         v={(selectedTemplate as any)?.language || "—"}
                         bad={issuesFor("template").length > 0}
                       />
                       <ReviewRow
-                        k="Variables"
+                        k="Variabel"
                         v={
                           detectedVars.length === 0
-                            ? "None required"
+                            ? "Tidak ada variabel"
                             : issuesFor("variables").length === 0
-                              ? `${detectedVars.length} mapped`
-                              : `${issuesFor("variables").length} of ${detectedVars.length} unmapped`
+                              ? `${detectedVars.length} dipetakan`
+                              : `${issuesFor("variables").length} dari ${detectedVars.length} belum dipetakan`
                         }
                         bad={issuesFor("variables").length > 0}
                       />
-                      <ReviewRow k="Goal" v={GOALS.find((g) => g.id === form.goal)?.label ?? "—"} />
+                      <ReviewRow k="Tujuan" v={GOALS.find((g) => g.id === form.goal)?.label ?? "—"} />
                       <ReviewRow
-                        k="Audience"
+                        k="Audiens"
                         v={audienceLabel}
                         bad={issuesFor("audience").length > 0}
                       />
                       <ReviewRow
-                        k="Eligible recipients"
+                        k="Penerima yang memenuhi syarat"
                         v={
                           audienceLoading
-                            ? "Counting"
+                            ? "Menghitung"
                             : `${(audience?.eligible ?? 0).toLocaleString()}${audience?.partial ? "+" : ""}`
                         }
                         bad={!audienceLoading && (audience?.eligible ?? 0) === 0}
                       />
                       <ReviewRow
-                        k="Skipped recipients"
+                        k="Penerima dilewati"
                         v={
                           audienceLoading
-                            ? "Counting"
+                            ? "Menghitung"
                             : audience && audience.skipped > 0
                               ? `${audience.skipped.toLocaleString()} · ${audience.reasons
                                   .map(
@@ -1027,33 +1026,33 @@ export function CampaignWizard({
                         }
                       />
                       <ReviewRow
-                        k="Schedule"
+                        k="Jadwal"
                         v={
                           form.send_mode === "now"
-                            ? "Immediately"
+                            ? "Segera"
                             : form.scheduled_at
                               ? formatZoned(new Date(form.scheduled_at), {
                                   dateStyle: "medium",
                                   timeStyle: "short",
                                 })
-                              : "Not set"
+                              : "Belum ditetapkan"
                         }
                         bad={issuesFor("schedule").length > 0}
                       />
                       {!isBroadcast && (
                         <ReviewRow
-                          k="Recurring"
+                          k="Berulang"
                           v={
                             form.is_recurring
-                              ? `Every ${form.recurrence_interval} ${form.recurrence_freq}`
-                              : "No"
+                              ? `Setiap ${form.recurrence_interval} ${form.recurrence_freq === "daily" ? "hari" : form.recurrence_freq === "weekly" ? "minggu" : "bulan"}`
+                              : "Tidak"
                           }
                         />
                       )}
-                      <ReviewRow k="Throttle" v={`${form.throttle_per_minute}/min`} />
+                      <ReviewRow k="Pembatasan" v={`${form.throttle_per_minute}/menit`} />
                       <ReviewRow
-                        k="Approval"
-                        v={form.requires_approval ? "Required" : "Not required"}
+                        k="Persetujuan"
+                        v={form.requires_approval ? "Diperlukan" : "Tidak diperlukan"}
                       />
                     </div>
                   </div>
@@ -1065,7 +1064,7 @@ export function CampaignWizard({
                     >
                       <div className="text-sm font-medium text-destructive flex items-center gap-1.5">
                         <AlertTriangle className="w-4 h-4" />
-                        Fix these before scheduling or sending
+                        Perbaiki hal berikut sebelum menjadwalkan atau mengirim
                       </div>
                       <ul className="space-y-1.5">
                         {readiness.issues.map((issue, i) => (
@@ -1094,7 +1093,7 @@ export function CampaignWizard({
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-control text-sm text-muted-foreground hover:bg-muted"
               >
                 <ChevronLeft className="w-4 h-4" />
-                {step === 0 ? "Cancel" : "Back"}
+                {step === 0 ? "Batal" : "Kembali"}
               </button>
               <div className="flex items-center gap-2">
                 <button
@@ -1102,7 +1101,7 @@ export function CampaignWizard({
                   disabled={!form.name || saving !== null}
                   className="px-3 py-2 rounded-control text-sm border border-border hover:bg-muted disabled:opacity-50"
                 >
-                  {saving === "draft" ? "Saving" : "Save draft"}
+                  {saving === "draft" ? "Menyimpan" : "Simpan draf"}
                 </button>
                 {step < STEPS.length - 1 ? (
                   <button
@@ -1110,7 +1109,7 @@ export function CampaignWizard({
                     disabled={!canNext}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-control text-sm bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 shadow-sm"
                   >
-                    Continue <ChevronRight className="w-4 h-4" />
+                    Lanjutkan <ChevronRight className="w-4 h-4" />
                   </button>
                 ) : (
                   <button
@@ -1128,14 +1127,14 @@ export function CampaignWizard({
                       <Rocket className="w-4 h-4" />
                     )}
                     {form.requires_approval
-                      ? "Submit for approval"
+                      ? "Kirim untuk persetujuan"
                       : form.send_mode === "now"
                         ? isBroadcast
-                          ? "Send broadcast now"
-                          : "Launch now"
+                          ? "Kirim siaran sekarang"
+                          : "Luncurkan sekarang"
                         : isBroadcast
-                          ? "Schedule broadcast"
-                          : "Schedule campaign"}
+                          ? "Jadwalkan siaran"
+                          : "Jadwalkan kampanye"}
                   </button>
                 )}
               </div>

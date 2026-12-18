@@ -164,7 +164,7 @@ function AuthPage() {
   const [magicSent, setMagicSent] = useState(false);
   const [signUpSent, setSignUpSent] = useState(false);
   const next = search.next?.startsWith("/billing?plan=") ? search.next : safeNext();
-  const { config: platform } = usePlatformRuntime();
+  const { config: platform, loading: platformLoading } = usePlatformRuntime();
   const authCfg = platform.auth;
   const minPassword = 8;
 
@@ -172,8 +172,8 @@ function AuthPage() {
     (m) => (m !== "magic-link" || authCfg.magicLink) && (m !== "sign-up" || authCfg.allowSignups),
   );
   useEffect(() => {
-    if (!modes.includes(mode)) setMode("sign-in");
-  }, [modes, mode]);
+    if (!platformLoading && !modes.includes(mode)) setMode("sign-in");
+  }, [modes, mode, platformLoading]);
 
   useEffect(() => {
     setMode(search.mode ?? "sign-in");
@@ -405,11 +405,11 @@ function AuthPage() {
             ))}
           </div>
 
-          {(authCfg.google || authCfg.apple) && (
+          {(authCfg.google || authCfg.apple || authCfg.facebook) && (
             <div
               className="mt-4 grid gap-2"
               style={{
-                gridTemplateColumns: `repeat(${[authCfg.google, authCfg.apple, true].filter(Boolean).length}, minmax(0, 1fr))`,
+                gridTemplateColumns: `repeat(${[authCfg.google, authCfg.apple, authCfg.facebook].filter(Boolean).length}, minmax(0, 1fr))`,
               }}
             >
               {authCfg.google && (
@@ -452,19 +452,21 @@ function AuthPage() {
                   Apple
                 </button>
               )}
-              <button
-                onClick={handleFacebook}
-                disabled={loading}
-                className="inline-flex items-center justify-center gap-2 h-10 rounded-control border border-input bg-surface hover:bg-muted text-sm font-medium disabled:opacity-50 transition-colors"
-              >
-                <svg viewBox="0 0 24 24" className="w-4 h-4" aria-hidden="true">
-                  <path
-                    fill="#1877F2"
-                    d="M24 12a12 12 0 1 0-13.88 11.85v-8.38H7.08V12h3.04V9.36c0-3 1.79-4.67 4.53-4.67 1.31 0 2.68.24 2.68.24v2.95h-1.51c-1.49 0-1.96.93-1.96 1.87V12h3.33l-.53 3.47h-2.8v8.38A12 12 0 0 0 24 12z"
-                  />
-                </svg>
-                Facebook
-              </button>
+              {authCfg.facebook && (
+                <button
+                  onClick={handleFacebook}
+                  disabled={loading}
+                  className="inline-flex items-center justify-center gap-2 h-10 rounded-control border border-input bg-surface hover:bg-muted text-sm font-medium disabled:opacity-50 transition-colors"
+                >
+                  <svg viewBox="0 0 24 24" className="w-4 h-4" aria-hidden="true">
+                    <path
+                      fill="#1877F2"
+                      d="M24 12a12 12 0 1 0-13.88 11.85v-8.38H7.08V12h3.04V9.36c0-3 1.79-4.67 4.53-4.67 1.31 0 2.68.24 2.68.24v2.95h-1.51c-1.49 0-1.96.93-1.96 1.87V12h3.33l-.53 3.47h-2.8v8.38A12 12 0 0 0 24 12z"
+                    />
+                  </svg>
+                  Facebook
+                </button>
+              )}
             </div>
           )}
 

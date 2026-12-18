@@ -49,25 +49,25 @@ const BUCKETS: Record<
   { label: string; statuses: string[]; icon: typeof Clock; tone: string }
 > = {
   queued: {
-    label: "Queued",
+    label: "Antrean",
     statuses: ["queued", "pending", "scheduled"],
     icon: Clock,
     tone: "text-muted-foreground",
   },
   sending: {
-    label: "Sending",
+    label: "Mengirim",
     statuses: ["sending", "processing", "in_flight"],
     icon: Send,
     tone: "text-blue-500",
   },
   completed: {
-    label: "Completed",
+    label: "Selesai",
     statuses: ["sent", "delivered", "read", "replied", "clicked"],
     icon: CheckCircle2,
     tone: "text-emerald-500",
   },
   failed: {
-    label: "Failed",
+    label: "Gagal",
     statuses: ["failed", "error", "rejected", "undelivered"],
     icon: XCircle,
     tone: "text-red-500",
@@ -84,7 +84,7 @@ function bucketOf(status: string): Bucket {
 
 function displayName(r: Recipient) {
   const n = `${r.contact?.first_name ?? ""} ${r.contact?.last_name ?? ""}`.trim();
-  return n || r.contact?.phone_number || "Unknown";
+  return n || r.contact?.phone_number || "Tidak diketahui";
 }
 
 function CampaignStatusPage() {
@@ -136,17 +136,17 @@ function CampaignStatusPage() {
   return (
     <div className="flex h-full flex-col">
       <AppTopbar
-        title={campaign?.name ? `${campaign.name} — Status` : "Campaign Status"}
+        title={campaign?.name ? `${campaign.name} — Status` : "Status kampanye"}
         subtitle={
           campaign
-            ? `${total.toLocaleString()} of ${campaign.total_recipients?.toLocaleString?.() ?? total} recipients · ${campaign.status}`
-            : "Live delivery status"
+            ? `${total.toLocaleString()} dari ${campaign.total_recipients?.toLocaleString?.() ?? total} penerima · ${campaign.status}`
+            : "Status pengiriman langsung"
         }
         actions={
           <div className="flex items-center gap-2">
             <Button asChild variant="ghost" size="sm">
               <Link to="/campaigns/$campaignId" params={{ campaignId }}>
-                <ChevronLeft className="mr-1 h-4 w-4" /> Back
+                <ChevronLeft className="mr-1 h-4 w-4" /> Kembali
               </Link>
             </Button>
             <Button
@@ -159,7 +159,7 @@ function CampaignStatusPage() {
               disabled={isFetching}
             >
               <RefreshCw className={`mr-1 h-4 w-4 ${isFetching ? "animate-spin" : ""}`} />
-              Refresh
+              Segarkan
             </Button>
           </div>
         }
@@ -186,7 +186,7 @@ function CampaignStatusPage() {
                   <Icon className={`h-4 w-4 ${meta.tone}`} />
                 </div>
                 <div className="mt-2 text-2xl font-semibold ">{counts[b].toLocaleString()}</div>
-                <div className="mt-1 text-xs text-muted-foreground">{pct}% of loaded</div>
+                <div className="mt-1 text-xs text-muted-foreground">{pct}% dari data dimuat</div>
               </button>
             );
           })}
@@ -198,17 +198,17 @@ function CampaignStatusPage() {
             <div className="mb-3 flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 text-red-500" />
               <div className="text-sm font-semibold">
-                {failedList.length} failed {failedList.length === 1 ? "delivery" : "deliveries"}
+                {failedList.length} pengiriman gagal
               </div>
             </div>
             <div className="max-h-64 overflow-auto rounded-control border bg-background">
               <table className="w-full text-xs">
                 <thead className="sticky top-0 bg-muted/50 text-left">
                   <tr>
-                    <th className="px-3 py-2 font-medium">Recipient</th>
-                    <th className="px-3 py-2 font-medium">Code</th>
-                    <th className="px-3 py-2 font-medium">Error</th>
-                    <th className="px-3 py-2 font-medium">Failed at</th>
+                    <th className="px-3 py-2 font-medium">Penerima</th>
+                    <th className="px-3 py-2 font-medium">Kode</th>
+                    <th className="px-3 py-2 font-medium">Kesalahan</th>
+                    <th className="px-3 py-2 font-medium">Waktu gagal</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -222,7 +222,7 @@ function CampaignStatusPage() {
                       </td>
                       <td className="px-3 py-2 font-mono text-[11px]">{r.error_code ?? "—"}</td>
                       <td className="px-3 py-2 text-muted-foreground">
-                        {r.error_message ?? "Unknown error"}
+                        {r.error_message ?? "Kesalahan tidak diketahui"}
                       </td>
                       <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">
                         {fmt(r.failed_at ?? r.created_at)}
@@ -242,7 +242,7 @@ function CampaignStatusPage() {
             <Input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Search recipients, phone, error code"
+              placeholder="Cari penerima, telepon, atau kode kesalahan"
               className="pl-8"
             />
           </div>
@@ -267,26 +267,26 @@ function CampaignStatusPage() {
             <table className="w-full text-sm">
               <thead className="sticky top-0 bg-muted/50 text-left text-xs">
                 <tr>
-                  <th className="px-4 py-2 font-medium">Recipient</th>
+                  <th className="px-4 py-2 font-medium">Penerima</th>
                   <th className="px-4 py-2 font-medium">Status</th>
-                  <th className="px-4 py-2 font-medium">Sent</th>
-                  <th className="px-4 py-2 font-medium">Delivered</th>
-                  <th className="px-4 py-2 font-medium">Read</th>
-                  <th className="px-4 py-2 font-medium">Error</th>
+                  <th className="px-4 py-2 font-medium">Terkirim</th>
+                  <th className="px-4 py-2 font-medium">Diterima</th>
+                  <th className="px-4 py-2 font-medium">Dibaca</th>
+                  <th className="px-4 py-2 font-medium">Kesalahan</th>
                 </tr>
               </thead>
               <tbody>
                 {isLoading && (
                   <tr>
                     <td colSpan={6} className="px-4 py-6 text-center text-muted-foreground">
-                      Loading recipients
+                      Memuat penerima
                     </td>
                   </tr>
                 )}
                 {!isLoading && filtered.length === 0 && (
                   <tr>
                     <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
-                      No recipients match this filter.
+                      Tidak ada penerima yang cocok dengan filter ini.
                     </td>
                   </tr>
                 )}

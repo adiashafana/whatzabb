@@ -344,7 +344,7 @@ export function ExportCenter({ workspaceId, canManage }: Props) {
                     <div className="flex items-center gap-2">
                       <span className="truncate text-sm font-medium">{j.name}</span>
                       <Badge variant="secondary" className="text-[11px] uppercase">
-                        {FORMAT_LABELS[j.format]}
+                        {FORMAT_LABELS[j.format as ExportFormat]}
                       </Badge>
                       <Badge variant="outline" className="text-[11px]">
                         {RECURRENCE_LABELS[j.recurrence as ExportRecurrence]}
@@ -403,7 +403,7 @@ export function ExportCenter({ workspaceId, canManage }: Props) {
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="truncate text-sm font-medium">{j.name}</span>
                           <Badge variant="secondary" className="text-[11px] uppercase">
-                            {FORMAT_LABELS[j.format]}
+                            {FORMAT_LABELS[j.format as ExportFormat]}
                           </Badge>
                           <StatusPill status={j.status} />
                         </div>

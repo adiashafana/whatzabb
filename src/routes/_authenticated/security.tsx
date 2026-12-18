@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
+import { id as idLocale } from "date-fns/locale";
 import { useZonedDateFormatter } from "@/hooks/use-timezone";
 import {
   Shield,
@@ -82,6 +83,7 @@ import { EnterpriseSecurityPanel } from "@/components/app/security/enterprise-se
 import { AppTopbar } from "@/components/app/app-topbar";
 
 export const Route = createFileRoute("/_authenticated/security")({
+  staticData: { breadcrumb: "Pusat keamanan" },
   component: SecurityPage,
 });
 
@@ -89,21 +91,21 @@ function SecurityPage() {
   return (
     <>
       <AppTopbar
-        title="Security Center"
-        subtitle="Manage account security, sessions, tokens, and enterprise policies"
+        title="Pusat keamanan"
+        subtitle="Kelola keamanan akun, sesi, token, dan kebijakan perusahaan"
       />
       <main className="container mx-auto max-w-6xl p-6 space-y-6">
         <OverviewCards />
 
         <Tabs defaultValue="account" className="space-y-4">
           <TabsList className="grid grid-cols-3 md:grid-cols-7">
-            <TabsTrigger value="account">Account</TabsTrigger>
-            <TabsTrigger value="sessions">Sessions</TabsTrigger>
-            <TabsTrigger value="activity">Activity</TabsTrigger>
-            <TabsTrigger value="tokens">Tokens</TabsTrigger>
-            <TabsTrigger value="notifications">Alerts</TabsTrigger>
-            <TabsTrigger value="policy">Policy</TabsTrigger>
-            <TabsTrigger value="enterprise">Enterprise</TabsTrigger>
+            <TabsTrigger value="account">Akun</TabsTrigger>
+            <TabsTrigger value="sessions">Sesi</TabsTrigger>
+            <TabsTrigger value="activity">Aktivitas</TabsTrigger>
+            <TabsTrigger value="tokens">Token</TabsTrigger>
+            <TabsTrigger value="notifications">Peringatan</TabsTrigger>
+            <TabsTrigger value="policy">Kebijakan</TabsTrigger>
+            <TabsTrigger value="enterprise">Perusahaan</TabsTrigger>
           </TabsList>
 
           <TabsContent value="account" className="space-y-4">
@@ -159,20 +161,20 @@ function OverviewCards() {
   return (
     <div className="grid gap-4 md:grid-cols-4">
       <MetricCard
-        label="Security score"
+        label="Skor keamanan"
         value={`${score}/100`}
         icon={Shield}
         tone={score >= 80 ? "good" : score >= 40 ? "warn" : "bad"}
       />
       <MetricCard
-        label="Two-factor auth"
-        value={twoFa?.enabled ? "On" : "Off"}
+        label="Autentikasi dua faktor"
+        value={twoFa?.enabled ? "Aktif" : "Nonaktif"}
         icon={Smartphone}
         tone={twoFa?.enabled ? "good" : "warn"}
       />
-      <MetricCard label="Active sessions" value={activeSessions} icon={Globe} tone="neutral" />
+      <MetricCard label="Sesi aktif" value={activeSessions} icon={Globe} tone="neutral" />
       <MetricCard
-        label="Failed logins (30d)"
+        label="Login gagal (30 hari)"
         value={failedRecent}
         icon={AlertTriangle}
         tone={failedRecent === 0 ? "good" : "warn"}
@@ -227,34 +229,38 @@ function TwoFactorCard() {
     setSetup(r);
   };
   const finish = async () => {
-    if (code.length < 6) return toast.error("Enter the 6-digit code");
+    if (code.length < 6) return toast.error("Masukkan kode 6 digit");
     await confirm.mutateAsync(code);
     const c = await regen.mutateAsync();
     setCodes(c);
     setSetup(null);
     setCode("");
-    toast.success("Two-factor authentication enabled");
+    toast.success("Autentikasi dua faktor diaktifkan");
   };
 
   return (
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Smartphone className="h-5 w-5" /> Two-Factor Authentication
+          <Smartphone className="h-5 w-5" /> Autentikasi Dua Faktor
         </CardTitle>
         <CardDescription>
-          Require a time-based one-time password from an authenticator app on sign-in.
+          Wajibkan kata sandi sekali pakai berbasis waktu dari aplikasi autentikator saat masuk.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Badge variant={state?.enabled ? "default" : "secondary"}>
-              {state?.enabled ? "Enabled" : "Disabled"}
+              {state?.enabled ? "Aktif" : "Nonaktif"}
             </Badge>
             {state?.verified_at && (
               <span className="text-sm text-muted-foreground">
-                Verified {formatDistanceToNow(new Date(state.verified_at), { addSuffix: true })}
+                Terverifikasi{" "}
+                {formatDistanceToNow(new Date(state.verified_at), {
+                  addSuffix: true,
+                  locale: idLocale,
+                })}
               </span>
             )}
           </div>
@@ -265,26 +271,26 @@ function TwoFactorCard() {
                 onClick={async () => {
                   const c = await regen.mutateAsync();
                   setCodes(c);
-                  toast.success("New recovery codes generated");
+                  toast.success("Kode pemulihan baru berhasil dibuat");
                 }}
               >
-                <RefreshCw className="h-4 w-4" /> New recovery codes
+                <RefreshCw className="h-4 w-4" /> Buat kode pemulihan baru
               </Button>
               <AlertDialog>
                 <AlertDialogTrigger asChild>
-                  <Button variant="destructive">Disable</Button>
+                  <Button variant="destructive">Nonaktifkan</Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
-                    <AlertDialogTitle>Disable two-factor authentication?</AlertDialogTitle>
+                    <AlertDialogTitle>Nonaktifkan autentikasi dua faktor?</AlertDialogTitle>
                     <AlertDialogDescription>
-                      This will remove the requirement to enter a one-time code when signing in.
+                      Anda tidak lagi diwajibkan memasukkan kode sekali pakai saat masuk.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogCancel>Batal</AlertDialogCancel>
                     <AlertDialogAction onClick={() => disable.mutate()}>
-                      Disable 2FA
+                      Nonaktifkan autentikasi dua faktor
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
@@ -293,19 +299,20 @@ function TwoFactorCard() {
           ) : (
             <Dialog open={!!setup} onOpenChange={(o) => !o && setSetup(null)}>
               <Button onClick={start} disabled={enable.isPending}>
-                Enable 2FA
+                Aktifkan autentikasi dua faktor
               </Button>
               <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>Set up authenticator</DialogTitle>
+                  <DialogTitle>Siapkan aplikasi autentikator</DialogTitle>
                   <DialogDescription>
-                    Scan the QR code in your authenticator app, or enter the secret manually.
+                    Pindai kode QR dengan aplikasi autentikator atau masukkan kunci rahasia secara
+                    manual.
                   </DialogDescription>
                 </DialogHeader>
                 {setup && (
                   <div className="space-y-4">
                     <div className="rounded-control border p-4 bg-muted/40">
-                      <p className="text-xs uppercase text-muted-foreground mb-1">Secret key</p>
+                      <p className="text-xs uppercase text-muted-foreground mb-1">Kunci rahasia</p>
                       <div className="flex items-center justify-between gap-2">
                         <code className="text-sm break-all">{setup.secret}</code>
                         <Button
@@ -313,7 +320,7 @@ function TwoFactorCard() {
                           variant="ghost"
                           onClick={() => {
                             navigator.clipboard.writeText(setup.secret);
-                            toast.success("Copied");
+                            toast.success("Disalin");
                           }}
                         >
                           <Copy className="h-4 w-4" />
@@ -321,7 +328,7 @@ function TwoFactorCard() {
                       </div>
                     </div>
                     <div>
-                      <Label htmlFor="otp">Enter 6-digit code</Label>
+                      <Label htmlFor="otp">Masukkan kode 6 digit</Label>
                       <Input
                         id="otp"
                         inputMode="numeric"
@@ -335,10 +342,10 @@ function TwoFactorCard() {
                 )}
                 <DialogFooter>
                   <Button variant="outline" onClick={() => setSetup(null)}>
-                    Cancel
+                    Batal
                   </Button>
                   <Button onClick={finish} disabled={confirm.isPending}>
-                    Verify & Enable
+                    Verifikasi & Aktifkan
                   </Button>
                 </DialogFooter>
               </DialogContent>
@@ -348,11 +355,11 @@ function TwoFactorCard() {
 
         {codes && (
           <Alert>
-            <AlertTitle>Save your recovery codes</AlertTitle>
+            <AlertTitle>Simpan kode pemulihan Anda</AlertTitle>
             <AlertDescription>
               <p className="mb-2">
-                Each code can be used once if you lose access to your authenticator. Store them
-                safely.
+                Setiap kode hanya dapat digunakan sekali jika Anda kehilangan akses ke aplikasi
+                autentikator. Simpan kode-kode ini dengan aman.
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 font-mono text-sm">
                 {codes.map((c) => (
@@ -367,13 +374,13 @@ function TwoFactorCard() {
                   variant="outline"
                   onClick={() => {
                     navigator.clipboard.writeText(codes.join("\n"));
-                    toast.success("Copied all codes");
+                    toast.success("Semua kode disalin");
                   }}
                 >
-                  <Copy className="h-4 w-4" /> Copy all
+                  <Copy className="h-4 w-4" /> Salin semua
                 </Button>
                 <Button size="sm" variant="ghost" onClick={() => setCodes(null)}>
-                  I've saved them
+                  Saya sudah menyimpannya
                 </Button>
               </div>
             </AlertDescription>
@@ -396,29 +403,29 @@ function EmailVerificationCard() {
     const { error } = await supabase.auth.resend({ type: "signup", email });
     setSending(false);
     if (error) toast.error(error.message);
-    else toast.success("Verification email sent");
+    else toast.success("Email verifikasi telah dikirim");
   };
 
   return (
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <MailCheck className="h-5 w-5" /> Email Verification
+          <MailCheck className="h-5 w-5" /> Verifikasi Email
         </CardTitle>
       </CardHeader>
       <CardContent className="flex items-center justify-between">
         <div>
-          <p className="font-medium">{email || "No email on file"}</p>
+          <p className="font-medium">{email || "Tidak ada email yang tercatat"}</p>
           <p className="text-sm text-muted-foreground">
-            Sign-in notifications and password resets are sent to this address.
+            Notifikasi login dan tautan pengaturan ulang kata sandi dikirim ke alamat ini.
           </p>
         </div>
         <div className="flex items-center gap-2">
           <Badge variant="default" className="gap-1">
-            <Check className="h-3 w-3" /> Verified
+            <Check className="h-3 w-3" /> Terverifikasi
           </Badge>
           <Button variant="outline" onClick={resend} disabled={sending || !email}>
-            Resend confirmation
+            Kirim ulang konfirmasi
           </Button>
         </div>
       </CardContent>
@@ -432,14 +439,14 @@ function PasswordCard() {
   const [pw2, setPw2] = useState("");
   const [busy, setBusy] = useState(false);
   const submit = async () => {
-    if (pw.length < 12) return toast.error("Password must be at least 12 characters");
-    if (pw !== pw2) return toast.error("Passwords don't match");
+    if (pw.length < 12) return toast.error("Kata sandi harus terdiri dari minimal 12 karakter");
+    if (pw !== pw2) return toast.error("Kata sandi tidak cocok");
     setBusy(true);
     const { error } = await supabase.auth.updateUser({ password: pw });
     setBusy(false);
     if (error) toast.error(error.message);
     else {
-      toast.success("Password updated");
+      toast.success("Kata sandi berhasil diperbarui");
       setPw("");
       setPw2("");
     }
@@ -448,25 +455,26 @@ function PasswordCard() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Lock className="h-5 w-5" /> Password
+          <Lock className="h-5 w-5" /> Kata sandi
         </CardTitle>
         <CardDescription>
-          Use a strong, unique password (12+ chars, mixed case, symbols).
+          Gunakan kata sandi yang kuat dan unik (minimal 12 karakter, huruf besar-kecil, dan
+          simbol).
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="grid gap-3 md:grid-cols-2">
           <div>
-            <Label>New password</Label>
+            <Label>Kata sandi baru</Label>
             <Input type="password" value={pw} onChange={(e) => setPw(e.target.value)} />
           </div>
           <div>
-            <Label>Confirm password</Label>
+            <Label>Konfirmasi kata sandi</Label>
             <Input type="password" value={pw2} onChange={(e) => setPw2(e.target.value)} />
           </div>
         </div>
         <Button onClick={submit} disabled={busy}>
-          Update password
+          Perbarui kata sandi
         </Button>
       </CardContent>
     </Card>
@@ -482,24 +490,26 @@ function LockoutCard() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <AlertTriangle className="h-5 w-5" /> Account Lockout
+          <AlertTriangle className="h-5 w-5" /> Penguncian Akun
         </CardTitle>
       </CardHeader>
       <CardContent className="flex items-center justify-between">
         <div>
           <p className="text-sm">
-            Failed attempts: <span className="font-semibold">{lockout?.failed_attempts ?? 0}</span>
+            Percobaan gagal: <span className="font-semibold">{lockout?.failed_attempts ?? 0}</span>
           </p>
           {locked && lockout?.locked_until && (
             <p className="text-sm text-destructive">
-              Locked until{" "}
+              Terkunci hingga{" "}
               {formatZoned(new Date(lockout.locked_until), {
                 dateStyle: "short",
                 timeStyle: "medium",
               })}
             </p>
           )}
-          {!locked && <p className="text-sm text-muted-foreground">Account is in good standing.</p>}
+          {!locked && (
+            <p className="text-sm text-muted-foreground">Akun Anda dalam kondisi baik.</p>
+          )}
         </div>
       </CardContent>
     </Card>

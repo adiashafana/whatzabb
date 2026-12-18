@@ -48,7 +48,7 @@ export function ChatbotTestDrawer({
             role: "bot",
             text:
               (cursor.config.text as string) ??
-              (cursor.type === "form" ? "Please fill the form" : ""),
+              (cursor.type === "form" ? "Silakan isi formulir" : ""),
             nodeId: cursor.id,
           });
           setMessages((m) => [...m, ...out]);
@@ -57,7 +57,7 @@ export function ChatbotTestDrawer({
         } else if (cursor.type === "ai") {
           out.push({
             role: "bot",
-            text: `🤖 AI reply (prompt: ${(cursor.config.prompt as string) ?? ""})`,
+            text: `🤖 Balasan AI (instruksi: ${(cursor.config.prompt as string) ?? ""})`,
             nodeId: cursor.id,
           });
         } else if (cursor.type === "webhook") {
@@ -66,14 +66,14 @@ export function ChatbotTestDrawer({
             text: `→ Webhook ${cursor.config.method ?? "POST"} ${cursor.config.url ?? ""}`,
           });
         } else if (cursor.type === "delay") {
-          out.push({ role: "system", text: `⏱ delay ${cursor.config.seconds ?? 0}s` });
+          out.push({ role: "system", text: `⏱ jeda ${cursor.config.seconds ?? 0} detik` });
         } else if (cursor.type === "transfer") {
           out.push({
             role: "system",
-            text: `👤 Handoff to ${(cursor.config.team as string) || "next available agent"}`,
+            text: `👤 Dialihkan ke ${(cursor.config.team as string) || "agen berikutnya yang tersedia"}`,
           });
         } else if (cursor.type === "end") {
-          out.push({ role: "system", text: "— End of flow —" });
+          out.push({ role: "system", text: "— Alur berakhir —" });
           break;
         } else if (cursor.type === "condition") {
           const v = variables.current[(cursor.config.variable as string) ?? ""] ?? "";
@@ -114,12 +114,12 @@ export function ChatbotTestDrawer({
     setAwaitingNode(null);
     const startNode = flow.nodes.find((n) => n.type === "start");
     if (!startNode) {
-      setMessages([{ role: "system", text: "No start node in flow." }]);
+      setMessages([{ role: "system", text: "Alur tidak memiliki simpul Mulai." }]);
       return;
     }
     const first = flow.edges.find((e) => e.source === startNode.id);
     if (first) run(first.target);
-    else setMessages([{ role: "system", text: "Start node has no outgoing connection." }]);
+    else setMessages([{ role: "system", text: "Simpul Mulai tidak memiliki koneksi keluar." }]);
   }, [flow, run]);
 
   React.useEffect(() => {
@@ -145,11 +145,11 @@ export function ChatbotTestDrawer({
     <div className="fixed inset-y-0 right-0 w-[420px] bg-surface border-l border-border z-50 flex flex-col shadow-xl animate-in slide-in-from-right">
       <div className="h-12 border-b border-border flex items-center gap-2 px-3">
         <Play className="w-4 h-4 text-primary" />
-        <div className="text-sm font-semibold flex-1">Test Mode</div>
-        <button onClick={start} className="p-1.5 rounded hover:bg-muted" aria-label="Restart">
+        <div className="text-sm font-semibold flex-1">Mode uji</div>
+        <button onClick={start} className="p-1.5 rounded hover:bg-muted" aria-label="Mulai ulang">
           <RotateCcw className="w-4 h-4" />
         </button>
-        <button onClick={onClose} className="p-1.5 rounded hover:bg-muted" aria-label="Close">
+        <button onClick={onClose} className="p-1.5 rounded hover:bg-muted" aria-label="Tutup">
           <X className="w-4 h-4" />
         </button>
       </div>
@@ -200,7 +200,7 @@ export function ChatbotTestDrawer({
           disabled={
             !awaitingNode || awaitingNode.type === "button" || awaitingNode.type === "quick_reply"
           }
-          placeholder={awaitingNode ? "Type a reply" : "Waiting for bot"}
+          placeholder={awaitingNode ? "Ketik balasan" : "Menunggu bot"}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && input.trim()) submitUser(input.trim());
@@ -211,7 +211,7 @@ export function ChatbotTestDrawer({
           disabled={!awaitingNode || !input.trim()}
           onClick={() => submitUser(input.trim())}
         >
-          Send
+          Kirim
         </Button>
       </div>
     </div>

@@ -8,6 +8,8 @@ import { ThemeSwitcher } from "./theme-switcher";
 import { QuickActions } from "./quick-actions";
 import { docsUrl } from "@/lib/docs/links";
 import { SHOW_RESOURCE_LINKS } from "@/lib/docs/visibility";
+import { usePlatformRuntime } from "@/hooks/use-platform-runtime";
+import { isFeatureEnabled } from "@/lib/admin/platform-features";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -41,6 +43,8 @@ export function AppTopbar({
   const headerRef = useRef<HTMLElement>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
   const [actionsEmpty, setActionsEmpty] = useState(true);
+  const { config: platform } = usePlatformRuntime();
+  const showDocumentation = SHOW_RESOURCE_LINKS && isFeatureEnabled(platform.features, "developer");
 
   /*
    * Pages portal their toolbar into this slot, and some of them portal
@@ -152,7 +156,7 @@ export function AppTopbar({
         </button>
 
         <div className="ml-auto flex items-center gap-1">
-          {SHOW_RESOURCE_LINKS && (
+          {showDocumentation && (
             <a
               href={docsUrl()}
               target="_blank"

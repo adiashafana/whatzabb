@@ -137,16 +137,18 @@ function MarketingDashboard() {
                     </div>
                   </div>
                   <span className="text-xs px-2 py-0.5 rounded-control bg-muted capitalize">
-                    {{
-                      draft: "Draf",
-                      scheduled: "Terjadwal",
-                      sending: "Mengirim",
-                      sent: "Terkirim",
-                      completed: "Selesai",
-                      cancelled: "Dibatalkan",
-                      paused: "Dijeda",
-                      failed: "Gagal",
-                    }[c.status] ?? c.status}
+                    {
+                      ({
+                        draft: "Draf",
+                        scheduled: "Terjadwal",
+                        sending: "Mengirim",
+                        sent: "Terkirim",
+                        completed: "Selesai",
+                        cancelled: "Dibatalkan",
+                        paused: "Dijeda",
+                        failed: "Gagal",
+                      } as Record<string, string>)[c.status] ?? c.status
+                    }
                   </span>
                 </Link>
               ))

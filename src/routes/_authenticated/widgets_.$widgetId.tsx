@@ -34,7 +34,12 @@ import {
 import { getChatWidget, updateChatWidget, type RoutingRule } from "@/lib/widgets/widgets.functions";
 import { listChatbots, bulkUpdateChatbotStatus } from "@/lib/chatbots/chatbots.functions";
 import { DEFAULT_WIDGET_CONFIG, type WidgetConfig } from "@/lib/widget/widget-config";
-import { DEFAULT_SCHEDULE, evaluateSchedule, type WidgetSchedule } from "@/lib/widgets/schedule";
+import {
+  DEFAULT_SCHEDULE,
+  evaluateSchedule,
+  type ScheduleEvaluation,
+  type WidgetSchedule,
+} from "@/lib/widgets/schedule";
 import { InstallSnippetGenerator } from "@/components/widgets/install-snippet-generator";
 import { WidgetAnalyticsDashboard } from "@/components/widgets/analytics-dashboard";
 import { WidgetAppearancePreview } from "@/components/widgets/appearance-preview";
@@ -44,18 +49,17 @@ import { WidgetScheduleEditor } from "@/components/widgets/schedule-editor";
 export const Route = createFileRoute("/_authenticated/widgets_/$widgetId")({
   head: () => ({
     meta: [
-      { title: "Widget — Chat Widgets" },
+      { title: "Widget — Widget Obrolan" },
       {
         name: "description",
-        content:
-          "Configure appearance, routing, install snippet, and analytics for this chat widget.",
+        content: "Atur tampilan, perutean, kode pemasangan, dan analitik widget obrolan ini.",
       },
     ],
   }),
   loader: ({ params }) => ({
     breadcrumbs: [
-      { label: "Extensions" },
-      { label: "Chat Widgets", to: "/widgets" },
+      { label: "Ekstensi" },
+      { label: "Widget Obrolan", to: "/widgets" },
       { label: params.widgetId.slice(0, 8) },
     ],
   }),
@@ -96,8 +100,17 @@ function WidgetDetailPage() {
   });
 
   const saveMut = useMutation({
-    mutationFn: () =>
-      updateChatWidget({
+    mutationFn: () => {
+      if (config.googleReviewEnabled) {
+        if (!config.googleReviewUrl) throw new Error("Masukkan URL Ulasan Google");
+        try {
+          const url = new URL(config.googleReviewUrl);
+          if (url.protocol !== "https:") throw new Error("URL tidak valid");
+        } catch {
+          throw new Error("URL Ulasan Google tidak valid");
+        }
+      }
+      return updateChatWidget({
         data: {
           widgetId,
           patch: {
@@ -109,9 +122,10 @@ function WidgetDetailPage() {
             routingRules: rules,
           },
         },
-      }),
+      });
+    },
     onSuccess: () => {
-      toast.success("Saved");
+      toast.success("Perubahan disimpan");
       qc.invalidateQueries({ queryKey: ["chat-widget", widgetId] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -132,7 +146,7 @@ function WidgetDetailPage() {
     mutationFn: (botId: string) =>
       bulkUpdateChatbotStatus({ data: { ids: [botId], status: "active" } }),
     onSuccess: () => {
-      toast.success("Chatbot activated — the widget can start chats now");
+      toast.success("Chatbot diaktifkan — widget kini dapat memulai percakapan");
       qc.invalidateQueries({ queryKey: ["chat-widget", widgetId] });
       qc.invalidateQueries({ queryKey: ["chatbots"] });
     },
@@ -140,6 +154,14 @@ function WidgetDetailPage() {
   });
 
   const scheduleEval = w ? evaluateSchedule(schedule) : null;
+  const scheduleReasonLabels: Record<ScheduleEvaluation["reason"], string> = {
+    no_schedule: "jadwal tidak diaktifkan",
+    in_window: "sedang dalam rentang jadwal",
+    before_start: "belum memasuki tanggal aktif",
+    after_end: "tanggal aktif telah berakhir",
+    blackout: "tanggal ini termasuk hari libur operasional",
+    outside_hours: "di luar jam operasional",
+  };
 
   const origin = typeof window !== "undefined" ? window.location.origin : "";
 
@@ -162,7 +184,7 @@ function WidgetDetailPage() {
           <div className="flex items-center gap-2">
             <Link to="/widgets">
               <Button variant="ghost" size="sm">
-                <ChevronLeft className="mr-2 size-4" /> All widgets
+                <ChevronLeft className="mr-2 size-4" /> Semua widget
               </Button>
             </Link>
             <Button onClick={() => saveMut.mutate()} disabled={saveMut.isPending}>
@@ -171,7 +193,7 @@ function WidgetDetailPage() {
               ) : (
                 <Save className="mr-2 size-4" />
               )}
-              Save changes
+              Simpan perubahan
             </Button>
           </div>
         }
@@ -180,19 +202,19 @@ function WidgetDetailPage() {
         <Tabs defaultValue="install" className="w-full">
           <TabsList className="mb-6">
             <TabsTrigger value="install">
-              <Code2 className="mr-2 size-4" /> Install
+              <Code2 className="mr-2 size-4" /> Instalasi
             </TabsTrigger>
             <TabsTrigger value="appearance">
-              <Palette className="mr-2 size-4" /> Appearance
+              <Palette className="mr-2 size-4" /> Tampilan
             </TabsTrigger>
             <TabsTrigger value="schedule">
-              <CalendarClock className="mr-2 size-4" /> Schedule
+              <CalendarClock className="mr-2 size-4" /> Jadwal
             </TabsTrigger>
             <TabsTrigger value="routing">
-              <RouteIcon className="mr-2 size-4" /> Routing
+              <RouteIcon className="mr-2 size-4" /> Perutean
             </TabsTrigger>
             <TabsTrigger value="analytics">
-              <BarChart3 className="mr-2 size-4" /> Analytics
+              <BarChart3 className="mr-2 size-4" /> Analitik
             </TabsTrigger>
           </TabsList>
 
@@ -207,10 +229,10 @@ function WidgetDetailPage() {
                     {w.isActive
                       ? schedule.enabled
                         ? scheduleEval?.active
-                          ? "Enabled and inside the scheduled window — serving on installed sites."
-                          : `Enabled but currently outside the scheduled window (${scheduleEval?.reason.replace(/_/g, " ")}).`
-                        : "Enabled — serving 24/7 on installed sites."
-                      : "Master switch off — the snippet will not render, regardless of schedule."}
+                          ? "Aktif dan berada dalam rentang jadwal — widget ditampilkan di situs yang memasangnya."
+                          : `Aktif, tetapi sedang di luar rentang jadwal (${scheduleReasonLabels[scheduleEval?.reason ?? "no_schedule"]}).`
+                        : "Aktif — widget beroperasi 24/7 di situs yang memasangnya."
+                      : "Sakelar utama nonaktif — snippet tidak akan ditampilkan, apa pun jadwalnya."}
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
@@ -224,22 +246,22 @@ function WidgetDetailPage() {
                     }
                   >
                     {!w.isActive
-                      ? "Off"
+                      ? "Nonaktif"
                       : schedule.enabled
                         ? scheduleEval?.active
-                          ? "Live"
-                          : "Scheduled off"
-                        : "Live"}
+                          ? "Aktif"
+                          : "Di luar jadwal"
+                        : "Aktif"}
                   </Badge>
                   <Switch
                     checked={w.isActive}
                     disabled={activeToggleMut.isPending}
                     onCheckedChange={(v) => activeToggleMut.mutate(v)}
-                    aria-label="Master switch"
+                    aria-label="Sakelar utama"
                   />
                   <a href={`/embed/w/${widgetId}`} target="_blank" rel="noreferrer">
                     <Button size="sm" variant="outline">
-                      Preview
+                      Pratinjau
                     </Button>
                   </a>
                 </div>
@@ -251,11 +273,11 @@ function WidgetDetailPage() {
                 <div className="flex gap-3">
                   <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" />
                   <div className="text-sm">
-                    <p className="font-medium">Visitors can't start a chat yet</p>
+                    <p className="font-medium">Pengunjung belum dapat memulai percakapan</p>
                     <p className="text-muted-foreground">
                       {!w.chatbotId
-                        ? "This widget has no chatbot linked. Pick a default chatbot below and save."
-                        : `“${w.chatbotName ?? "The linked chatbot"}” is ${w.chatbotStatus}. Activate it so the embed can open sessions.`}
+                        ? "Widget ini belum terhubung ke chatbot. Pilih chatbot bawaan di bawah, lalu simpan."
+                        : `“${w.chatbotName ?? "Chatbot yang terhubung"}” berstatus ${chatbotStatusLabel(w.chatbotStatus)}. Aktifkan agar widget dapat memulai percakapan.`}
                     </p>
                   </div>
                 </div>
@@ -268,24 +290,24 @@ function WidgetDetailPage() {
                     {activateBot.isPending ? (
                       <Loader2 className="mr-2 size-4 animate-spin" />
                     ) : null}
-                    Activate chatbot
+                    Aktifkan chatbot
                   </Button>
                 )}
               </Card>
             )}
 
             <Card className="p-6">
-              <h3 className="font-bold text-lg">General</h3>
+              <h3 className="font-bold text-lg">Umum</h3>
               <div className="mt-4 grid gap-4 md:grid-cols-2">
                 <div>
-                  <Label>Widget name</Label>
+                  <Label>Nama widget</Label>
                   <Input value={name} onChange={(e) => setName(e.target.value)} />
                 </div>
                 <div>
-                  <Label>Default chatbot</Label>
+                  <Label>Chatbot bawaan</Label>
                   <Select value={chatbotId} onValueChange={setChatbotId}>
                     <SelectTrigger>
-                      <SelectValue placeholder="No chatbot" />
+                      <SelectValue placeholder="Belum ada chatbot" />
                     </SelectTrigger>
                     <SelectContent>
                       {(botsQ.data ?? []).map((b) => (
@@ -298,9 +320,10 @@ function WidgetDetailPage() {
                 </div>
               </div>
               <div className="mt-6">
-                <Label>Allowed domains</Label>
+                <Label>Domain yang diizinkan</Label>
                 <p className="text-muted-foreground text-xs">
-                  Leave empty to allow embedding anywhere. Example: <code>acme.com</code>
+                  Kosongkan agar widget dapat dipasang di domain mana pun. Contoh:{" "}
+                  <code>acme.com</code>
                 </p>
                 <div className="mt-2 flex gap-2">
                   <Input
@@ -331,7 +354,7 @@ function WidgetDetailPage() {
                     <Badge key={`${d}-${i}`} variant="secondary" className="gap-1">
                       {d}
                       <button
-                        aria-label="Remove"
+                        aria-label="Hapus"
                         onClick={() => setDomains(domains.filter((_, j) => j !== i))}
                       >
                         <X className="size-3" />
@@ -347,10 +370,10 @@ function WidgetDetailPage() {
           <TabsContent value="appearance" className="grid gap-6 lg:grid-cols-[1fr_420px]">
             <div className="grid gap-6">
               <Card className="p-6">
-                <h3 className="font-bold text-lg">Branding</h3>
+                <h3 className="font-bold text-lg">Identitas merek</h3>
                 <div className="mt-4 grid gap-4">
                   <div>
-                    <Label>Agent name</Label>
+                    <Label>Nama agen</Label>
                     <Input
                       value={config.agentName}
                       onChange={(e) => setConfig({ ...config, agentName: e.target.value })}
@@ -358,7 +381,7 @@ function WidgetDetailPage() {
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <Label>Brand color</Label>
+                      <Label>Warna merek</Label>
                       <div className="flex items-center gap-2">
                         <input
                           type="color"
@@ -373,7 +396,7 @@ function WidgetDetailPage() {
                       </div>
                     </div>
                     <div>
-                      <Label>Text on brand</Label>
+                      <Label>Warna teks merek</Label>
                       <div className="flex items-center gap-2">
                         <input
                           type="color"
@@ -390,7 +413,7 @@ function WidgetDetailPage() {
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <Label>Position</Label>
+                      <Label>Posisi</Label>
                       <Select
                         value={config.launcherPosition}
                         onValueChange={(v) =>
@@ -404,15 +427,15 @@ function WidgetDetailPage() {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="bottom-right">Bottom right</SelectItem>
-                          <SelectItem value="bottom-left">Bottom left</SelectItem>
-                          <SelectItem value="top-right">Top right</SelectItem>
-                          <SelectItem value="top-left">Top left</SelectItem>
+                          <SelectItem value="bottom-right">Kanan bawah</SelectItem>
+                          <SelectItem value="bottom-left">Kiri bawah</SelectItem>
+                          <SelectItem value="top-right">Kanan atas</SelectItem>
+                          <SelectItem value="top-left">Kiri atas</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
                     <div>
-                      <Label>Show after (ms)</Label>
+                      <Label>Tampilkan setelah (ms)</Label>
                       <Input
                         type="number"
                         min={0}
@@ -427,7 +450,7 @@ function WidgetDetailPage() {
                       />
                     </div>
                     <div>
-                      <Label>Theme</Label>
+                      <Label>Tema</Label>
                       <Select
                         value={config.theme}
                         onValueChange={(v) =>
@@ -438,16 +461,16 @@ function WidgetDetailPage() {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="light">Light</SelectItem>
-                          <SelectItem value="dark">Dark</SelectItem>
-                          <SelectItem value="system">Match visitor</SelectItem>
+                          <SelectItem value="light">Terang</SelectItem>
+                          <SelectItem value="dark">Gelap</SelectItem>
+                          <SelectItem value="system">Ikuti pengunjung</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <Label>Corner radius ({config.radius}px)</Label>
+                      <Label>Radius sudut ({config.radius}px)</Label>
                       <Input
                         type="range"
                         min={0}
@@ -457,7 +480,7 @@ function WidgetDetailPage() {
                       />
                     </div>
                     <div>
-                      <Label>Base font size ({config.fontSizeBase}px)</Label>
+                      <Label>Ukuran dasar teks ({config.fontSizeBase}px)</Label>
                       <Input
                         type="range"
                         min={12}
@@ -471,7 +494,7 @@ function WidgetDetailPage() {
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <Label>Width ({config.width}px)</Label>
+                      <Label>Lebar ({config.width}px)</Label>
                       <Input
                         type="range"
                         min={280}
@@ -481,7 +504,7 @@ function WidgetDetailPage() {
                       />
                     </div>
                     <div>
-                      <Label>Height ({config.height}px)</Label>
+                      <Label>Tinggi ({config.height}px)</Label>
                       <Input
                         type="range"
                         min={400}
@@ -494,24 +517,24 @@ function WidgetDetailPage() {
                 </div>
               </Card>
               <Card className="p-6">
-                <h3 className="font-bold text-lg">Copy</h3>
+                <h3 className="font-bold text-lg">Teks widget</h3>
                 <div className="mt-4 grid gap-4">
                   <div>
-                    <Label>Welcome title</Label>
+                    <Label>Judul sambutan</Label>
                     <Input
                       value={config.welcomeTitle}
                       onChange={(e) => setConfig({ ...config, welcomeTitle: e.target.value })}
                     />
                   </div>
                   <div>
-                    <Label>Welcome subtitle</Label>
+                    <Label>Subjudul sambutan</Label>
                     <Input
                       value={config.welcomeSubtitle}
                       onChange={(e) => setConfig({ ...config, welcomeSubtitle: e.target.value })}
                     />
                   </div>
                   <div>
-                    <Label>Welcome message</Label>
+                    <Label>Pesan sambutan</Label>
                     <Textarea
                       rows={3}
                       value={config.welcomeMessage}
@@ -519,10 +542,81 @@ function WidgetDetailPage() {
                     />
                   </div>
                   <div>
-                    <Label>Input placeholder</Label>
+                    <Label>Placeholder kolom input</Label>
                     <Input
                       value={config.inputPlaceholder}
                       onChange={(e) => setConfig({ ...config, inputPlaceholder: e.target.value })}
+                    />
+                  </div>
+                </div>
+              </Card>
+              <Card className="p-6">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <h3 className="font-bold text-lg">Ulasan Google</h3>
+                    <p className="mt-1 text-muted-foreground text-sm">
+                      Tawarkan ulasan Google hanya setelah pengunjung memberikan penilaian positif.
+                    </p>
+                  </div>
+                  <Switch
+                    checked={config.googleReviewEnabled}
+                    onCheckedChange={(enabled) =>
+                      setConfig({ ...config, googleReviewEnabled: enabled })
+                    }
+                    aria-label="Aktifkan Ulasan Google"
+                  />
+                </div>
+                <div className="mt-4 grid gap-4">
+                  <div>
+                    <Label>URL Ulasan Google</Label>
+                    <Input
+                      type="url"
+                      value={config.googleReviewUrl ?? ""}
+                      placeholder="https://g.page/r/..."
+                      onChange={(e) =>
+                        setConfig({
+                          ...config,
+                          googleReviewUrl: e.target.value.trim() || null,
+                        })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <Label>Penilaian minimum</Label>
+                    <Select
+                      value={String(config.googleReviewMinRating)}
+                      onValueChange={(value) =>
+                        setConfig({ ...config, googleReviewMinRating: Number(value) })
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {[3, 4, 5].map((rating) => (
+                          <SelectItem key={rating} value={String(rating)}>
+                            {rating} bintang atau lebih
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label>Teks ajakan</Label>
+                    <Input
+                      value={config.googleReviewPromptText}
+                      onChange={(e) =>
+                        setConfig({ ...config, googleReviewPromptText: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <Label>Teks tombol</Label>
+                    <Input
+                      value={config.googleReviewButtonText}
+                      onChange={(e) =>
+                        setConfig({ ...config, googleReviewButtonText: e.target.value })
+                      }
                     />
                   </div>
                 </div>
@@ -543,10 +637,10 @@ function WidgetDetailPage() {
             <Card className="p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="font-bold text-lg">Routing rules</h3>
+                  <h3 className="font-bold text-lg">Aturan perutean</h3>
                   <p className="text-muted-foreground text-sm">
-                    Send visitors to different chatbots by URL, language, or business hours. First
-                    matching rule wins.
+                    Arahkan pengunjung ke chatbot berbeda berdasarkan URL, bahasa, atau jam
+                    operasional. Aturan pertama yang cocok akan digunakan.
                   </p>
                 </div>
                 <Button
@@ -556,7 +650,7 @@ function WidgetDetailPage() {
                       ...rules,
                       {
                         id: crypto.randomUUID(),
-                        name: "New rule",
+                        name: "Aturan baru",
                         when: [],
                         chatbotId: null,
                         team: null,
@@ -564,13 +658,13 @@ function WidgetDetailPage() {
                     ])
                   }
                 >
-                  <Plus className="mr-2 size-4" /> Add rule
+                  <Plus className="mr-2 size-4" /> Tambah aturan
                 </Button>
               </div>
               <div className="mt-4 grid gap-3">
                 {rules.length === 0 && (
                   <p className="text-muted-foreground text-sm">
-                    No routing rules — all visitors get the default chatbot.
+                    Belum ada aturan perutean — semua pengunjung menggunakan chatbot bawaan.
                   </p>
                 )}
                 {rules.map((r, ri) => (
@@ -579,7 +673,7 @@ function WidgetDetailPage() {
                       <div className="min-w-0 flex-1 space-y-3">
                         <div className="grid gap-3 md:grid-cols-3">
                           <div>
-                            <Label>Rule name</Label>
+                            <Label>Nama aturan</Label>
                             <Input
                               value={r.name}
                               onChange={(e) =>
@@ -592,7 +686,7 @@ function WidgetDetailPage() {
                             />
                           </div>
                           <div>
-                            <Label>Route to chatbot</Label>
+                            <Label>Arahkan ke chatbot</Label>
                             <Select
                               value={r.chatbotId ?? ""}
                               onValueChange={(v) =>
@@ -604,7 +698,7 @@ function WidgetDetailPage() {
                               }
                             >
                               <SelectTrigger>
-                                <SelectValue placeholder="Default" />
+                                <SelectValue placeholder="Bawaan" />
                               </SelectTrigger>
                               <SelectContent>
                                 {(botsQ.data ?? []).map((b) => (
@@ -628,14 +722,14 @@ function WidgetDetailPage() {
                                   )
                                 }
                               />
-                              Hide widget
+                              Sembunyikan widget
                             </label>
                           </div>
                         </div>
 
                         <div>
                           <Label className="text-xs uppercase text-muted-foreground">
-                            When (all conditions match)
+                            Jika (semua kondisi terpenuhi)
                           </Label>
                           <div className="mt-2 grid gap-2">
                             {r.when.map((c, ci) => (
@@ -669,13 +763,13 @@ function WidgetDetailPage() {
                                     <SelectValue />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    <SelectItem value="url_contains">URL contains</SelectItem>
-                                    <SelectItem value="url_equals">URL equals</SelectItem>
+                                    <SelectItem value="url_contains">URL berisi</SelectItem>
+                                    <SelectItem value="url_equals">URL sama dengan</SelectItem>
                                     <SelectItem value="path_starts_with">
-                                      Path starts with
+                                      Jalur diawali dengan
                                     </SelectItem>
-                                    <SelectItem value="language">Language is</SelectItem>
-                                    <SelectItem value="business_hours">Business hours</SelectItem>
+                                    <SelectItem value="language">Bahasa adalah</SelectItem>
+                                    <SelectItem value="business_hours">Jam operasional</SelectItem>
                                   </SelectContent>
                                 </Select>
                                 {c.type === "business_hours" ? (
@@ -701,7 +795,7 @@ function WidgetDetailPage() {
                                         )
                                       }
                                     />
-                                    <span className="text-muted-foreground text-xs">to</span>
+                                    <span className="text-muted-foreground text-xs">sampai</span>
                                     <Input
                                       type="time"
                                       className="w-28"
@@ -723,7 +817,7 @@ function WidgetDetailPage() {
                                     />
                                     <Input
                                       className="w-40"
-                                      placeholder="Timezone (e.g. UTC)"
+                                      placeholder="Zona waktu (mis. UTC)"
                                       value={(c as { timezone?: string }).timezone ?? ""}
                                       onChange={(e) =>
                                         setRules(
@@ -766,7 +860,7 @@ function WidgetDetailPage() {
                                 <Button
                                   variant="outline"
                                   size="icon"
-                                  aria-label="Remove"
+                                  aria-label="Hapus kondisi"
                                   onClick={() =>
                                     setRules(
                                       rules.map((x, i) =>
@@ -797,7 +891,7 @@ function WidgetDetailPage() {
                                 )
                               }
                             >
-                              <Plus className="mr-2 size-4" /> Add condition
+                              <Plus className="mr-2 size-4" /> Tambah kondisi
                             </Button>
                           </div>
                         </div>
@@ -805,7 +899,7 @@ function WidgetDetailPage() {
                       <Button
                         variant="outline"
                         size="icon"
-                        aria-label="Delete rule"
+                        aria-label="Hapus aturan"
                         onClick={() => setRules(rules.filter((_, i) => i !== ri))}
                       >
                         <X className="size-4" />
@@ -829,4 +923,14 @@ function WidgetDetailPage() {
       </main>
     </div>
   );
+}
+
+function chatbotStatusLabel(status: string | null | undefined) {
+  const labels: Record<string, string> = {
+    active: "aktif",
+    draft: "draf",
+    paused: "dijeda",
+    inactive: "nonaktif",
+  };
+  return status ? (labels[status] ?? status) : "tidak diketahui";
 }

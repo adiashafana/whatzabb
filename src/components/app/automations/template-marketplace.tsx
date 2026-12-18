@@ -49,6 +49,27 @@ const CATEGORIES = [
   "CRM",
 ] as const;
 
+const CATEGORY_LABELS: Record<string, string> = {
+  All: "Semua",
+  Sales: "Penjualan",
+  Support: "Dukungan",
+  Marketing: "Pemasaran",
+  "Customer Success": "Keberhasilan Pelanggan",
+  HR: "SDM",
+  "Internal Automation": "Otomatisasi Internal",
+  "Lead Qualification": "Kualifikasi Prospek",
+  WhatsApp: "WhatsApp",
+  CRM: "CRM",
+  Onboarding: "Orientasi",
+  Schedule: "Jadwal",
+  Omnichannel: "Omnikanal",
+  Starter: "Pemula",
+};
+
+function categoryLabel(category: string) {
+  return CATEGORY_LABELS[category] ?? category;
+}
+
 type Template = {
   id: string;
   workspace_id: string | null;
@@ -156,7 +177,7 @@ export function TemplateMarketplace() {
   const useMut = useMutation({
     mutationFn: (templateId: string) => cloneToWfFn({ data: { templateId } }),
     onSuccess: (res) => {
-      toast.success("Workflow created from template");
+      toast.success("Alur kerja berhasil dibuat dari templat");
       navigate({ to: "/automations/$workflowId", params: { workflowId: res.automationId } });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -166,7 +187,7 @@ export function TemplateMarketplace() {
   const cloneMut = useMutation({
     mutationFn: (templateId: string) => cloneFn({ data: { templateId } }),
     onSuccess: () => {
-      toast.success("Template cloned to your workspace");
+      toast.success("Templat disalin ke ruang kerja Anda");
       qc.invalidateQueries({ queryKey: ["wf-templates"] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -179,7 +200,7 @@ export function TemplateMarketplace() {
       const url = `${window.location.origin}/templates/${slug}`;
       try {
         await navigator.clipboard.writeText(url);
-        toast.success("Share link copied to clipboard");
+        toast.success("Tautan berbagi disalin ke papan klip");
       } catch {
         toast.success(`Share link: ${url}`);
       }
@@ -191,7 +212,7 @@ export function TemplateMarketplace() {
   const delMut = useMutation({
     mutationFn: (id: string) => deleteFn({ data: { id } }),
     onSuccess: () => {
-      toast.success("Template deleted");
+      toast.success("Templat dihapus");
       qc.invalidateQueries({ queryKey: ["wf-templates"] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -208,7 +229,7 @@ export function TemplateMarketplace() {
   const importMut = useMutation({
     mutationFn: (json: unknown) => importFn({ data: { json: json as never } }),
     onSuccess: () => {
-      toast.success("Template imported");
+      toast.success("Templat diimpor");
       qc.invalidateQueries({ queryKey: ["wf-templates"] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -240,7 +261,7 @@ export function TemplateMarketplace() {
       .eq("id", t.id)
       .maybeSingle()
       .then(({ data }) => {
-        if (!data) return toast.error("Cannot export");
+        if (!data) return toast.error("Tidak dapat mengekspor");
         const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
@@ -252,13 +273,13 @@ export function TemplateMarketplace() {
   }
 
   return (
-    <section aria-label="Template marketplace" className="space-y-5">
+    <section aria-label="Katalog templat" className="space-y-5">
       {/* Header */}
       <header className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <div className="text-sm font-medium">Template marketplace</div>
+          <div className="text-sm font-medium">Katalog templat</div>
           <div className="text-xs text-muted-foreground">
-            Discover, share and clone workflow templates across your workspace.
+            Temukan, bagikan, dan salin templat alur kerja di ruang kerja Anda.
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -266,13 +287,13 @@ export function TemplateMarketplace() {
             onClick={handleImport}
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-control border border-border bg-surface text-xs hover:bg-muted"
           >
-            <Upload className="w-3.5 h-3.5" /> Import
+            <Upload className="w-3.5 h-3.5" /> Impor
           </button>
           <button
             onClick={() => setEditing(newTemplate())}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90"
           >
-            <Plus className="w-3.5 h-3.5" /> New template
+            <Plus className="w-3.5 h-3.5" /> Templat baru
           </button>
         </div>
       </header>
@@ -284,7 +305,7 @@ export function TemplateMarketplace() {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search templates"
+            placeholder="Cari templat"
             className="w-full pl-8 pr-3 py-2 rounded-control border border-border bg-surface text-sm"
           />
         </div>
@@ -295,7 +316,7 @@ export function TemplateMarketplace() {
       {featured.length > 0 && view === "all" && !search && (
         <div>
           <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground mb-2">
-            <Sparkles className="w-3.5 h-3.5" /> Featured
+            <Sparkles className="w-3.5 h-3.5" /> Pilihan
           </div>
           <ScrollArea orientation="horizontal" type="hover" className="w-full">
             <div className="flex w-max gap-3 pb-1">
@@ -325,7 +346,7 @@ export function TemplateMarketplace() {
                 : "border-border bg-surface hover:bg-muted"
             }`}
           >
-            {c}
+            {categoryLabel(c)}
           </button>
         ))}
       </div>
@@ -333,14 +354,14 @@ export function TemplateMarketplace() {
       {/* Grid */}
       {isLoading ? (
         <div className="rounded-control border border-border bg-surface p-8 text-center text-sm text-muted-foreground">
-          Loading templates
+          Memuat templat
         </div>
       ) : filtered.length === 0 ? (
         <div className="rounded-control border border-border bg-surface p-10 text-center">
           <WorkflowIcon className="w-8 h-8 mx-auto text-muted-foreground" aria-hidden="true" />
-          <div className="mt-3 font-medium">No templates match</div>
+          <div className="mt-3 font-medium">Tidak ada templat yang cocok</div>
           <div className="text-sm text-muted-foreground mt-1">
-            Try a different category or import a template JSON file.
+            Coba kategori lain atau impor file JSON templat.
           </div>
         </div>
       ) : (
@@ -419,21 +440,23 @@ function TemplateCard({
             <div className="font-medium truncate">{tpl.name}</div>
             {tpl.is_featured && (
               <span className="inline-flex items-center gap-0.5 text-[11px] text-amber-600 bg-amber-500/10 border border-amber-500/20 rounded-control px-1.5 py-0.5">
-                <Sparkles className="w-2.5 h-2.5" /> Featured
+                <Sparkles className="w-2.5 h-2.5" /> Pilihan
               </span>
             )}
             {recent && (
               <span className="inline-flex items-center gap-0.5 text-[11px] text-muted-foreground border border-border rounded-control px-1.5 py-0.5">
-                <Clock className="w-2.5 h-2.5" /> Recent
+                <Clock className="w-2.5 h-2.5" /> Terbaru
               </span>
             )}
           </div>
-          <div className="text-xs text-muted-foreground truncate">{tpl.category}</div>
+          <div className="text-xs text-muted-foreground truncate">
+            {categoryLabel(tpl.category)}
+          </div>
         </div>
         <button
           onClick={onFav}
           className={`p-1.5 rounded-control hover:bg-muted transition ${tpl.is_favorite ? "text-amber-500" : "text-muted-foreground"}`}
-          aria-label={tpl.is_favorite ? "Unfavorite" : "Favorite"}
+          aria-label={tpl.is_favorite ? "Hapus dari favorit" : "Tambahkan ke favorit"}
         >
           <Star className={`w-4 h-4 ${tpl.is_favorite ? "fill-current" : ""}`} />
         </button>
@@ -454,19 +477,22 @@ function TemplateCard({
         </div>
       )}
       <div className="mt-3 flex items-center justify-between gap-2">
-        <div className="text-[11px] text-muted-foreground ">{tpl.usage_count} uses</div>
+        <div className="text-[11px] text-muted-foreground ">{tpl.usage_count} kali digunakan</div>
         <div className="flex items-center gap-1">
-          <IconBtn title="Clone to my templates" onClick={onClone}>
+          <IconBtn title="Salin ke templat saya" onClick={onClone}>
             <Copy className="w-3.5 h-3.5" />
           </IconBtn>
-          <IconBtn title="Share" onClick={onShare}>
+          <IconBtn title="Bagikan" onClick={onShare}>
             <Share2 className="w-3.5 h-3.5" />
           </IconBtn>
-          <IconBtn title="Export JSON" onClick={onExport}>
+          <IconBtn title="Ekspor JSON" onClick={onExport}>
             <Download className="w-3.5 h-3.5" />
           </IconBtn>
           {isAdmin && tpl.workspace_id && (
-            <IconBtn title={tpl.is_featured ? "Unfeature" : "Feature (admin)"} onClick={onFeature}>
+            <IconBtn
+              title={tpl.is_featured ? "Hapus dari pilihan" : "Jadikan pilihan (admin)"}
+              onClick={onFeature}
+            >
               <ShieldCheck className={`w-3.5 h-3.5 ${tpl.is_featured ? "text-amber-500" : ""}`} />
             </IconBtn>
           )}
@@ -475,7 +501,7 @@ function TemplateCard({
               <IconBtn title="Edit" onClick={onEdit}>
                 <Sparkles className="w-3.5 h-3.5" />
               </IconBtn>
-              <IconBtn title="Delete" onClick={onDelete}>
+              <IconBtn title="Hapus" onClick={onDelete}>
                 <Trash2 className="w-3.5 h-3.5" />
               </IconBtn>
             </>
@@ -484,7 +510,7 @@ function TemplateCard({
             onClick={onUse}
             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-control bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90"
           >
-            <Play className="w-3 h-3" /> Use
+            <Play className="w-3 h-3" /> Gunakan
           </button>
         </div>
       </div>
@@ -513,7 +539,7 @@ function FeaturedCard({
           <Star className={`w-3.5 h-3.5 ${tpl.is_favorite ? "fill-current" : ""}`} />
         </button>
       </div>
-      <div className="text-[11px] text-muted-foreground mt-0.5">{tpl.category}</div>
+      <div className="text-[11px] text-muted-foreground mt-0.5">{categoryLabel(tpl.category)}</div>
       {tpl.description && (
         <p className="mt-2 text-xs text-muted-foreground line-clamp-2">{tpl.description}</p>
       )}
@@ -521,7 +547,7 @@ function FeaturedCard({
         onClick={onUse}
         className="mt-3 w-full inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-control bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90"
       >
-        <Play className="w-3 h-3" /> Use template
+        <Play className="w-3 h-3" /> Gunakan templat
       </button>
     </div>
   );
@@ -550,11 +576,11 @@ function IconBtn({
 
 function ViewTabs({ value, onChange }: { value: View; onChange: (v: View) => void }) {
   const items: { v: View; label: string; icon: React.ReactNode }[] = [
-    { v: "all", label: "All", icon: <WorkflowIcon className="w-3 h-3" /> },
-    { v: "featured", label: "Featured", icon: <Sparkles className="w-3 h-3" /> },
-    { v: "favorites", label: "Favorites", icon: <Star className="w-3 h-3" /> },
-    { v: "recent", label: "Recent", icon: <Clock className="w-3 h-3" /> },
-    { v: "mine", label: "Mine", icon: <ShieldCheck className="w-3 h-3" /> },
+    { v: "all", label: "Semua", icon: <WorkflowIcon className="w-3 h-3" /> },
+    { v: "featured", label: "Pilihan", icon: <Sparkles className="w-3 h-3" /> },
+    { v: "favorites", label: "Favorit", icon: <Star className="w-3 h-3" /> },
+    { v: "recent", label: "Terbaru", icon: <Clock className="w-3 h-3" /> },
+    { v: "mine", label: "Milik saya", icon: <ShieldCheck className="w-3 h-3" /> },
   ];
   return (
     <div className="inline-flex items-center rounded-control border border-border bg-surface p-0.5">
@@ -637,7 +663,7 @@ function TemplateEditor({
       try {
         graph = JSON.parse(graphText);
       } catch {
-        throw new Error("Graph must be valid JSON");
+        throw new Error("Grafik harus berupa JSON yang valid");
       }
       return upsertFn({
         data: {
@@ -656,7 +682,7 @@ function TemplateEditor({
       });
     },
     onSuccess: () => {
-      toast.success(initial.id ? "Template updated" : "Template created");
+      toast.success(initial.id ? "Templat diperbarui" : "Templat dibuat");
       onSaved();
     },
     onError: (e: Error) => toast.error(e.message),
@@ -667,23 +693,23 @@ function TemplateEditor({
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
       <aside className="relative ml-auto w-full max-w-xl h-full bg-surface border-l border-border shadow-2xl overflow-auto animate-in slide-in-from-right duration-200">
         <header className="sticky top-0 bg-surface border-b border-border px-4 py-3 flex items-center justify-between">
-          <div className="text-sm font-medium">{initial.id ? "Edit template" : "New template"}</div>
+          <div className="text-sm font-medium">{initial.id ? "Edit templat" : "Templat baru"}</div>
           <button
             onClick={onClose}
             className="text-xs px-2 py-1 rounded-control border border-border hover:bg-muted"
           >
-            Close
+            Tutup
           </button>
         </header>
         <div className="p-4 space-y-3">
-          <Field label="Name">
+          <Field label="Nama">
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
               className="w-full px-2.5 py-1.5 rounded-control border border-border bg-background text-sm"
             />
           </Field>
-          <Field label="Description">
+          <Field label="Deskripsi">
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -692,7 +718,7 @@ function TemplateEditor({
             />
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Category">
+            <Field label="Kategori">
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
@@ -700,12 +726,12 @@ function TemplateEditor({
               >
                 {CATEGORIES.filter((c) => c !== "All").map((c) => (
                   <option key={c} value={c}>
-                    {c}
+                    {categoryLabel(c)}
                   </option>
                 ))}
               </select>
             </Field>
-            <Field label="Tags (comma-separated)">
+            <Field label="Tag (pisahkan dengan koma)">
               <input
                 value={tags}
                 onChange={(e) => setTags(e.target.value)}
@@ -720,10 +746,10 @@ function TemplateEditor({
               onCheckedChange={(v) => setIsPublic(v === true)}
             />
             <Label htmlFor="publish-to-workspace" className="font-normal text-xs">
-              Publish to workspace (visible to teammates)
+              Publikasikan ke ruang kerja (dapat dilihat anggota tim)
             </Label>
           </div>
-          <Field label="Graph JSON">
+          <Field label="JSON grafik">
             <textarea
               value={graphText}
               onChange={(e) => setGraphText(e.target.value)}
@@ -737,14 +763,14 @@ function TemplateEditor({
               onClick={onClose}
               className="px-3 py-1.5 rounded-control border border-border text-xs hover:bg-muted"
             >
-              Cancel
+              Batal
             </button>
             <button
               onClick={() => saveMut.mutate()}
               disabled={saveMut.isPending || !name}
               className="px-3 py-1.5 rounded-control bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 disabled:opacity-60"
             >
-              {saveMut.isPending ? "Saving" : "Save template"}
+              {saveMut.isPending ? "Menyimpan" : "Simpan templat"}
             </button>
           </div>
         </div>

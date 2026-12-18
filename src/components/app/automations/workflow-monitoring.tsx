@@ -190,7 +190,7 @@ export function WorkflowMonitoring() {
   const retryMut = useMutation({
     mutationFn: (jobId: string) => retryFn({ data: { jobId } }),
     onSuccess: () => {
-      toast.success("Job re-queued");
+      toast.success("Tugas dimasukkan kembali ke antrean");
       qc.invalidateQueries({ queryKey: ["wf-mon-queue"] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -198,7 +198,7 @@ export function WorkflowMonitoring() {
   const cancelMut = useMutation({
     mutationFn: (jobId: string) => cancelFn({ data: { jobId } }),
     onSuccess: () => {
-      toast.success("Job cancelled");
+      toast.success("Tugas dibatalkan");
       qc.invalidateQueries({ queryKey: ["wf-mon-queue"] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -206,7 +206,7 @@ export function WorkflowMonitoring() {
   const bulkRetryMut = useMutation({
     mutationFn: () => bulkRetryFn({ data: {} }),
     onSuccess: (r) => {
-      toast.success(`Re-queued ${r.requeued} job${r.requeued === 1 ? "" : "s"}`);
+      toast.success(`${r.requeued} tugas dimasukkan kembali ke antrean`);
       qc.invalidateQueries({ queryKey: ["wf-mon-queue"] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -214,7 +214,7 @@ export function WorkflowMonitoring() {
   const recoverMut = useMutation({
     mutationFn: () => recoverFn({ data: { olderThanMinutes: 10 } }),
     onSuccess: (r) => {
-      toast.success(`Recovered ${r.recovered} stuck run${r.recovered === 1 ? "" : "s"}`);
+      toast.success(`${r.recovered} alur yang macet berhasil dipulihkan`);
       qc.invalidateQueries({ queryKey: ["wf-mon-runs"] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -222,19 +222,19 @@ export function WorkflowMonitoring() {
   const dlqMut = useMutation({
     mutationFn: (jobId: string) => dlqFn({ data: { jobId } }),
     onSuccess: () => {
-      toast.success("Job moved to dead-letter");
+      toast.success("Tugas dipindahkan ke antrean gagal");
       qc.invalidateQueries({ queryKey: ["wf-mon-queue"] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
 
   return (
-    <section aria-label="Workflow monitoring" className="space-y-5">
+    <section aria-label="Pemantauan alur kerja" className="space-y-5">
       <header className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <div className="text-sm font-medium">Workflow monitoring</div>
+          <div className="text-sm font-medium">Pemantauan alur kerja</div>
           <div className="text-xs text-muted-foreground">
-            Live runs, queue, and health across the last {rangeH}h.
+            Alur yang berjalan, antrean, dan kesehatan sistem selama {rangeH} jam terakhir.
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
@@ -244,8 +244,8 @@ export function WorkflowMonitoring() {
             disabled={bulkRetryMut.isPending || retryQueue.length === 0}
             title={
               retryQueue.length === 0
-                ? "No jobs eligible for retry"
-                : `Re-queue ${retryQueue.length} failed/retry jobs`
+                ? "Tidak ada tugas yang dapat dicoba kembali"
+                : `Masukkan kembali ${retryQueue.length} tugas gagal/ulangan ke antrean`
             }
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-control border border-border bg-surface text-xs hover:bg-muted disabled:opacity-50"
           >
@@ -254,15 +254,15 @@ export function WorkflowMonitoring() {
             ) : (
               <RefreshCw className="w-3.5 h-3.5" />
             )}
-            Retry all failed
+            Coba kembali semua yang gagal
           </button>
           <button
             onClick={() => recoverMut.mutate()}
             disabled={recoverMut.isPending || stuckRuns.length === 0}
             title={
               stuckRuns.length === 0
-                ? "No stuck runs detected"
-                : `Fail ${stuckRuns.length} runs stuck > 10m`
+                ? "Tidak ada alur macet yang terdeteksi"
+                : `Tandai ${stuckRuns.length} alur yang macet lebih dari 10 menit sebagai gagal`
             }
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-control border border-border bg-surface text-xs hover:bg-muted disabled:opacity-50"
           >
@@ -271,7 +271,7 @@ export function WorkflowMonitoring() {
             ) : (
               <ShieldAlert className="w-3.5 h-3.5" />
             )}
-            Recover stuck runs{" "}
+            Pulihkan alur macet{" "}
             {stuckRuns.length > 0 && <span className="">({stuckRuns.length})</span>}
           </button>
           <button
@@ -281,9 +281,9 @@ export function WorkflowMonitoring() {
               qc.invalidateQueries({ queryKey: ["wf-mon-autos"] });
             }}
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-control border border-border bg-surface text-xs hover:bg-muted"
-            aria-label="Refresh"
+            aria-label="Muat ulang"
           >
-            <RefreshCw className="w-3.5 h-3.5" /> Refresh
+            <RefreshCw className="w-3.5 h-3.5" /> Muat ulang
           </button>
         </div>
       </header>
@@ -292,28 +292,28 @@ export function WorkflowMonitoring() {
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
         <Kpi
           icon={<Activity className="w-4 h-4" />}
-          label="Total runs"
+          label="Total proses"
           value={stats.total.toLocaleString()}
         />
         <Kpi
           icon={<CheckCircle2 className="w-4 h-4 text-emerald-500" />}
-          label="Successful"
+          label="Berhasil"
           value={stats.success.toLocaleString()}
           hint={`${stats.successRate.toFixed(1)}%`}
         />
         <Kpi
           icon={<XCircle className="w-4 h-4 text-rose-500" />}
-          label="Failed"
+          label="Gagal"
           value={stats.failed.toLocaleString()}
         />
         <Kpi
           icon={<Loader2 className="w-4 h-4 text-blue-500 animate-spin" />}
-          label="Running"
+          label="Sedang berjalan"
           value={stats.running.toLocaleString()}
         />
         <Kpi
           icon={<Timer className="w-4 h-4" />}
-          label="Avg runtime"
+          label="Rata-rata durasi"
           value={fmtMs(stats.avg)}
           hint={`p95 ${fmtMs(stats.p95)}`}
         />
@@ -323,77 +323,77 @@ export function WorkflowMonitoring() {
       {/* Queue / status boards */}
       <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-5 gap-4">
         <StatusList
-          title="Running now"
+          title="Sedang berjalan"
           icon={<Zap className="w-4 h-4 text-blue-500" />}
           items={runningQueue.map((q) => ({
             id: q.id,
             automationId: q.automation_id,
-            primary: nameById.get(q.automation_id)?.name ?? "Workflow",
-            secondary: `Attempt ${q.attempts + 1}/${q.max_attempts}`,
+            primary: nameById.get(q.automation_id)?.name ?? "Alur kerja",
+            secondary: `Percobaan ${q.attempts + 1}/${q.max_attempts}`,
           }))}
-          empty="No workflows running"
+          empty="Tidak ada alur kerja yang berjalan"
         />
         <StatusList
-          title="Retry queue"
+          title="Antrean percobaan ulang"
           icon={<RefreshCw className="w-4 h-4 text-amber-500" />}
           items={retryQueue.slice(0, 20).map((q) => ({
             id: q.id,
             automationId: q.automation_id,
-            primary: nameById.get(q.automation_id)?.name ?? "Workflow",
-            secondary: `${q.attempts}/${q.max_attempts} attempts`,
+            primary: nameById.get(q.automation_id)?.name ?? "Alur kerja",
+            secondary: `${q.attempts}/${q.max_attempts} percobaan`,
             error: errorMessage(q.last_error),
             action: {
-              label: "Retry now",
+              label: "Coba lagi",
               icon: <RefreshCw className="w-3 h-3" />,
               onClick: () => retryMut.mutate(q.id),
               pending: retryMut.isPending,
             },
             secondaryAction: {
-              label: "Dead-letter",
+              label: "Tandai gagal",
               icon: <Skull className="w-3 h-3" />,
               onClick: () => dlqMut.mutate(q.id),
               pending: dlqMut.isPending,
             },
           }))}
-          empty="Nothing to retry"
+          empty="Tidak ada yang perlu dicoba ulang"
         />
         <StatusList
-          title="Scheduled"
+          title="Terjadwal"
           icon={<CalendarClock className="w-4 h-4 text-indigo-500" />}
           items={scheduled.slice(0, 20).map((q) => ({
             id: q.id,
             automationId: q.automation_id,
-            primary: nameById.get(q.automation_id)?.name ?? "Workflow",
-            secondary: `in ${fmtIn(q.run_at)}`,
+            primary: nameById.get(q.automation_id)?.name ?? "Alur kerja",
+            secondary: `dalam ${fmtIn(q.run_at)}`,
             action: {
-              label: "Cancel",
+              label: "Batalkan",
               icon: <X className="w-3 h-3" />,
               onClick: () => cancelMut.mutate(q.id),
               pending: cancelMut.isPending,
             },
           }))}
-          empty="No scheduled runs"
+          empty="Tidak ada alur terjadwal"
         />
         <StatusList
-          title="Dead-letter"
+          title="Antrean gagal"
           icon={<Skull className="w-4 h-4 text-rose-500" />}
           items={deadLetter.slice(0, 20).map((q) => ({
             id: q.id,
             automationId: q.automation_id,
-            primary: nameById.get(q.automation_id)?.name ?? "Workflow",
-            secondary: `${q.attempts}/${q.max_attempts} attempts`,
+            primary: nameById.get(q.automation_id)?.name ?? "Alur kerja",
+            secondary: `${q.attempts}/${q.max_attempts} percobaan`,
             error: errorMessage(q.last_error),
             action: {
-              label: "Requeue",
+              label: "Antrekan ulang",
               icon: <RefreshCw className="w-3 h-3" />,
               onClick: () => retryMut.mutate(q.id),
               pending: retryMut.isPending,
             },
           }))}
-          empty="No dead-lettered jobs"
+          empty="Tidak ada tugas di antrean gagal"
         />
         <StatusList
-          title="Paused"
+          title="Dijeda"
           icon={<Pause className="w-4 h-4 text-muted-foreground" />}
           items={paused.slice(0, 20).map((a) => ({
             id: a.id,
@@ -401,7 +401,7 @@ export function WorkflowMonitoring() {
             primary: a.name,
             secondary: a.trigger_type,
           }))}
-          empty="No paused workflows"
+          empty="Tidak ada alur kerja yang dijeda"
         />
       </div>
 
@@ -454,7 +454,7 @@ function HealthCard({
     <div className="rounded-control border border-border bg-surface p-3">
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
         <TrendingUp className="w-4 h-4" />
-        <span>Health</span>
+        <span>Kesehatan</span>
       </div>
       <div className="mt-1.5 flex items-baseline gap-2">
         <div className="text-2xl font-semibold ">{health.score}</div>
@@ -599,11 +599,11 @@ function TimelineChart({ runs, rangeH }: { runs: RunRow[]; rangeH: number }) {
   return (
     <div className="rounded-control border border-border bg-surface p-4">
       <div className="flex items-center justify-between mb-3">
-        <div className="text-sm font-medium">Execution timeline</div>
+        <div className="text-sm font-medium">Linimasa eksekusi</div>
         <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
-          <LegendDot color="bg-emerald-500" label="Success" />
-          <LegendDot color="bg-rose-500" label="Failed" />
-          <LegendDot color="bg-muted-foreground/40" label="Other" />
+          <LegendDot color="bg-emerald-500" label="Berhasil" />
+          <LegendDot color="bg-rose-500" label="Gagal" />
+          <LegendDot color="bg-muted-foreground/40" label="Lainnya" />
         </div>
       </div>
       <div className="flex items-end gap-1 h-32">
@@ -611,7 +611,7 @@ function TimelineChart({ runs, rangeH }: { runs: RunRow[]; rangeH: number }) {
           const total = b.success + b.failed + b.other;
           const h = (total / max) * 100;
           return (
-            <div key={i} className="flex-1 flex flex-col justify-end" title={`${total} runs`}>
+            <div key={i} className="flex-1 flex flex-col justify-end" title={`${total} proses`}>
               <div
                 className="w-full flex flex-col-reverse rounded-t overflow-hidden transition-all"
                 style={{ height: `${h}%` }}
@@ -653,32 +653,32 @@ function ExecutionHistory({
   return (
     <div className="rounded-control border border-border bg-surface">
       <div className="px-4 py-2.5 border-b border-border flex items-center justify-between">
-        <div className="text-sm font-medium">Execution history</div>
-        <div className="text-xs text-muted-foreground">{runs.length} runs</div>
+        <div className="text-sm font-medium">Riwayat eksekusi</div>
+        <div className="text-xs text-muted-foreground">{runs.length} proses</div>
       </div>
       <div className="overflow-auto max-h-[480px]">
         <table className="w-full text-sm">
           <thead className="sticky top-0 bg-surface z-10">
             <tr className="text-left text-xs text-muted-foreground border-b border-border">
               <th className="px-4 py-2 font-medium">Status</th>
-              <th className="px-4 py-2 font-medium">Workflow</th>
-              <th className="px-4 py-2 font-medium">Trigger</th>
-              <th className="px-4 py-2 font-medium">Started</th>
-              <th className="px-4 py-2 font-medium">Duration</th>
-              <th className="px-4 py-2 font-medium">Error</th>
+              <th className="px-4 py-2 font-medium">Alur kerja</th>
+              <th className="px-4 py-2 font-medium">Pemicu</th>
+              <th className="px-4 py-2 font-medium">Dimulai</th>
+              <th className="px-4 py-2 font-medium">Durasi</th>
+              <th className="px-4 py-2 font-medium">Kesalahan</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
                 <td colSpan={6} className="px-4 py-10 text-center text-xs text-muted-foreground">
-                  Loading
+                  Memuat
                 </td>
               </tr>
             ) : runs.length === 0 ? (
               <tr>
                 <td colSpan={6} className="px-4 py-10 text-center text-xs text-muted-foreground">
-                  No runs in this window
+                  Tidak ada proses dalam rentang waktu ini
                 </td>
               </tr>
             ) : (
@@ -751,7 +751,7 @@ function RunDetailDrawer({
       <aside className="relative ml-auto w-full max-w-xl h-full bg-surface border-l border-border shadow-2xl overflow-auto animate-in slide-in-from-right duration-200">
         <header className="sticky top-0 bg-surface border-b border-border px-4 py-3 flex items-center justify-between">
           <div>
-            <div className="text-sm font-medium">{name ?? "Workflow run"}</div>
+            <div className="text-sm font-medium">{name ?? "Proses alur kerja"}</div>
             <div className="text-xs text-muted-foreground">
               {fmtZoned(new Date(run.started_at), { dateStyle: "medium", timeStyle: "short" })}
             </div>
@@ -760,7 +760,7 @@ function RunDetailDrawer({
             onClick={onClose}
             className="text-xs px-2 py-1 rounded-control border border-border hover:bg-muted"
           >
-            Close
+            Tutup
           </button>
         </header>
         <div className="p-4 space-y-4">
@@ -768,13 +768,13 @@ function RunDetailDrawer({
             <Field label="Status">
               <StatusBadge status={run.status} />
             </Field>
-            <Field label="Duration">{fmtMs(run.duration_ms ?? 0)}</Field>
-            <Field label="Trigger">{run.trigger_source ?? "—"}</Field>
+            <Field label="Durasi">{fmtMs(run.duration_ms ?? 0)}</Field>
+            <Field label="Pemicu">{run.trigger_source ?? "—"}</Field>
           </div>
           {errorMessage(run.error) && (
             <div className="rounded-control border border-rose-500/30 bg-rose-500/10 text-rose-700 text-xs p-3">
               <div className="font-medium mb-1 flex items-center gap-1">
-                <AlertTriangle className="w-3.5 h-3.5" /> Error
+                <AlertTriangle className="w-3.5 h-3.5" /> Kesalahan
               </div>
               <pre className="whitespace-pre-wrap break-words">
                 {JSON.stringify(run.error, null, 2)}
@@ -782,7 +782,7 @@ function RunDetailDrawer({
             </div>
           )}
           <div>
-            <div className="text-xs font-medium mb-2">Step log</div>
+            <div className="text-xs font-medium mb-2">Catatan langkah</div>
             <ol className="space-y-1.5">
               {(stepsQ.data ?? []).map((s) => (
                 <li
@@ -805,7 +805,7 @@ function RunDetailDrawer({
                 </li>
               ))}
               {(stepsQ.data ?? []).length === 0 && !stepsQ.isLoading && (
-                <li className="text-xs text-muted-foreground">No steps recorded.</li>
+                <li className="text-xs text-muted-foreground">Belum ada langkah yang tercatat.</li>
               )}
             </ol>
           </div>
@@ -835,22 +835,31 @@ function StatusBadge({ status }: { status: string }) {
     cancelled: "text-muted-foreground bg-muted border-border",
   };
   const cls = map[status] ?? "text-muted-foreground bg-muted border-border";
+  const labels: Record<string, string> = {
+    success: "Berhasil",
+    failed: "Gagal",
+    running: "Berjalan",
+    pending: "Menunggu",
+    queued: "Dalam antrean",
+    retry: "Percobaan ulang",
+    cancelled: "Dibatalkan",
+  };
   return (
     <span
       className={`inline-flex items-center rounded-control border px-2 py-0.5 text-[11px] capitalize ${cls}`}
     >
-      {status}
+      {labels[status] ?? status}
     </span>
   );
 }
 
 function RangeSelect({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   const opts = [
-    { v: 1, label: "1h" },
-    { v: 6, label: "6h" },
-    { v: 24, label: "24h" },
-    { v: 24 * 7, label: "7d" },
-    { v: 24 * 30, label: "30d" },
+    { v: 1, label: "1 jam" },
+    { v: 6, label: "6 jam" },
+    { v: 24, label: "24 jam" },
+    { v: 24 * 7, label: "7 hari" },
+    { v: 24 * 30, label: "30 hari" },
   ];
   return (
     <div className="inline-flex items-center rounded-control border border-border bg-surface p-0.5">
@@ -878,14 +887,14 @@ function fmtMs(ms: number): string {
 
 function fmtIn(iso: string): string {
   const diff = new Date(iso).getTime() - Date.now();
-  if (diff <= 0) return "now";
+  if (diff <= 0) return "sekarang";
   const s = Math.round(diff / 1000);
-  if (s < 60) return `${s}s`;
+  if (s < 60) return `${s} detik`;
   const m = Math.round(s / 60);
-  if (m < 60) return `${m}m`;
+  if (m < 60) return `${m} menit`;
   const h = Math.round(m / 60);
-  if (h < 24) return `${h}h`;
-  return `${Math.round(h / 24)}d`;
+  if (h < 24) return `${h} jam`;
+  return `${Math.round(h / 24)} hari`;
 }
 
 function percentile(arr: number[], p: number): number {
@@ -913,7 +922,7 @@ function computeHealth(
   const backlog = queue.filter((q) => q.status === "queued" || q.status === "retry").length;
   const backlogPenalty = Math.min(20, backlog / 5);
   const score = Math.max(0, Math.min(100, Math.round(rate * 100 - backlogPenalty)));
-  if (score >= 90) return { score, label: "Healthy", tone: "good" };
-  if (score >= 70) return { score, label: "Degraded", tone: "warn" };
-  return { score, label: "Unhealthy", tone: "bad" };
+  if (score >= 90) return { score, label: "Sehat", tone: "good" };
+  if (score >= 70) return { score, label: "Menurun", tone: "warn" };
+  return { score, label: "Tidak sehat", tone: "bad" };
 }

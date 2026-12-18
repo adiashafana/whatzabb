@@ -76,8 +76,8 @@ function extractBody(components: unknown): string {
 }
 
 const STEPS = [
-  { id: 1, label: "Select Template", icon: MessageSquare },
-  { id: 2, label: "Configure & Send", icon: Send },
+  { id: 1, label: "Pilih Templat", icon: MessageSquare },
+  { id: 2, label: "Atur & Kirim", icon: Send },
 ];
 
 function SendCampaignPage() {
@@ -211,7 +211,7 @@ function SendCampaignPage() {
   ]);
 
   useEffect(() => {
-    if (selectedTemplate && !name) setName(`${selectedTemplate.name} campaign`);
+    if (selectedTemplate && !name) setName(`${selectedTemplate.name} kampanye`);
   }, [selectedTemplate, name]);
 
   const filtered = useMemo(() => {
@@ -235,7 +235,7 @@ function SendCampaignPage() {
   async function handleSubmit() {
     if (!selectedTemplate || !active) return;
     if (!canSend) {
-      toast.error("You don't have permission to send campaigns");
+      toast.error("Anda tidak memiliki izin untuk mengirim kampanye");
       return;
     }
     if (!name.trim()) {
@@ -275,8 +275,8 @@ function SendCampaignPage() {
         });
         toast.success(
           scheduleType === "later"
-            ? `Scheduled — ${res.enqueued ?? 0} recipients queued`
-            : `Sending — ${res.enqueued ?? 0} recipients queued`,
+            ? `Dijadwalkan — ${res.enqueued ?? 0} penerima masuk antrean`
+            : `Mengirim — ${res.enqueued ?? 0} penerima masuk antrean`,
         );
         navigate({ to: "/campaigns/$campaignId", params: { campaignId: campaign.id } });
       } catch (e) {
@@ -299,7 +299,7 @@ function SendCampaignPage() {
   async function handleTestSend() {
     if (!selectedTemplate) return;
     if (!canSend) {
-      toast.error("You don't have permission to send campaigns");
+      toast.error("Anda tidak memiliki izin untuk mengirim kampanye");
       return;
     }
     const phone = testPhone.trim();
@@ -308,7 +308,7 @@ function SendCampaignPage() {
       return;
     }
     if ((selectedTemplate.status ?? "").toLowerCase() !== "approved") {
-      toast.error("Only APPROVED templates can be test-sent");
+      toast.error("Hanya templat yang DISETUJUI yang dapat dikirim sebagai uji");
       return;
     }
     if (varIssues.length > 0) {
@@ -327,21 +327,21 @@ function SendCampaignPage() {
         },
       });
       if (res.ok) {
-        toast.success("Test message sent", {
+        toast.success("Pesan uji berhasil dikirim", {
           description: `Meta id: ${res.externalMessageId ?? "—"}`,
         });
       } else {
-        const err = res.error ?? "Send failed";
+        const err = res.error ?? "Pengiriman gagal";
         if (err.toLowerCase().includes("oauth") || err.toLowerCase().includes("access token")) {
-          toast.error("Invalid Meta access token", {
+          toast.error("Token akses Meta tidak valid", {
             description: "Reconnect the WhatsApp Business account in Settings → Channels.",
           });
         } else {
-          toast.error("Test send failed", { description: err });
+          toast.error("Pengiriman uji gagal", { description: err });
         }
       }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Test send failed");
+      toast.error(e instanceof Error ? e.message : "Pengiriman uji gagal");
     } finally {
       setTesting(false);
     }
@@ -349,7 +349,7 @@ function SendCampaignPage() {
 
   return (
     <div className="flex h-full flex-col">
-      <AppTopbar title="Send Campaign" subtitle="Send bulk messages on WhatsApp using Meta API" />
+      <AppTopbar title="Kirim Kampanye" subtitle="Kirim pesan massal melalui WhatsApp menggunakan API Meta" />
 
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-7xl p-6 space-y-6">
@@ -390,15 +390,15 @@ function SendCampaignPage() {
             <Card className="p-4 space-y-4">
               <div className="flex items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-base font-semibold">Select Template</h2>
+                  <h2 className="text-base font-semibold">Pilih Templat</h2>
                   <p className="text-sm text-muted-foreground">
-                    Pick an approved WhatsApp template to broadcast.
+                    Pilih templat WhatsApp yang telah disetujui untuk disiarkan.
                   </p>
                 </div>
                 <div className="relative w-72">
                   <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
-                    placeholder="Search templates"
+                    placeholder="Cari templat"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     className="pl-8"
@@ -407,13 +407,13 @@ function SendCampaignPage() {
               </div>
 
               {tplLoading ? (
-                <div className="text-sm text-muted-foreground">Loading templates</div>
+                <div className="text-sm text-muted-foreground">Memuat templat</div>
               ) : filtered.length === 0 ? (
                 <div className="rounded-control border border-dashed p-8 text-center">
                   <Sparkles className="mx-auto h-6 w-6 text-muted-foreground" />
-                  <p className="mt-2 text-sm font-medium">No templates found</p>
+                  <p className="mt-2 text-sm font-medium">Templat tidak ditemukan</p>
                   <p className="text-xs text-muted-foreground">
-                    Create and submit a Meta template first.
+                    Buat dan kirim templat Meta terlebih dahulu.
                   </p>
                   <Button
                     size="sm"
@@ -421,7 +421,7 @@ function SendCampaignPage() {
                     className="mt-3"
                     onClick={() => navigate({ to: "/whatsapp-templates/create" })}
                   >
-                    Create Meta Template
+                    Buat Templat Meta
                   </Button>
                 </div>
               ) : (
@@ -471,25 +471,25 @@ function SendCampaignPage() {
             <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
               <Card className="p-4 space-y-5">
                 <div>
-                  <h2 className="text-base font-semibold">Configure & Send</h2>
+                  <h2 className="text-base font-semibold">Atur & Kirim</h2>
                   <p className="text-sm text-muted-foreground">
-                    Set your audience, schedule, and template variables.
+                    Atur audiens, jadwal, dan variabel templat.
                   </p>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="camp-name">Campaign name</Label>
+                  <Label htmlFor="camp-name">Nama kampanye</Label>
                   <Input
                     id="camp-name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g. October promo blast"
+                    placeholder="Contoh: Promosi Oktober"
                   />
                 </div>
 
                 <div className="space-y-2">
                   <Label className="flex items-center gap-2">
-                    <Users className="h-3.5 w-3.5" /> Audience
+                    <Users className="h-3.5 w-3.5" /> Audiens
                   </Label>
                   <div className="grid grid-cols-2 gap-2">
                     <button
@@ -500,8 +500,8 @@ function SendCampaignPage() {
                         audience === "all" && "border-primary bg-primary/5",
                       )}
                     >
-                      <div className="font-medium">All contacts</div>
-                      <div className="text-xs text-muted-foreground">Every eligible contact</div>
+                      <div className="font-medium">Semua kontak</div>
+                      <div className="text-xs text-muted-foreground">Setiap kontak yang memenuhi syarat</div>
                     </button>
                     <button
                       type="button"
@@ -511,14 +511,14 @@ function SendCampaignPage() {
                         audience === "segment" && "border-primary bg-primary/5",
                       )}
                     >
-                      <div className="font-medium">Segment</div>
-                      <div className="text-xs text-muted-foreground">Target a saved segment</div>
+                      <div className="font-medium">Segmen</div>
+                      <div className="text-xs text-muted-foreground">Targetkan segmen tersimpan</div>
                     </button>
                   </div>
                   {audience === "segment" && (
                     <Select value={segmentId} onValueChange={setSegmentId}>
                       <SelectTrigger>
-                        <SelectValue placeholder="Choose a segment" />
+                        <SelectValue placeholder="Pilih segmen" />
                       </SelectTrigger>
                       <SelectContent>
                         {(segments ?? []).map((s) => (
@@ -533,7 +533,7 @@ function SendCampaignPage() {
 
                 {varSpecs.length > 0 && (
                   <div className="space-y-2">
-                    <Label>Template variables</Label>
+                    <Label>Variabel templat</Label>
                     <div className="grid gap-2 sm:grid-cols-2">
                       {varSpecs.map((spec) => {
                         const issue = varIssues.find((i) => i.token === spec.token);
@@ -569,9 +569,7 @@ function SendCampaignPage() {
                     {varIssues.length > 0 && (
                       <div className="rounded-control border border-destructive/40 bg-destructive/5 p-2 text-xs text-destructive flex items-center gap-2">
                         <AlertCircle className="h-3.5 w-3.5" />
-                        {varIssues.length} variable
-                        {varIssues.length === 1 ? "" : "s"} need attention before this campaign can
-                        be sent.
+                        {varIssues.length} variabel perlu diperbaiki sebelum kampanye ini dapat dikirim.
                       </div>
                     )}
                   </div>
@@ -579,7 +577,7 @@ function SendCampaignPage() {
 
                 <div className="space-y-2">
                   <Label className="flex items-center gap-2">
-                    <Calendar className="h-3.5 w-3.5" /> Schedule
+                    <Calendar className="h-3.5 w-3.5" /> Jadwal
                   </Label>
                   <div className="grid grid-cols-2 gap-2">
                     <button
@@ -590,8 +588,8 @@ function SendCampaignPage() {
                         scheduleType === "now" && "border-primary bg-primary/5",
                       )}
                     >
-                      <div className="font-medium">Send now</div>
-                      <div className="text-xs text-muted-foreground">Start immediately</div>
+                      <div className="font-medium">Kirim sekarang</div>
+                      <div className="text-xs text-muted-foreground">Mulai segera</div>
                     </button>
                     <button
                       type="button"
@@ -601,8 +599,8 @@ function SendCampaignPage() {
                         scheduleType === "later" && "border-primary bg-primary/5",
                       )}
                     >
-                      <div className="font-medium">Schedule</div>
-                      <div className="text-xs text-muted-foreground">Send at a later time</div>
+                      <div className="font-medium">Jadwalkan</div>
+                      <div className="text-xs text-muted-foreground">Kirim pada waktu yang akan datang</div>
                     </button>
                   </div>
                   {scheduleType === "later" && (
@@ -615,7 +613,7 @@ function SendCampaignPage() {
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
-                    <Label htmlFor="throttle">Throttle (msgs/min)</Label>
+                    <Label htmlFor="throttle">Pembatasan (pesan/menit)</Label>
                     <Input
                       id="throttle"
                       type="number"
@@ -627,9 +625,9 @@ function SendCampaignPage() {
                   </div>
                   <div className="flex items-center justify-between rounded-control border p-3">
                     <div>
-                      <div className="text-sm font-medium">Respect opt-out</div>
+                      <div className="text-sm font-medium">Hormati pilihan keluar</div>
                       <div className="text-xs text-muted-foreground">
-                        Skip unsubscribed contacts
+                        Lewati kontak yang berhenti berlangganan
                       </div>
                     </div>
                     <Switch checked={respectOptOut} onCheckedChange={setRespectOptOut} />
@@ -638,7 +636,7 @@ function SendCampaignPage() {
               </Card>
 
               <Card className="p-4 space-y-3 h-fit sticky top-4">
-                <div className="text-xs font-medium uppercase text-muted-foreground">Preview</div>
+                <div className="text-xs font-medium uppercase text-muted-foreground">Pratinjau</div>
                 <div className="rounded-control border bg-[#e5ddd5] p-3">
                   <div className="max-w-xs rounded-control rounded-tl-none bg-white px-3 py-2 text-sm shadow-sm whitespace-pre-wrap">
                     {renderedPreview || extractBody(selectedTemplate.components) || "—"}
@@ -646,17 +644,17 @@ function SendCampaignPage() {
                 </div>
                 <div className="space-y-1 text-xs text-muted-foreground">
                   <div>
-                    Template: <span className="text-foreground">{selectedTemplate.name}</span>
+                    Templat: <span className="text-foreground">{selectedTemplate.name}</span>
                   </div>
-                  <div>Language: {selectedTemplate.language ?? "—"}</div>
-                  <div>Category: {selectedTemplate.category ?? "—"}</div>
+                  <div>Bahasa: {selectedTemplate.language ?? "—"}</div>
+                  <div>Kategori: {selectedTemplate.category ?? "—"}</div>
                   <div>
-                    Eligible recipients:{" "}
+                    Penerima yang memenuhi syarat:{" "}
                     <span className="text-foreground">
                       {audiencePreview ? audiencePreview.eligible.toLocaleString() : "—"}
                     </span>
                     {audiencePreview && audiencePreview.skipped > 0 && (
-                      <> · {audiencePreview.skipped.toLocaleString()} skipped</>
+                      <> · {audiencePreview.skipped.toLocaleString()} dilewati</>
                     )}
                   </div>
                 </div>
@@ -668,7 +666,7 @@ function SendCampaignPage() {
                   >
                     <div className="text-[11px] font-medium text-destructive flex items-center gap-1">
                       <AlertCircle className="h-3 w-3" />
-                      Not ready to send
+                      Belum siap dikirim
                     </div>
                     <ul className="space-y-0.5">
                       {readiness.issues.map((issue, i) => (
@@ -688,11 +686,11 @@ function SendCampaignPage() {
                     htmlFor="test-phone"
                     className="flex items-center gap-2 text-xs font-medium uppercase text-muted-foreground"
                   >
-                    <Send className="h-3 w-3" /> Test send
+                    <Send className="h-3 w-3" /> Kirim uji
                   </Label>
                   <p className="text-xs text-muted-foreground">
-                    Send this template to a single number before launching the campaign. Uses your
-                    workspace's connected WhatsApp Cloud account.
+                    Kirim templat ini ke satu nomor sebelum meluncurkan kampanye. Menggunakan akun
+                    WhatsApp Cloud yang terhubung pada ruang kerja Anda.
                   </p>
                   <Input
                     id="test-phone"
@@ -709,10 +707,10 @@ function SendCampaignPage() {
                     className="w-full"
                     onClick={handleTestSend}
                     disabled={!canSend || testing || !testPhone.trim() || varIssues.length > 0}
-                    title={canSend ? undefined : "You don't have permission to send campaigns"}
+                    title={canSend ? undefined : "Anda tidak memiliki izin untuk mengirim kampanye"}
                   >
                     <Send className="h-3.5 w-3.5" />
-                    {testing ? "Sending test" : "Send test message"}
+                    {testing ? "Mengirim uji" : "Kirim pesan uji"}
                   </Button>
                 </div>
               </Card>
@@ -724,11 +722,11 @@ function SendCampaignPage() {
               variant="outline"
               onClick={() => (step === 1 ? navigate({ to: "/campaigns" }) : setStep(1))}
             >
-              <ChevronLeft className="h-4 w-4" /> Back
+              <ChevronLeft className="h-4 w-4" /> Kembali
             </Button>
             {step === 1 ? (
               <Button disabled={!templateId} onClick={() => setStep(2)}>
-                Continue <ChevronRight className="h-4 w-4" />
+                Lanjutkan <ChevronRight className="h-4 w-4" />
               </Button>
             ) : (
               <Button
@@ -736,7 +734,7 @@ function SendCampaignPage() {
                 disabled={!canSend || submitting || !readiness.ready || !name.trim()}
                 title={
                   !canSend
-                    ? "You don't have permission to send campaigns"
+                    ? "Anda tidak memiliki izin untuk mengirim kampanye"
                     : readiness.ready
                       ? undefined
                       : readiness.summary
@@ -744,10 +742,10 @@ function SendCampaignPage() {
               >
                 <Send className="h-4 w-4" />
                 {submitting
-                  ? "Sending"
+                  ? "Mengirim"
                   : scheduleType === "later"
-                    ? "Schedule campaign"
-                    : "Send now"}
+                    ? "Jadwalkan kampanye"
+                    : "Kirim sekarang"}
               </Button>
             )}
           </div>

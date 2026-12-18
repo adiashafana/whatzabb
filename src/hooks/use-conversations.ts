@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import {
   keepPreviousData,
   useInfiniteQuery,
@@ -28,6 +29,8 @@ import {
   trackReadWrite,
   waitForReadWrites,
 } from "@/lib/inbox/manual-unread";
+import { dispatchResolvedSurvey } from "@/lib/satisfaction/satisfaction.functions";
+import { isResolvedFollowUpEligible } from "@/lib/satisfaction/survey-follow-up";
 
 /**
  * Debug flag for conversation counts. Enable at runtime with:
@@ -214,6 +217,19 @@ async function hasLastMessageStatus(): Promise<boolean> {
 if (typeof window !== "undefined") void hasLastMessageStatus().catch(() => undefined);
 
 const PAGE_SIZE = 30;
+
+type ConversationCacheData =
+  | ConversationRow[]
+  | {
+      pages: ConversationRow[][];
+    };
+
+type TypingRow = {
+  conversation_id?: string;
+  user_id: string;
+  started_at?: string;
+  expires_at: string;
+};
 
 type ListParams = {
   filter: ConversationFilter;
@@ -461,10 +477,19 @@ export function useConversations(params: ListParams) {
       if (error) throw error;
 
       // Flatten label assignments
-      return (data ?? []).map((row: any) => ({
+      const rows = (data ?? []) as unknown as ConversationRow[];
+      return rows.map((row) => ({
         ...row,
         labels:
-          row.label_assignments?.map((la: any) => la.label).filter((l: unknown) => l != null) ?? [],
+          (
+            row as unknown as {
+              label_assignments?: Array<{
+                label: { id: string; name: string; color: string | null };
+              }>;
+            }
+          ).label_assignments
+            ?.map((la) => la.label)
+            .filter((l) => l != null) ?? [],
       })) as ConversationRow[];
     },
     // Background refetch cadence is a per-workspace user preference; 0 = off
@@ -780,7 +805,10 @@ export function useTypingIndicators(conversationId: string | undefined) {
 
   // Rows carry a short TTL. Between refetches an expired row would keep the
   // "typing" label stuck on screen, so prune locally on a 1s tick.
-  const rows = Array.isArray(q.data) ? q.data : [];
+  const rows = useMemo(
+    () => (Array.isArray(q.data) ? (q.data as unknown as TypingRow[]) : []),
+    [q.data],
+  );
   const [tick, setTick] = useState(0);
   useEffect(() => {
     if (!rows.length) return;
@@ -791,10 +819,10 @@ export function useTypingIndicators(conversationId: string | undefined) {
   const live = useMemo(() => {
     void tick;
     const now = Date.now();
-    return rows.filter((r: any) => !r?.expires_at || new Date(r.expires_at).getTime() > now);
+    return rows.filter((r) => !r?.expires_at || new Date(r.expires_at).getTime() > now);
   }, [rows, tick]);
 
-  return { ...q, data: live } as typeof q;
+  return { ...q, data: live };
 }
 
 /**
@@ -834,7 +862,7 @@ export function useWorkspaceTypingIndicators() {
     onChange: () => qc.invalidateQueries({ queryKey: ["typing", "workspace", workspaceId] }),
   });
 
-  const rows = Array.isArray(q.data) ? q.data : [];
+  const rows = useMemo(() => (Array.isArray(q.data) ? (q.data as TypingRow[]) : []), [q.data]);
   const [tick, setTick] = useState(0);
   useEffect(() => {
     if (!rows.length) return;
@@ -846,7 +874,7 @@ export function useWorkspaceTypingIndicators() {
     void tick;
     const now = Date.now();
     const map: Record<string, string[]> = {};
-    for (const r of rows as any[]) {
+    for (const r of rows) {
       if (!r?.conversation_id) continue;
       if (r.expires_at && new Date(r.expires_at).getTime() <= now) continue;
       (map[r.conversation_id] ??= []).push(r.user_id);
@@ -860,28 +888,28 @@ function patchConversationInCaches(
   qc: ReturnType<typeof useQueryClient>,
   workspaceId: string | undefined,
   conversationId: string,
-  patch: (row: any) => any,
+  patch: (row: ConversationRow) => ConversationRow,
 ): { restore: () => void; prev: ConversationRow | undefined } {
-  const snapshots: Array<[readonly unknown[], unknown]> = qc.getQueriesData({
+  const snapshots = qc.getQueriesData<ConversationCacheData>({
     queryKey: ["conversations", workspaceId],
-  }) as Array<[readonly unknown[], unknown]>;
+  });
   let prev: ConversationRow | undefined;
-  qc.setQueriesData<any>({ queryKey: ["conversations", workspaceId] }, (data: any) => {
+  qc.setQueriesData<ConversationCacheData>({ queryKey: ["conversations", workspaceId] }, (data) => {
     if (!data) return data;
-    const applyToArr = (arr: any[]) =>
+    const applyToArr = (arr: ConversationRow[]) =>
       (arr ?? []).map((c) => {
         if (c?.id !== conversationId) return c;
         if (!prev) prev = c as ConversationRow;
         return patch(c);
       });
-    if (data.pages) return { ...data, pages: data.pages.map(applyToArr) };
+    if ("pages" in data) return { ...data, pages: data.pages.map(applyToArr) };
     if (Array.isArray(data)) return applyToArr(data);
     return data;
   });
   return {
     prev,
     restore: () => {
-      for (const [key, value] of snapshots) qc.setQueryData(key as any, value);
+      for (const [key, value] of snapshots) qc.setQueryData(key, value);
     },
   };
 }
@@ -919,7 +947,7 @@ function applyCountDeltas(
   );
 
   return () => {
-    for (const [key, value] of snapshots) qc.setQueryData(key as any, value);
+    for (const [key, value] of snapshots) qc.setQueryData(key, value);
   };
 }
 
@@ -961,6 +989,7 @@ export function useUpdateConversation() {
   const qc = useQueryClient();
   const { active } = useCurrentWorkspace();
   const { user } = useAuth();
+  const dispatchSurvey = useServerFn(dispatchResolvedSurvey);
   return useMutation({
     mutationFn: async (input: { id: string; patch: Record<string, unknown> }) => {
       const { error } = await supabase
@@ -1066,7 +1095,32 @@ export function useUpdateConversation() {
       }
 
       const restoreCounts = applyCountDeltas(qc, active?.id, deltas, badgeDeltas);
-      return { restoreRow: rowSnap.restore, restoreCounts };
+      return {
+        restoreRow: rowSnap.restore,
+        restoreCounts,
+        previousStatus: oldStatus,
+        previousChannel: prev?.channel,
+      };
+    },
+    onSuccess: (_data, input, ctx) => {
+      const patch = input.patch as Partial<ConversationRow>;
+      if (
+        isResolvedFollowUpEligible({
+          previousStatus: ctx?.previousStatus ?? "open",
+          nextStatus: patch.status ?? "open",
+          channel: ctx?.previousChannel ?? "other",
+          recentSentAt: null,
+        })
+      ) {
+        void dispatchSurvey({
+          data: {
+            ticketId: input.id,
+            channel: "whatsapp",
+          },
+        }).catch(() => {
+          // Survey dispatch is best-effort; resolution should not fail.
+        });
+      }
     },
     onError: (_e, _v, ctx) => {
       ctx?.restoreRow?.();
@@ -1248,11 +1302,14 @@ export function useMarkAsRead() {
             "assigned_to" | "is_archived" | "status" | "channel" | "channel_account_id" | "metadata"
           >
         | undefined = optimisticConversation;
-      const listCaches = qc.getQueriesData<any>({ queryKey: ["conversations", workspaceId] });
+      const listCaches = qc.getQueriesData<ConversationCacheData>({
+        queryKey: ["conversations", workspaceId],
+      });
       for (const [, data] of listCaches) {
-        const pages = data?.pages ?? (Array.isArray(data) ? [data] : []);
+        if (!data) continue;
+        const pages = "pages" in data ? data.pages : Array.isArray(data) ? [data] : [];
         for (const page of pages) {
-          const hit = (page ?? []).find((c: any) => c?.id === conversationId);
+          const hit = (page ?? []).find((c) => c?.id === conversationId);
           if (hit) {
             if (typeof hit.unread_count === "number")
               prevUnread = Math.max(prevUnread, hit.unread_count);
@@ -1264,14 +1321,17 @@ export function useMarkAsRead() {
       }
 
       // Optimistically zero out unread on cached conversation rows.
-      qc.setQueriesData<any>({ queryKey: ["conversations", workspaceId] }, (data: any) => {
-        if (!data) return data;
-        const patch = (arr: any[]) =>
-          (arr ?? []).map((c) => (c?.id === conversationId ? { ...c, unread_count: 0 } : c));
-        if (data.pages) return { ...data, pages: data.pages.map(patch) };
-        if (Array.isArray(data)) return patch(data);
-        return data;
-      });
+      qc.setQueriesData<ConversationCacheData>(
+        { queryKey: ["conversations", workspaceId] },
+        (data) => {
+          if (!data) return data;
+          const patch = (arr: ConversationRow[]) =>
+            (arr ?? []).map((c) => (c?.id === conversationId ? { ...c, unread_count: 0 } : c));
+          if ("pages" in data) return { ...data, pages: data.pages.map(patch) };
+          if (Array.isArray(data)) return patch(data);
+          return data;
+        },
+      );
 
       // Optimistically decrement counts.
       if (prevUnread > 0) {

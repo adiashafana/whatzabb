@@ -26,6 +26,7 @@ export default defineConfig(({ command, mode }) => {
       "SESSION_SECRET",
       "GEMINI_API_KEY",
       "WIDGET_SIGNING_SECRET",
+      "INTERNAL_CRON_TOKEN",
     ]);
     for (const key of [
       "APP_USER_CONNECTION_KEY_SECRET",
@@ -33,6 +34,7 @@ export default defineConfig(({ command, mode }) => {
       "SESSION_SECRET",
       "GEMINI_API_KEY",
       "WIDGET_SIGNING_SECRET",
+      "INTERNAL_CRON_TOKEN",
     ] as const) {
       if (!process.env[key] && env[key]) process.env[key] = env[key];
     }

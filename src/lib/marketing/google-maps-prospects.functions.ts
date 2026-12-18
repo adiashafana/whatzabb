@@ -36,6 +36,15 @@ const placeSchema = z.object({
 });
 
 const searchResponseSchema = z.object({ places: z.array(placeSchema).optional() });
+const googlePlacesErrorSchema = z.object({
+  error: z
+    .object({
+      code: z.number().optional(),
+      message: z.string().optional(),
+      status: z.string().optional(),
+    })
+    .passthrough(),
+});
 
 async function assertWorkspaceMember(
   supabase: SupabaseClient<Database>,
@@ -85,8 +94,30 @@ export const searchGoogleMapsPlaces = createServerFn({ method: "POST" })
     }
 
     if (!response.ok) {
+      const errorBody = await response.text();
+      let errorPayload: unknown;
+      if (errorBody) {
+        try {
+          errorPayload = JSON.parse(errorBody);
+        } catch (error) {
+          if (!(error instanceof SyntaxError)) throw error;
+        }
+      }
+
+      const googleError = googlePlacesErrorSchema.safeParse(errorPayload);
+      const details = googleError.success
+        ? [
+            googleError.data.error.status ??
+              (googleError.data.error.code ? `kode ${googleError.data.error.code}` : undefined),
+            googleError.data.error.message?.slice(0, 500),
+          ]
+            .filter(Boolean)
+            .join(": ")
+        : "";
       throw new Error(
-        `Google Places API gagal (${response.status}). Periksa API, billing, dan pembatasan API key.`,
+        details
+          ? `Google Places API gagal (${response.status}): ${details}`
+          : `Google Places API gagal (${response.status}). Periksa konfigurasi API, billing, dan pembatasan API key.`,
       );
     }
 

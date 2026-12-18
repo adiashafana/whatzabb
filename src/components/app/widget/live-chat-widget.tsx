@@ -36,6 +36,11 @@ import { useBrandName } from "@/hooks/use-brand-name";
 import { FormattedText } from "@/components/app/inbox/formatted-text";
 import { LinkPreviewCard, type LinkPreviewData } from "@/components/app/inbox/link-preview-card";
 import { extractFirstUrl } from "@/lib/inbox/rich-text";
+import {
+  GOOGLE_REVIEW_COOLDOWN_MS,
+  googleReviewCooldownKey,
+  isGoogleReviewEligible,
+} from "@/lib/widget/google-review";
 
 interface WidgetAttachment {
   url: string;
@@ -77,12 +82,20 @@ interface WidgetStatus {
 
 interface Props {
   chatbotId: string;
+  widgetId?: string;
   accent?: string;
   compact?: boolean;
   isMaximized?: boolean;
   isMinimized?: boolean;
   onToggleMaximize?: () => void;
   onClose?: () => void;
+  googleReview?: {
+    enabled: boolean;
+    url: string | null;
+    minRating: number;
+    promptText: string;
+    buttonText: string;
+  };
 }
 
 const STORAGE_PREFIX = "wacrm.widget.";
@@ -129,6 +142,25 @@ function outboxKey(chatbotId: string) {
   return `${OUTBOX_PREFIX}${chatbotId}`;
 }
 
+function wasGoogleReviewRecentlyShown(widgetId: string): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const shownAt = Number(window.localStorage.getItem(googleReviewCooldownKey(widgetId)));
+    return Number.isFinite(shownAt) && Date.now() - shownAt < GOOGLE_REVIEW_COOLDOWN_MS;
+  } catch {
+    return false;
+  }
+}
+
+function markGoogleReviewShown(widgetId: string) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(googleReviewCooldownKey(widgetId), String(Date.now()));
+  } catch {
+    // Storage may be unavailable in privacy mode; the prompt remains usable.
+  }
+}
+
 interface OutboxItem {
   id: string;
   text: string;
@@ -149,7 +181,9 @@ function writeSession(chatbotId: string, data: { sessionId: string; visitorToken
   try {
     if (data) window.localStorage.setItem(keyFor(chatbotId), JSON.stringify(data));
     else window.localStorage.removeItem(keyFor(chatbotId));
-  } catch {}
+  } catch {
+    // Session persistence is optional if browser storage is unavailable.
+  }
 }
 function readOutbox(chatbotId: string): OutboxItem[] {
   if (typeof window === "undefined") return [];
@@ -163,7 +197,9 @@ function writeOutbox(chatbotId: string, items: OutboxItem[]) {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(outboxKey(chatbotId), JSON.stringify(items));
-  } catch {}
+  } catch {
+    // Queueing remains available in memory; it simply cannot survive a reload.
+  }
 }
 
 function formatBytes(n: number) {
@@ -199,7 +235,9 @@ function writeVisitor(chatbotId: string, v: VisitorIdentity | null) {
   try {
     if (v) window.localStorage.setItem(visitorKey(chatbotId), JSON.stringify(v));
     else window.localStorage.removeItem(visitorKey(chatbotId));
-  } catch {}
+  } catch {
+    // Visitor identity is optional when browser storage is unavailable.
+  }
 }
 
 /** Stable per-browser key so repeat visits map to a single visitor row. */
@@ -234,12 +272,14 @@ function isValidVisitor(v: VisitorIdentity | null): boolean {
 
 export function LiveChatWidget({
   chatbotId,
+  widgetId,
   accent = "#075E54",
   compact = false,
   isMaximized = false,
   isMinimized = false,
   onToggleMaximize,
   onClose,
+  googleReview,
 }: Props) {
   // Maximized spans the whole browser window, where full-bleed rows strand the
   // bubbles against opposite edges — keep the conversation in a readable column.
@@ -294,6 +334,7 @@ export function LiveChatWidget({
   const [ratingSubmitted, setRatingSubmitted] = useState(false);
   const [ratingComment, setRatingComment] = useState("");
   const [ratingOpen, setRatingOpen] = useState(false);
+  const [googleReviewEligible, setGoogleReviewEligible] = useState(false);
   // Pre-chat identity (required before a session can start)
   const [visitor, setVisitor] = useState<VisitorIdentity>(
     () => readVisitor(chatbotId) ?? { name: "", email: "", phone: "" },
@@ -767,6 +808,7 @@ export function LiveChatWidget({
     setRatingSubmitted(false);
     setRatingComment("");
     setRatingOpen(false);
+    setGoogleReviewEligible(false);
     setStatus("idle");
     setIdentified(isValidVisitor(readVisitor(chatbotId)));
     inputRef.current?.focus();
@@ -937,7 +979,9 @@ export function LiveChatWidget({
         mr.onstop = null;
         try {
           if (mr.state !== "inactive") mr.stop();
-        } catch {}
+        } catch {
+          // The recorder may already have stopped while the component was unmounting.
+        }
         mr.stream.getTracks().forEach((t) => t.stop());
         mediaRecorderRef.current = null;
       }
@@ -964,12 +1008,43 @@ export function LiveChatWidget({
             comment,
           }),
         });
+        if (widgetId) {
+          void fetch("/api/public/widget/beacon", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              widgetId,
+              event: "rating",
+              sessionId: session.sessionId,
+              rating: score,
+              metadata: { rating: score, comment: comment ?? null },
+            }),
+            keepalive: true,
+          }).catch(() => {});
+        }
       } catch {
         /* ignore */
       }
       setRatingSubmitted(true);
+      const recentlyShown = widgetId ? wasGoogleReviewRecentlyShown(widgetId) : false;
+      if (isGoogleReviewEligible(googleReview, score, recentlyShown)) {
+        setGoogleReviewEligible(true);
+        if (widgetId) {
+          markGoogleReviewShown(widgetId);
+          void fetch("/api/public/widget/beacon", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              widgetId,
+              event: "google_review_shown",
+              sessionId: session.sessionId,
+            }),
+            keepalive: true,
+          }).catch(() => {});
+        }
+      }
     },
-    [session],
+    [session, googleReview, widgetId],
   );
 
   const busy = status === "sending" || status === "typing";
@@ -1625,8 +1700,36 @@ export function LiveChatWidget({
         )}
 
         {ratingSubmitted && (
-          <div className="border-t border-border bg-emerald-50 px-4 py-2 text-center text-xs text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
-            Thanks for your feedback! ⭐
+          <div className="border-t border-border bg-emerald-50 px-4 py-3 text-center text-xs text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+            {googleReviewEligible && googleReview ? (
+              <div className="flex flex-col gap-2">
+                <span>{googleReview.promptText}</span>
+                <a
+                  href={googleReview.url ?? undefined}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mx-auto rounded-control px-4 py-2 text-sm font-semibold text-white no-underline"
+                  style={{ backgroundColor: accent }}
+                  onClick={() => {
+                    if (!widgetId) return;
+                    void fetch("/api/public/widget/beacon", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        widgetId,
+                        event: "google_review_clicked",
+                        sessionId: session?.sessionId,
+                      }),
+                      keepalive: true,
+                    }).catch(() => {});
+                  }}
+                >
+                  {googleReview.buttonText}
+                </a>
+              </div>
+            ) : (
+              <span>Thanks for your feedback! ⭐</span>
+            )}
           </div>
         )}
       </div>

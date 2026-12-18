@@ -99,16 +99,16 @@ export function WACRMChat() {
 
   const copy = (text: string, label: string) => {
     navigator.clipboard.writeText(text);
-    toast.success(`${label} copied`);
+    toast.success(`${label} berhasil disalin`);
   };
 
   return (
     <Card className="p-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="font-bold text-xl">Install snippet generator</h2>
+          <h2 className="font-bold text-xl">Pembuat kode pemasangan</h2>
           <p className="mt-1 text-muted-foreground text-sm">
-            Customize how the widget loads, then copy a snippet for your stack.
+            Atur cara widget dimuat, lalu salin kode yang sesuai dengan teknologi Anda.
           </p>
         </div>
       </div>
@@ -116,20 +116,20 @@ export function WACRMChat() {
       {/* Options */}
       <div className="mt-5 grid gap-4 rounded-control border bg-muted/30 p-4 md:grid-cols-2">
         <div>
-          <Label>Load strategy</Label>
+          <Label>Strategi pemuatan</Label>
           <Select value={strategy} onValueChange={(v) => setStrategy(v as LoadStrategy)}>
             <SelectTrigger className="mt-1">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="async">Async (recommended)</SelectItem>
-              <SelectItem value="defer">Defer</SelectItem>
-              <SelectItem value="sync">Blocking</SelectItem>
+              <SelectItem value="async">Asinkron (disarankan)</SelectItem>
+              <SelectItem value="defer">Tunda pemuatan</SelectItem>
+              <SelectItem value="sync">Sinkron (memblokir)</SelectItem>
             </SelectContent>
           </Select>
         </div>
         <div>
-          <Label>Locale override (optional)</Label>
+          <Label>Pengaturan bahasa (opsional)</Label>
           <Input
             className="mt-1"
             placeholder="en, es, no"
@@ -138,7 +138,7 @@ export function WACRMChat() {
           />
         </div>
         <div>
-          <Label>Mount selector (optional)</Label>
+          <Label>Selector pemasangan (opsional)</Label>
           <Input
             className="mt-1"
             placeholder="#chat-root"
@@ -147,7 +147,7 @@ export function WACRMChat() {
           />
         </div>
         <div>
-          <Label>Delay before showing (ms)</Label>
+          <Label>Jeda sebelum ditampilkan (ms)</Label>
           <Input
             className="mt-1"
             type="number"
@@ -159,9 +159,9 @@ export function WACRMChat() {
         </div>
         <div className="flex items-center justify-between rounded-control border bg-background p-3 md:col-span-2">
           <div>
-            <Label className="text-sm">Identify signed-in users</Label>
+            <Label className="text-sm">Identifikasi pengguna yang masuk</Label>
             <p className="text-muted-foreground text-xs">
-              Attach a user object so agents see who is chatting.
+              Sertakan data pengguna agar agen mengetahui siapa yang sedang mengobrol.
             </p>
           </div>
           <Switch checked={identify} onCheckedChange={setIdentify} />
@@ -181,7 +181,7 @@ export function WACRMChat() {
             <Code2 className="mr-2 size-4" /> React
           </TabsTrigger>
           <TabsTrigger value="config">
-            <FileJson className="mr-2 size-4" /> Config
+            <FileJson className="mr-2 size-4" /> Konfigurasi
           </TabsTrigger>
           <TabsTrigger value="beacon">
             <Radio className="mr-2 size-4" /> Beacon
@@ -190,51 +190,51 @@ export function WACRMChat() {
 
         <TabsContent value="html" className="mt-4">
           <p className="text-muted-foreground text-sm">
-            Paste this before <code>&lt;/body&gt;</code>.
+            Tempel sebelum <code>&lt;/body&gt;</code>.
           </p>
-          <SnippetBlock code={htmlSnippet} onCopy={() => copy(htmlSnippet, "HTML snippet")} />
+          <SnippetBlock code={htmlSnippet} onCopy={() => copy(htmlSnippet, "Kode HTML")} />
         </TabsContent>
 
         <TabsContent value="npm" className="mt-4">
           <p className="text-muted-foreground text-sm">
-            For bundled apps that ship the widget as a module.
+            Untuk aplikasi bundel yang menggunakan widget sebagai modul.
           </p>
-          <SnippetBlock code={npmSnippet} onCopy={() => copy(npmSnippet, "NPM snippet")} />
+          <SnippetBlock code={npmSnippet} onCopy={() => copy(npmSnippet, "Kode NPM")} />
         </TabsContent>
 
         <TabsContent value="react" className="mt-4">
           <p className="text-muted-foreground text-sm">
-            Drop-in component for React / Next.js apps.
+            Komponen siap pakai untuk aplikasi React / Next.js.
           </p>
-          <SnippetBlock code={reactSnippet} onCopy={() => copy(reactSnippet, "React snippet")} />
+          <SnippetBlock code={reactSnippet} onCopy={() => copy(reactSnippet, "Kode React")} />
         </TabsContent>
 
         <TabsContent value="config" className="mt-4">
           <p className="text-muted-foreground text-sm">
-            Static config JSON returned by{" "}
+            Konfigurasi JSON statis yang dikembalikan oleh{" "}
             <code className="rounded bg-muted px-1">{configUrl}</code>.
           </p>
-          <SnippetBlock code={configJson} onCopy={() => copy(configJson, "Config JSON")} />
+          <SnippetBlock code={configJson} onCopy={() => copy(configJson, "JSON konfigurasi")} />
           <div className="mt-2 flex gap-2">
-            <Button size="sm" variant="outline" onClick={() => copy(configUrl, "Config URL")}>
-              <Copy className="mr-2 size-4" /> Copy config URL
+            <Button size="sm" variant="outline" onClick={() => copy(configUrl, "URL konfigurasi")}>
+              <Copy className="mr-2 size-4" /> Salin URL konfigurasi
             </Button>
           </div>
         </TabsContent>
 
         <TabsContent value="beacon" className="mt-4">
           <p className="text-muted-foreground text-sm">
-            Server-side analytics endpoint. POST events from any backend.
+            Endpoint analitik sisi server. Kirim event dengan metode POST dari backend mana pun.
           </p>
           <div className="mt-2 flex items-center gap-2">
             <Input readOnly value={beaconUrl} className="font-mono text-xs" />
-            <Button size="sm" variant="outline" onClick={() => copy(beaconUrl, "Beacon URL")}>
-              <Copy className="mr-2 size-4" /> Copy
+            <Button size="sm" variant="outline" onClick={() => copy(beaconUrl, "URL Beacon")}>
+              <Copy className="mr-2 size-4" /> Salin
             </Button>
           </div>
           <div className="mt-3">
-            <Label className="text-xs">Example (cURL)</Label>
-            <SnippetBlock code={beaconCurl} onCopy={() => copy(beaconCurl, "Beacon example")} />
+            <Label className="text-xs">Contoh (cURL)</Label>
+            <SnippetBlock code={beaconCurl} onCopy={() => copy(beaconCurl, "Contoh Beacon")} />
           </div>
         </TabsContent>
       </Tabs>
@@ -249,7 +249,7 @@ function SnippetBlock({ code, onCopy }: { code: string; onCopy: () => void }) {
         {code}
       </pre>
       <Button size="sm" variant="secondary" className="absolute right-2 top-2" onClick={onCopy}>
-        <Copy className="mr-2 size-3.5" /> Copy
+        <Copy className="mr-2 size-3.5" /> Salin
       </Button>
     </div>
   );

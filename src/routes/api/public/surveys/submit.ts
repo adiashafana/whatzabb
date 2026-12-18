@@ -38,7 +38,7 @@ export const Route = createFileRoute("/api/public/surveys/submit")({
         const { data: survey, error } = await sbAny(supabaseAdmin)
           .from("csat_surveys")
           .select(
-            "id, workspace_id, survey_type, follow_up_survey_id, thank_you_message, is_active",
+            "id, workspace_id, survey_type, follow_up_survey_id, thank_you_message, is_active, automation_config",
           )
           .eq("public_token", parsed.data.public_token)
           .maybeSingle();
@@ -55,6 +55,7 @@ export const Route = createFileRoute("/api/public/surveys/submit")({
           follow_up_survey_id: string | null;
           thank_you_message: string | null;
           is_active: boolean;
+          automation_config: Record<string, unknown> | null;
         };
         if (!s.is_active) {
           return new Response(JSON.stringify({ error: "Survey closed" }), {
@@ -149,11 +150,51 @@ export const Route = createFileRoute("/api/public/surveys/submit")({
           });
         }
 
+        const googleReview = s.automation_config?.googleReview as
+          { enabled?: boolean; url?: string; minRating?: number } | undefined;
+        const rating = parsed.data.rating ?? parsed.data.nps_score ?? null;
+        const eligible =
+          googleReview?.enabled === true &&
+          typeof googleReview.url === "string" &&
+          /^https:\/\/[^"'\s]+/i.test(googleReview.url) &&
+          typeof rating === "number" &&
+          rating >= (googleReview.minRating ?? 4);
+
+        if (parsed.data.response_token) {
+          const { data: submittedRow } = await sbAny(supabaseAdmin)
+            .from("csat_responses")
+            .select("id, metadata")
+            .eq("response_token", parsed.data.response_token)
+            .eq("workspace_id", s.workspace_id)
+            .maybeSingle();
+          if (submittedRow) {
+            const currentMetadata =
+              typeof (submittedRow as { metadata?: unknown }).metadata === "object" &&
+              (submittedRow as { metadata?: unknown }).metadata !== null
+                ? (submittedRow as { metadata: Record<string, unknown> }).metadata
+                : {};
+            await sbAny(supabaseAdmin)
+              .from("csat_responses")
+              .update({
+                metadata: {
+                  ...currentMetadata,
+                  status: "submitted",
+                  submitted_at: new Date().toISOString(),
+                  google_review_shown: eligible,
+                  google_review_url: eligible ? googleReview.url : null,
+                },
+              } as never)
+              .eq("response_token", parsed.data.response_token)
+              .eq("workspace_id", s.workspace_id);
+          }
+        }
+
         return new Response(
           JSON.stringify({
             ok: true,
             thank_you: s.thank_you_message ?? "Thanks for your feedback!",
             follow_up_survey_id: s.follow_up_survey_id,
+            google_review_url: eligible ? googleReview?.url : null,
           }),
           { status: 200, headers: { "content-type": "application/json" } },
         );

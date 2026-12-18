@@ -247,13 +247,16 @@ export function ActivityFormDialog({ open, onOpenChange, activity, defaults }: P
                 <SelectContent>
                   {STATUSES.map((s) => (
                     <SelectItem key={s} value={s}>
-                      {{
-                        planned: "Direncanakan",
-                        in_progress: "Sedang berlangsung",
-                        completed: "Selesai",
-                        cancelled: "Dibatalkan",
-                        no_show: "Tidak hadir",
-                      }[s]}
+                      {
+                        {
+                          planned: "Direncanakan",
+                          in_progress: "Sedang berlangsung",
+                          completed: "Selesai",
+                          cancelled: "Dibatalkan",
+                          no_show: "Tidak hadir",
+                          overdue: "Terlambat",
+                        }[s]
+                      }
                     </SelectItem>
                   ))}
                 </SelectContent>

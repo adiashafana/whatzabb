@@ -28,13 +28,13 @@ export function CampaignQueueNotice({
       className="rounded-control border border-warning/30 bg-warning/10 p-4 text-sm space-y-1"
     >
       <p className="font-medium">
-        This campaign has queued messages but no completed deliveries after 15 minutes.
+        Kampanye ini memiliki pesan dalam antrean tetapi belum ada pengiriman selesai setelah 15 menit.
       </p>
       <p>
-        Check the Deliveries tab for errors. An administrator should verify the dispatcher schedule,
-        server logs, and release readiness; missing cron jobs, unapplied database updates, or a
-        mismatched cron token can prevent progress. Messages will remain queued until delivery
-        resumes.
+        Periksa tab Pengiriman untuk melihat kesalahan. Administrator perlu memverifikasi jadwal
+        dispatcher, log server, dan kesiapan rilis. Tugas cron yang hilang, pembaruan basis data
+        yang belum diterapkan, atau token cron yang tidak cocok dapat menghentikan proses.
+        Pesan akan tetap dalam antrean hingga pengiriman dilanjutkan.
       </p>
     </div>
   );

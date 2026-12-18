@@ -38,6 +38,7 @@ export type PlatformAuthConfig = {
   requireMfa: boolean;
   google: boolean;
   apple: boolean;
+  facebook: boolean;
   magicLink: boolean;
   samlSso: boolean;
 };
@@ -120,6 +121,7 @@ export const PLATFORM_RUNTIME_FALLBACK: PlatformRuntimeConfig = {
     requireMfa: false,
     google: true,
     apple: false,
+    facebook: false,
     magicLink: false,
     samlSso: false,
   },
@@ -253,6 +255,7 @@ export const getPlatformRuntimeConfig = createServerFn({ method: "GET" }).handle
         requireMfa: bool(a["require_mfa"], fb.auth.requireMfa),
         google: bool(a["enable_google"], fb.auth.google),
         apple: bool(a["enable_apple"], fb.auth.apple),
+        facebook: bool(a["enable_facebook"], fb.auth.facebook),
         magicLink: bool(a["enable_magic_link"], fb.auth.magicLink),
         samlSso: bool(a["enable_saml_sso"], fb.auth.samlSso),
       },

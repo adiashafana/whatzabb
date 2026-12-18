@@ -136,7 +136,7 @@ type BotRow = {
 };
 
 function BuilderInner({ botId }: { botId: string }) {
-  const fmtZoned = useZonedDateFormatter();
+  const fmtZoned = useZonedDateFormatter("id-ID");
   const qc = useQueryClient();
   const rf = useReactFlow();
   const wrapperRef = React.useRef<HTMLDivElement>(null);
@@ -213,7 +213,7 @@ function BuilderInner({ botId }: { botId: string }) {
         .update({ flow: history.state as unknown as never })
         .eq("id", botId);
       setSaveState(error ? "error" : "saved");
-      if (error) toast.error("Autosave failed");
+      if (error) toast.error("Simpan otomatis gagal");
     }, 900);
     return () => clearTimeout(t);
   }, [history.state, botId]);
@@ -239,7 +239,7 @@ function BuilderInner({ botId }: { botId: string }) {
         history.redo();
       } else if (mod && e.key.toLowerCase() === "c" && selectedNode) {
         clipboard.current = selectedNode;
-        toast.success("Node copied");
+        toast.success("Simpul disalin");
       } else if (mod && e.key.toLowerCase() === "v" && clipboard.current) {
         const src = clipboard.current;
         const copy: ChatbotNode = {
@@ -385,7 +385,7 @@ function BuilderInner({ botId }: { botId: string }) {
     }));
     history.commit({ nodes: newNodes, edges: newEdges });
     setShowTemplates(false);
-    toast.success(`Applied "${t.name}"`);
+    toast.success(`Templat "${t.name}" diterapkan`);
   };
 
   const publishMutation = useMutation({
@@ -407,7 +407,7 @@ function BuilderInner({ botId }: { botId: string }) {
       return nextVersion;
     },
     onSuccess: (v) => {
-      toast.success(`Published v${v}`);
+      toast.success(`Versi v${v} dipublikasikan`);
       qc.invalidateQueries({ queryKey: ["chatbot-versions", botId] });
       qc.invalidateQueries({ queryKey: ["chatbot", botId] });
     },
@@ -425,13 +425,13 @@ function BuilderInner({ botId }: { botId: string }) {
           workspace_id: bot.workspace_id,
           version: nextVersion,
           flow: history.state as unknown as never,
-          label: `Snapshot v${nextVersion}`,
+          label: `Versi tersimpan v${nextVersion}`,
         });
       if (error) throw error;
       return nextVersion;
     },
     onSuccess: () => {
-      toast.success("Snapshot saved");
+      toast.success("Snapshot disimpan");
       qc.invalidateQueries({ queryKey: ["chatbot-versions", botId] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -444,11 +444,11 @@ function BuilderInner({ botId }: { botId: string }) {
       .eq("id", versionId)
       .single();
     if (error || !data) {
-      toast.error("Failed to restore");
+      toast.error("Gagal memulihkan versi");
       return;
     }
     history.commit(data.flow as unknown as ChatbotFlow);
-    toast.success(`Restored v${data.version}`);
+    toast.success(`Versi v${data.version} dipulihkan`);
     setShowVersions(false);
   };
 
@@ -469,7 +469,7 @@ function BuilderInner({ botId }: { botId: string }) {
       return data.id as string;
     },
     onSuccess: (newId) => {
-      toast.success("Cloned");
+      toast.success("Chatbot berhasil diduplikasi");
       window.location.href = `/chatbots/${newId}/builder`;
     },
     onError: (e: Error) => toast.error(e.message),
@@ -489,11 +489,11 @@ function BuilderInner({ botId }: { botId: string }) {
     reader.onload = () => {
       try {
         const parsed = JSON.parse(reader.result as string) as ChatbotFlow;
-        if (!parsed.nodes || !parsed.edges) throw new Error("Invalid file");
+        if (!parsed.nodes || !parsed.edges) throw new Error("Berkas tidak valid");
         history.commit(parsed);
-        toast.success("Imported");
+        toast.success("Alur berhasil diimpor");
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Import failed");
+        toast.error(e instanceof Error ? e.message : "Gagal mengimpor alur");
       }
     };
     reader.readAsText(file);
@@ -515,13 +515,13 @@ function BuilderInner({ botId }: { botId: string }) {
           to="/chatbots/$botId"
           params={{ botId }}
           className="p-1.5 rounded-control hover:bg-muted"
-          aria-label="Back"
+          aria-label="Kembali"
         >
           <ArrowLeft className="w-4 h-4" />
         </Link>
         <div className="text-sm font-semibold truncate max-w-[220px]">{bot.name}</div>
         <span className="text-[11px] rounded-control border border-border px-1.5 py-0.5 text-muted-foreground">
-          {bot.status}
+          {bot.status === "active" ? "Aktif" : bot.status === "draft" ? "Draf" : bot.status}
         </span>
         <SaveIndicator state={saveState} />
 
@@ -529,13 +529,13 @@ function BuilderInner({ botId }: { botId: string }) {
           <ToolbarBtn
             onClick={history.undo}
             icon={<Undo2 className="w-3.5 h-3.5" />}
-            label="Undo"
+            label="Urungkan"
             hotkey="⌘Z"
           />
           <ToolbarBtn
             onClick={history.redo}
             icon={<Redo2 className="w-3.5 h-3.5" />}
-            label="Redo"
+            label="Ulangi"
             hotkey="⌘⇧Z"
           />
           <div className="w-px h-5 bg-border mx-1" />
@@ -553,8 +553,8 @@ function BuilderInner({ botId }: { botId: string }) {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
-                aria-label="More actions"
-                title="More actions"
+                aria-label="Tindakan lainnya"
+                title="Tindakan lainnya"
                 className="inline-flex items-center px-2 py-1.5 rounded-control hover:bg-muted text-muted-foreground hover:text-foreground transition"
               >
                 <MoreHorizontal className="w-4 h-4" />
@@ -562,22 +562,22 @@ function BuilderInner({ botId }: { botId: string }) {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
               <DropdownMenuItem onSelect={() => setShowTemplates(true)}>
-                <LayoutTemplate className="w-3.5 h-3.5 mr-2" /> Templates
+                <LayoutTemplate className="w-3.5 h-3.5 mr-2" /> Templat
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => setShowVersions(true)}>
-                <History className="w-3.5 h-3.5 mr-2" /> History
+                <History className="w-3.5 h-3.5 mr-2" /> Riwayat
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => saveVersion.mutate()}>
-                <Save className="w-3.5 h-3.5 mr-2" /> Snapshot
+                <Save className="w-3.5 h-3.5 mr-2" /> Simpan versi
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={exportJson}>
-                <Download className="w-3.5 h-3.5 mr-2" /> Export
+                <Download className="w-3.5 h-3.5 mr-2" /> Ekspor
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => fileInputRef.current?.click()}>
-                <Upload className="w-3.5 h-3.5 mr-2" /> Import
+                <Upload className="w-3.5 h-3.5 mr-2" /> Impor
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => cloneBot.mutate()}>
-                <CopyIcon className="w-3.5 h-3.5 mr-2" /> Clone
+                <CopyIcon className="w-3.5 h-3.5 mr-2" /> Duplikat
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -588,7 +588,7 @@ function BuilderInner({ botId }: { botId: string }) {
             disabled={errorCount > 0}
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-control border border-border bg-surface text-xs font-medium hover:bg-muted disabled:opacity-50 transition"
           >
-            <Play className="w-3.5 h-3.5" /> Test
+            <Play className="w-3.5 h-3.5" /> Uji
           </button>
           <button
             onClick={() => publishMutation.mutate()}
@@ -600,7 +600,7 @@ function BuilderInner({ botId }: { botId: string }) {
             ) : (
               <Rocket className="w-3.5 h-3.5" />
             )}
-            Publish
+            Publikasikan
           </button>
         </div>
       </div>
@@ -660,12 +660,12 @@ function BuilderInner({ botId }: { botId: string }) {
             {history.state.nodes.length === 0 && (
               <Panel position="top-center" className="mt-16">
                 <div className="rounded-control border border-dashed border-border bg-surface/80 backdrop-blur px-5 py-4 text-center shadow-sm">
-                  <div className="text-sm font-semibold">Start building your chatbot</div>
+                  <div className="text-sm font-semibold">Mulai buat chatbot Anda</div>
                   <div className="text-xs text-muted-foreground mt-1">
-                    Drag a node from the left or pick a template.
+                    Seret simpul dari panel kiri atau pilih templat.
                   </div>
                   <Button size="sm" className="mt-3" onClick={() => setShowTemplates(true)}>
-                    <LayoutTemplate className="w-3.5 h-3.5 " /> Browse templates
+                    <LayoutTemplate className="w-3.5 h-3.5 " /> Lihat templat
                   </Button>
                 </div>
               </Panel>
@@ -681,7 +681,7 @@ function BuilderInner({ botId }: { botId: string }) {
                   ) : (
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
                   )}
-                  {errorCount} errors · {warnCount} warnings
+                  {errorCount} kesalahan · {warnCount} peringatan
                 </summary>
                 <ScrollArea
                   type="hover"
@@ -730,7 +730,7 @@ function BuilderInner({ botId }: { botId: string }) {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="h-12 border-b border-border flex items-center px-4">
-              <div className="text-sm font-semibold flex-1">Version history</div>
+              <div className="text-sm font-semibold flex-1">Riwayat versi</div>
               <button onClick={() => setShowVersions(false)} className="p-1 rounded hover:bg-muted">
                 <X className="w-4 h-4" />
               </button>
@@ -744,12 +744,12 @@ function BuilderInner({ botId }: { botId: string }) {
                         v{v.version}
                         {v.published && (
                           <span className="text-[11px] px-1.5 py-0.5 rounded-control bg-emerald-500/10 text-emerald-600 border border-emerald-500/30">
-                            Published
+                            Dipublikasikan
                           </span>
                         )}
                       </div>
                       <div className="text-xs text-muted-foreground">
-                        {v.label ?? "Snapshot"} ·{" "}
+                        {v.label ?? "Versi tersimpan"} ·{" "}
                         {fmtZoned(new Date(v.created_at), {
                           dateStyle: "medium",
                           timeStyle: "short",
@@ -757,13 +757,13 @@ function BuilderInner({ botId }: { botId: string }) {
                       </div>
                     </div>
                     <Button size="sm" variant="outline" onClick={() => restoreVersion(v.id)}>
-                      Restore
+                      Pulihkan
                     </Button>
                   </div>
                 ))}
                 {(versionsQ.data ?? []).length === 0 && (
                   <div className="p-8 text-center text-xs text-muted-foreground">
-                    No snapshots yet.
+                    Belum ada snapshot.
                   </div>
                 )}
               </div>
@@ -812,7 +812,7 @@ function ValidationBadge({ errors, warnings }: { errors: number; warnings: numbe
       className={`text-[11px] rounded-control px-2 py-0.5 flex items-center gap-1 border ${errors > 0 ? "bg-destructive/10 text-destructive border-destructive/30" : "bg-amber-500/10 text-amber-600 border-amber-500/30"}`}
     >
       <AlertTriangle className="w-3 h-3" />{" "}
-      {errors > 0 ? `${errors} errors` : `${warnings} warnings`}
+      {errors > 0 ? `${errors} kesalahan` : `${warnings} peringatan`}
     </span>
   );
 }
@@ -822,13 +822,17 @@ function SaveIndicator({ state }: { state: "idle" | "saving" | "saved" | "error"
   const map = {
     saving: {
       icon: <Loader2 className="w-3 h-3 animate-spin" />,
-      text: "Saving",
+      text: "Menyimpan",
       cls: "text-muted-foreground",
     },
-    saved: { icon: <CheckCircle2 className="w-3 h-3" />, text: "Saved", cls: "text-emerald-600" },
+    saved: {
+      icon: <CheckCircle2 className="w-3 h-3" />,
+      text: "Tersimpan",
+      cls: "text-emerald-600",
+    },
     error: {
       icon: <AlertTriangle className="w-3 h-3" />,
-      text: "Save failed",
+      text: "Gagal menyimpan",
       cls: "text-destructive",
     },
   } as const;

@@ -1,4 +1,13 @@
 -- 1) Merge any pre-existing duplicate threads onto the oldest row.
+CREATE TABLE IF NOT EXISTS public.conversations_dedupe_archive_20260802 AS
+  SELECT c.*, NULL::uuid AS archive_merge_target_id, now() AS archived_at
+  FROM public.conversations c
+  WHERE false;
+
+ALTER TABLE public.conversations_dedupe_archive_20260802 ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.conversations_dedupe_archive_20260802 FROM anon, authenticated;
+GRANT ALL ON public.conversations_dedupe_archive_20260802 TO service_role;
+
 DO $$
 DECLARE
   keeper uuid;
@@ -27,6 +36,11 @@ BEGIN
         AND external_conversation_id = grp.external_conversation_id
         AND id <> keeper
     LOOP
+      INSERT INTO public.conversations_dedupe_archive_20260802
+      SELECT d.*, keeper, now()
+      FROM public.conversations d
+      WHERE d.id = dup;
+
       UPDATE public.messages SET conversation_id = keeper WHERE conversation_id = dup;
       UPDATE public.conversations k
         SET unread_count = COALESCE(k.unread_count,0) + COALESCE(d.unread_count,0),

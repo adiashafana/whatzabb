@@ -1,10 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery } from "@tanstack/react-query";
-import { agentRatings } from "@/lib/satisfaction/satisfaction.functions";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  agentRatings,
+  createAgentRatingsDemoData,
+} from "@/lib/satisfaction/satisfaction.functions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -13,6 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useState } from "react";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/satisfaction/agents")({
   component: AgentsPage,
@@ -21,9 +26,25 @@ export const Route = createFileRoute("/_authenticated/satisfaction/agents")({
 function AgentsPage() {
   const [days, setDays] = useState(30);
   const fn = useServerFn(agentRatings);
+  const createDemoFn = useServerFn(createAgentRatingsDemoData);
+  const queryClient = useQueryClient();
+  const [demoCreated, setDemoCreated] = useState(false);
   const { data = [] } = useQuery({
     queryKey: ["satisfaction-agents", days],
     queryFn: () => fn({ data: { days } }),
+  });
+  const createDemo = useMutation({
+    mutationFn: () => createDemoFn({ data: {} }),
+    onSuccess: (result) => {
+      setDemoCreated(true);
+      if (result.created > 0) {
+        toast.success(`${result.created} respons contoh penilaian agen berhasil dibuat`);
+      } else {
+        toast.info("Data contoh penilaian agen sudah tersedia");
+      }
+      queryClient.invalidateQueries({ queryKey: ["satisfaction-agents"] });
+    },
+    onError: (error) => toast.error(error.message),
   });
   const list = data as unknown as Array<{
     agent_id: string;
@@ -54,8 +75,20 @@ function AgentsPage() {
         </Select>
       </div>
       <Card>
-        <CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between gap-3">
           <CardTitle className="text-base">Leaderboard</CardTitle>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={demoCreated || createDemo.isPending}
+            onClick={() => createDemo.mutate()}
+          >
+            {demoCreated
+              ? "Data contoh sudah dibuat"
+              : createDemo.isPending
+                ? "Membuat data..."
+                : "Buat data contoh"}
+          </Button>
         </CardHeader>
         <CardContent className="p-0">
           <table className="w-full text-sm">

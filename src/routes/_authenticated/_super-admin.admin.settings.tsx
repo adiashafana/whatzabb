@@ -1551,6 +1551,11 @@ function AuthPanel() {
           onChange={(v) => patch({ enable_apple: v })}
         />
         <ToggleRow
+          label="Enable Facebook OAuth"
+          checked={d.enable_facebook ?? false}
+          onChange={(v) => patch({ enable_facebook: v })}
+        />
+        <ToggleRow
           label="Enable SAML SSO"
           checked={d.enable_saml_sso ?? false}
           onChange={(v) => patch({ enable_saml_sso: v })}

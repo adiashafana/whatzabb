@@ -22,7 +22,7 @@ export function ChatbotNodeInspector({ node, onChange, onDelete, onDuplicate, on
   if (!node) {
     return (
       <div className="w-80 border-l border-border bg-surface shrink-0 flex items-center justify-center text-xs text-muted-foreground p-6 text-center">
-        Select a node to edit its properties.
+        Pilih simpul untuk mengubah propertinya.
       </div>
     );
   }
@@ -44,7 +44,7 @@ export function ChatbotNodeInspector({ node, onChange, onDelete, onDuplicate, on
             className="font-semibold border-none shadow-none focus-visible:ring-0"
           />
         </div>
-        <button onClick={onClose} className="p-1 rounded hover:bg-muted" aria-label="Close">
+        <button onClick={onClose} className="p-1 rounded hover:bg-muted" aria-label="Tutup">
           <X className="w-4 h-4" />
         </button>
       </div>
@@ -52,7 +52,7 @@ export function ChatbotNodeInspector({ node, onChange, onDelete, onDuplicate, on
       <ScrollArea type="hover" className="flex-1 min-h-0">
         <div className="p-4 space-y-4 text-sm">
           {node.type === "message" && (
-            <Field label="Message text">
+            <Field label="Teks pesan">
               <RichTextarea
                 rows={4}
                 value={(node.config.text as string) ?? ""}
@@ -62,14 +62,14 @@ export function ChatbotNodeInspector({ node, onChange, onDelete, onDuplicate, on
           )}
           {node.type === "question" && (
             <>
-              <Field label="Question">
+              <Field label="Pertanyaan">
                 <RichTextarea
                   rows={3}
                   value={(node.config.text as string) ?? ""}
                   onChange={(v) => setCfg({ text: v })}
                 />
               </Field>
-              <Field label="Save reply to variable">
+              <Field label="Simpan balasan ke variabel">
                 <Input
                   value={(node.config.variable as string) ?? ""}
                   onChange={(e) => setCfg({ variable: e.target.value })}
@@ -80,7 +80,7 @@ export function ChatbotNodeInspector({ node, onChange, onDelete, onDuplicate, on
           )}
           {node.type === "condition" && (
             <>
-              <Field label="Variable">
+              <Field label="Variabel">
                 <Input
                   value={(node.config.variable as string) ?? ""}
                   onChange={(e) => setCfg({ variable: e.target.value })}
@@ -92,14 +92,14 @@ export function ChatbotNodeInspector({ node, onChange, onDelete, onDuplicate, on
                   value={(node.config.operator as string) ?? "equals"}
                   onChange={(e) => setCfg({ operator: e.target.value })}
                 >
-                  <option value="equals">equals</option>
-                  <option value="not_equals">not equals</option>
-                  <option value="contains">contains</option>
-                  <option value="starts_with">starts with</option>
-                  <option value="exists">exists</option>
+                  <option value="equals">sama dengan</option>
+                  <option value="not_equals">tidak sama dengan</option>
+                  <option value="contains">berisi</option>
+                  <option value="starts_with">diawali dengan</option>
+                  <option value="exists">tersedia</option>
                 </select>
               </Field>
-              <Field label="Value">
+              <Field label="Nilai">
                 <Input
                   value={(node.config.value as string) ?? ""}
                   onChange={(e) => setCfg({ value: e.target.value })}
@@ -109,7 +109,7 @@ export function ChatbotNodeInspector({ node, onChange, onDelete, onDuplicate, on
           )}
           {(node.type === "button" || node.type === "quick_reply") && (
             <>
-              <Field label="Prompt">
+              <Field label="Teks pengantar">
                 <RichTextarea
                   rows={2}
                   value={(node.config.text as string) ?? ""}
@@ -117,7 +117,7 @@ export function ChatbotNodeInspector({ node, onChange, onDelete, onDuplicate, on
                 />
               </Field>
               <ListEditor
-                label={node.type === "button" ? "Buttons" : "Quick replies"}
+                label={node.type === "button" ? "Tombol" : "Balasan cepat"}
                 items={
                   (node.config[node.type === "button" ? "buttons" : "replies"] as string[]) ?? []
                 }
@@ -144,7 +144,7 @@ export function ChatbotNodeInspector({ node, onChange, onDelete, onDuplicate, on
                 />
               </Field>
               <label className="flex items-center justify-between text-xs">
-                Use knowledge base (RAG)
+                Gunakan basis pengetahuan (RAG)
                 <Switch
                   checked={Boolean(node.config.useRag)}
                   onCheckedChange={(v) => setCfg({ useRag: v })}
@@ -161,7 +161,7 @@ export function ChatbotNodeInspector({ node, onChange, onDelete, onDuplicate, on
                   placeholder="https://"
                 />
               </Field>
-              <Field label="Method">
+              <Field label="Metode">
                 <select
                   className="w-full h-9 rounded-control border border-input bg-background px-2 text-sm"
                   value={(node.config.method as string) ?? "POST"}
@@ -173,7 +173,7 @@ export function ChatbotNodeInspector({ node, onChange, onDelete, onDuplicate, on
                   <option>DELETE</option>
                 </select>
               </Field>
-              <Field label="Body (JSON, optional)">
+              <Field label="Isi (JSON, opsional)">
                 <Textarea
                   rows={3}
                   value={(node.config.body as string) ?? ""}
@@ -184,7 +184,7 @@ export function ChatbotNodeInspector({ node, onChange, onDelete, onDuplicate, on
             </>
           )}
           {node.type === "delay" && (
-            <Field label="Seconds">
+            <Field label="Detik">
               <Input
                 type="number"
                 min={0}
@@ -194,7 +194,7 @@ export function ChatbotNodeInspector({ node, onChange, onDelete, onDuplicate, on
             </Field>
           )}
           {node.type === "transfer" && (
-            <Field label="Assign to team (optional)">
+            <Field label="Tugaskan ke tim (opsional)">
               <Input
                 value={(node.config.team as string) ?? ""}
                 onChange={(e) => setCfg({ team: e.target.value })}
@@ -203,14 +203,14 @@ export function ChatbotNodeInspector({ node, onChange, onDelete, onDuplicate, on
             </Field>
           )}
           {(node.type === "start" || node.type === "end") && (
-            <p className="text-xs text-muted-foreground">This node has no configuration.</p>
+            <p className="text-xs text-muted-foreground">Simpul ini tidak memiliki pengaturan.</p>
           )}
         </div>
       </ScrollArea>
 
       <div className="p-3 border-t border-border flex gap-2">
         <Button size="sm" variant="outline" className="flex-1" onClick={onDuplicate}>
-          <Copy className="w-3.5 h-3.5 " /> Duplicate
+          <Copy className="w-3.5 h-3.5 " /> Duplikat
         </Button>
         <Button
           size="sm"
@@ -218,7 +218,7 @@ export function ChatbotNodeInspector({ node, onChange, onDelete, onDuplicate, on
           className="flex-1 text-destructive hover:text-destructive"
           onClick={onDelete}
         >
-          <Trash2 className="w-3.5 h-3.5 " /> Delete
+          <Trash2 className="w-3.5 h-3.5 " /> Hapus
         </Button>
       </div>
     </div>
@@ -274,7 +274,7 @@ function ListEditor({
           className="w-full"
           onClick={() => onChange([...items, ""])}
         >
-          + Add
+          + Tambah
         </Button>
       )}
     </div>
@@ -290,12 +290,12 @@ function FormFieldsEditor({
 }) {
   return (
     <div className="space-y-2">
-      <Label className="text-xs">Form fields</Label>
+      <Label className="text-xs">Kolom formulir</Label>
       {fields.map((f, i) => (
         <div key={i} className="rounded-control border border-border p-2 space-y-1">
           <div className="flex gap-1">
             <Input
-              placeholder="Label"
+              placeholder="Label kolom"
               value={f.label}
               onChange={(e) => {
                 const n = [...fields];
@@ -344,7 +344,7 @@ function FormFieldsEditor({
         className="w-full"
         onClick={() => onChange([...fields, { label: "", key: "", type: "text" }])}
       >
-        + Add field
+        + Tambah kolom
       </Button>
     </div>
   );

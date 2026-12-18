@@ -801,13 +801,15 @@ function AppointmentsTab() {
               </div>
               <div className="flex items-center gap-2">
                 <Badge variant="outline" className="capitalize">
-                  {{
-                    confirmed: "Dikonfirmasi",
-                    pending: "Menunggu",
-                    cancelled: "Dibatalkan",
-                    completed: "Selesai",
-                    no_show: "Tidak hadir",
-                  }[a.status] ?? a.status}
+                  {
+                    ({
+                      confirmed: "Dikonfirmasi",
+                      pending: "Menunggu",
+                      cancelled: "Dibatalkan",
+                      completed: "Selesai",
+                      no_show: "Tidak hadir",
+                    } as Record<string, string>)[a.status] ?? a.status
+                  }
                 </Badge>
                 {["confirmed", "pending"].includes(a.status) && (
                   <>

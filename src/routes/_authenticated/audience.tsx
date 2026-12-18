@@ -21,6 +21,7 @@ import { AudienceFilterBuilder } from "@/components/app/audience/audience-filter
 import { AudienceResultsTable } from "@/components/app/audience/audience-results-table";
 import { AudienceBulkBar } from "@/components/app/audience/audience-bulk-bar";
 import { AudienceImportDialog } from "@/components/app/audience/audience-import-dialog";
+import { GoogleMapsProspectFinder } from "@/components/app/audience/google-maps-prospect-finder";
 import {
   EMPTY_FILTER,
   useAudienceContacts,
@@ -88,6 +89,8 @@ function AudiencePage() {
           />
           <Kpi label="Kontak ditemukan" value={total} icon={<UsersRound className="h-4 w-4" />} />
         </div>
+
+        <GoogleMapsProspectFinder />
 
         <div className="grid grid-cols-1 xl:grid-cols-[280px_1fr] gap-6">
           {/* Sidebar: saved audiences */}

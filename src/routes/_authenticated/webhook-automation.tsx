@@ -30,6 +30,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/webhook-automation")({
+  staticData: { breadcrumb: "Otomatisasi Webhook" },
   component: WebhookAutomationPage,
 });
 
@@ -67,7 +68,7 @@ function WebhookAutomationPage() {
   const { data: ws } = useCurrentWorkspace();
   const wsId = ws?.id ?? "workspace";
   const key = STORAGE_PREFIX + wsId;
-  const formatZoned = useZonedDateFormatter();
+  const formatZoned = useZonedDateFormatter("id-ID");
 
   const [items, setItems] = useState<WebhookAutomation[]>([]);
   const [query, setQuery] = useState("");
@@ -97,8 +98,8 @@ function WebhookAutomationPage() {
       {
         id: crypto.randomUUID(),
         code: "X6TgmQ",
-        name: "Shopify webhook",
-        description: "this is for shopify webhook",
+        name: "Webhook Shopify",
+        description: "Webhook untuk pesanan dan peristiwa Shopify",
         method: "POST",
         status: "active",
         createdAt: new Date().toISOString(),
@@ -106,8 +107,8 @@ function WebhookAutomationPage() {
       {
         id: crypto.randomUUID(),
         code: "IGaUVF",
-        name: "woocommerce",
-        description: "this is for woo order update",
+        name: "WooCommerce",
+        description: "Webhook untuk pembaruan pesanan WooCommerce",
         method: "POST",
         status: "active",
         createdAt: new Date().toISOString(),
@@ -137,7 +138,7 @@ function WebhookAutomationPage() {
 
   const create = () => {
     if (!name.trim()) {
-      toast.error("Name is required");
+      toast.error("Nama wajib diisi");
       return;
     }
     const w: WebhookAutomation = {
@@ -154,7 +155,7 @@ function WebhookAutomationPage() {
     setName("");
     setDescription("");
     setMethod("POST");
-    toast.success("Webhook automation created");
+    toast.success("Otomatisasi webhook berhasil dibuat");
     setDetail(w);
   };
 
@@ -165,36 +166,44 @@ function WebhookAutomationPage() {
         : x,
     );
     persist(next);
-    toast.success(w.status === "active" ? "Paused" : "Activated");
+    toast.success(w.status === "active" ? "Dijeda" : "Diaktifkan");
   };
 
   const remove = (w: WebhookAutomation) => {
-    if (!confirm(`Delete webhook "${w.name}"?`)) return;
+    if (!confirm(`Hapus webhook "${w.name}"?`)) return;
     persist(items.filter((x) => x.id !== w.id));
     if (detail?.id === w.id) setDetail(null);
-    toast.success("Webhook deleted");
+    toast.success("Webhook berhasil dihapus");
   };
 
   const copy = async (value: string, label: string) => {
     await navigator.clipboard.writeText(value);
     setCopied(label);
     setTimeout(() => setCopied(null), 1200);
-    toast.success(`${label} copied`);
+    toast.success(`${label} berhasil disalin`);
   };
 
   const urlFor = (w: WebhookAutomation) => `${PUBLIC_BASE}/${w.code}`;
+  const localizedName = (w: WebhookAutomation) =>
+    w.name === "Shopify webhook" ? "Webhook Shopify" : w.name === "woocommerce" ? "WooCommerce" : w.name;
+  const localizedDescription = (w: WebhookAutomation) =>
+    w.description === "this is for shopify webhook"
+      ? "Webhook untuk pesanan dan peristiwa Shopify"
+      : w.description === "this is for woo order update"
+        ? "Webhook untuk pembaruan pesanan WooCommerce"
+        : w.description;
 
   return (
     <>
       <AppTopbar
-        title="Webhook Automation"
-        subtitle="Automate flows triggered by webhooks"
+        title="Otomatisasi Webhook"
+        subtitle="Otomatiskan alur yang dipicu oleh webhook"
         actions={
           <button
             onClick={() => setCreateOpen(true)}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-control bg-primary text-primary-foreground text-sm font-medium hover:opacity-95"
           >
-            <Plus className="w-4 h-4" /> New Webhook
+            <Plus className="w-4 h-4" /> Webhook Baru
           </button>
         }
       />
@@ -203,16 +212,16 @@ function WebhookAutomationPage() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <Kpi label="Total" value={items.length} />
           <Kpi
-            label="Active"
+            label="Aktif"
             value={items.filter((w) => w.status === "active").length}
             tone="text-emerald-600"
           />
           <Kpi
-            label="Paused"
+            label="Dijeda"
             value={items.filter((w) => w.status === "paused").length}
             tone="text-amber-600"
           />
-          <Kpi label="Endpoints" value={items.length} tone="text-primary" />
+          <Kpi label="Endpoint" value={items.length} tone="text-primary" />
         </div>
 
         {/* Filters */}
@@ -222,7 +231,7 @@ function WebhookAutomationPage() {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by name, description, or code..."
+              placeholder="Cari berdasarkan nama, deskripsi, atau kode..."
               className="w-full pl-9 pr-3 py-2 text-sm rounded-control border border-border bg-background focus:outline-none focus:ring-2 focus:ring-primary/40"
             />
           </div>
@@ -231,9 +240,9 @@ function WebhookAutomationPage() {
             onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
             className="px-3 py-2 text-sm rounded-control border border-border bg-background"
           >
-            <option value="all">All statuses</option>
-            <option value="active">Active</option>
-            <option value="paused">Paused</option>
+            <option value="all">Semua status</option>
+            <option value="active">Aktif</option>
+            <option value="paused">Dijeda</option>
           </select>
         </div>
 
@@ -241,15 +250,15 @@ function WebhookAutomationPage() {
         {filtered.length === 0 ? (
           <div className="rounded-control border border-dashed border-border p-12 text-center text-muted-foreground">
             <Webhook className="w-10 h-10 mx-auto mb-3 opacity-40" />
-            <p className="text-sm font-medium">No webhook automations</p>
+            <p className="text-sm font-medium">Belum ada otomatisasi webhook</p>
             <p className="text-xs mt-1">
-              Create your first webhook to receive events from external services.
+              Buat webhook pertama untuk menerima peristiwa dari layanan eksternal.
             </p>
             <button
               onClick={() => setCreateOpen(true)}
               className="mt-4 inline-flex items-center gap-1.5 px-3 py-2 rounded-control bg-primary text-primary-foreground text-sm font-medium"
             >
-              <Plus className="w-4 h-4" /> New Webhook
+              <Plus className="w-4 h-4" /> Webhook Baru
             </button>
           </div>
         ) : (
@@ -265,7 +274,7 @@ function WebhookAutomationPage() {
                       <Webhook className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <p className="font-semibold truncate">{w.name}</p>
+                      <p className="font-semibold truncate">{localizedName(w)}</p>
                       <p className="text-xs text-muted-foreground font-mono">{w.code}</p>
                     </div>
                   </div>
@@ -276,7 +285,7 @@ function WebhookAutomationPage() {
                         : "bg-amber-50 text-amber-700 ring-1 ring-amber-200"
                     }`}
                   >
-                    {w.status}
+                    {w.status === "active" ? "aktif" : "dijeda"}
                   </span>
                 </div>
 
@@ -285,12 +294,12 @@ function WebhookAutomationPage() {
                     {w.method}
                   </span>
                   <span className="text-muted-foreground truncate">
-                    Created: {formatDate(w.createdAt, formatZoned)}
+                    Dibuat: {formatDate(w.createdAt, formatZoned)}
                   </span>
                 </div>
 
                 <p className="text-sm text-muted-foreground line-clamp-2 min-h-[2.5rem]">
-                  {w.description || <span className="italic opacity-60">No description</span>}
+                  {localizedDescription(w) || <span className="italic opacity-60">Tidak ada deskripsi</span>}
                 </p>
 
                 <div className="flex items-center gap-1 border border-border rounded-control bg-background px-2 py-1.5">
@@ -301,7 +310,7 @@ function WebhookAutomationPage() {
                   <button
                     onClick={() => copy(urlFor(w), "URL")}
                     className="p-1 rounded-control hover:bg-muted shrink-0"
-                    title="Copy URL"
+                    title="Salin URL"
                   >
                     {copied === "URL" ? (
                       <Check className="w-3.5 h-3.5 text-emerald-600" />
@@ -316,12 +325,12 @@ function WebhookAutomationPage() {
                     onClick={() => setDetail(w)}
                     className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 text-xs font-medium rounded-control border border-border hover:bg-muted"
                   >
-                    <ExternalLink className="w-3.5 h-3.5" /> Details
+                    <ExternalLink className="w-3.5 h-3.5" /> Detail
                   </button>
                   <button
                     onClick={() => toggle(w)}
                     className="inline-flex items-center justify-center gap-1 px-2 py-1.5 text-xs font-medium rounded-control border border-border hover:bg-muted"
-                    title={w.status === "active" ? "Pause" : "Activate"}
+                    title={w.status === "active" ? "Jeda" : "Aktifkan"}
                   >
                     {w.status === "active" ? (
                       <Pause className="w-3.5 h-3.5" />
@@ -332,7 +341,7 @@ function WebhookAutomationPage() {
                   <button
                     onClick={() => remove(w)}
                     className="inline-flex items-center justify-center gap-1 px-2 py-1.5 text-xs font-medium rounded-control border border-red-200 text-red-600 hover:bg-red-50"
-                    title="Delete"
+                    title="Hapus"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -346,28 +355,28 @@ function WebhookAutomationPage() {
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>
           <DialogContent className="max-w-lg">
             <DialogHeader>
-              <DialogTitle>New Webhook Automation</DialogTitle>
+              <DialogTitle>Otomatisasi Webhook Baru</DialogTitle>
             </DialogHeader>
             <div className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-muted-foreground">Name *</label>
+                <label className="text-xs font-medium text-muted-foreground">Nama *</label>
                 <Input
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Shopify order webhook"
+                  placeholder="Contoh: webhook pesanan Shopify"
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-muted-foreground">Description</label>
+                <label className="text-xs font-medium text-muted-foreground">Deskripsi</label>
                 <Textarea
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="What does this webhook do?"
+                  placeholder="Apa fungsi webhook ini?"
                   rows={3}
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-muted-foreground">Method</label>
+                <label className="text-xs font-medium text-muted-foreground">Metode</label>
                 <div className="flex gap-1.5">
                   {(["POST", "GET", "PUT", "PATCH", "DELETE"] as const).map((m) => (
                     <button
@@ -387,9 +396,9 @@ function WebhookAutomationPage() {
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setCreateOpen(false)}>
-                Cancel
+                Batal
               </Button>
-              <Button onClick={create}>Create Webhook</Button>
+              <Button onClick={create}>Buat Webhook</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -408,7 +417,7 @@ function WebhookAutomationPage() {
                 <div>
                   <h3 className="font-display font-semibold flex items-center gap-2">
                     <Webhook className="w-4 h-4 text-primary" />
-                    {detail.name}
+                    {localizedName(detail)}
                   </h3>
                   <p className="text-xs text-muted-foreground mt-0.5 font-mono">{detail.code}</p>
                 </div>
@@ -422,7 +431,7 @@ function WebhookAutomationPage() {
               <div className="p-5 overflow-y-auto space-y-4 text-sm">
                 <div className="grid grid-cols-2 gap-4">
                   <Info
-                    label="Method"
+                    label="Metode"
                     value={<span className="font-mono font-semibold">{detail.method}</span>}
                   />
                   <Info
@@ -435,16 +444,16 @@ function WebhookAutomationPage() {
                             : "bg-amber-50 text-amber-700"
                         }`}
                       >
-                        <Activity className="w-3 h-3" /> {detail.status}
+                        <Activity className="w-3 h-3" /> {detail.status === "active" ? "Aktif" : "Dijeda"}
                       </span>
                     }
                   />
-                  <Info label="Created" value={formatDate(detail.createdAt, formatZoned)} />
-                  <Info label="Description" value={detail.description || "—"} />
+                  <Info label="Dibuat" value={formatDate(detail.createdAt, formatZoned)} />
+                  <Info label="Deskripsi" value={localizedDescription(detail) || "—"} />
                 </div>
 
                 <div>
-                  <p className="text-xs font-semibold text-muted-foreground mb-1.5">Webhook URL</p>
+                  <p className="text-xs font-semibold text-muted-foreground mb-1.5">URL Webhook</p>
                   <div className="flex items-center gap-2 rounded-control border border-border bg-muted/40 px-3 py-2">
                     <code className="text-xs font-mono flex-1 break-all">{urlFor(detail)}</code>
                     <button
@@ -462,7 +471,7 @@ function WebhookAutomationPage() {
 
                 <div>
                   <p className="text-xs font-semibold text-muted-foreground mb-1.5">
-                    Example request
+                    Contoh permintaan
                   </p>
                   <pre className="p-3 rounded-control border border-border bg-muted/50 text-xs overflow-x-auto">
                     {`curl -X ${detail.method} '${urlFor(detail)}' \\
@@ -472,19 +481,19 @@ function WebhookAutomationPage() {
                 </div>
 
                 <div className="rounded-control border border-blue-200 bg-blue-50/60 p-3 text-xs text-blue-900">
-                  <p className="font-semibold mb-1">How it works</p>
+                  <p className="font-semibold mb-1">Cara kerja</p>
                   <p>
-                    Point your external service (Shopify, WooCommerce, Stripe, etc.) at the webhook
-                    URL above. Every request that arrives triggers this automation. Pair with an
-                    Automation Flow to run actions.
+                    Arahkan layanan eksternal Anda (Shopify, WooCommerce, Stripe, dll.) ke URL webhook
+                    di atas. Setiap permintaan yang masuk memicu otomatisasi ini. Pasangkan dengan
+                    Alur Otomatisasi untuk menjalankan tindakan.
                   </p>
                 </div>
               </div>
               <div className="px-5 py-3 border-t border-border flex justify-end gap-2 bg-muted/30">
                 <Button variant="outline" onClick={() => toggle(detail)}>
-                  {detail.status === "active" ? "Pause" : "Activate"}
+                  {detail.status === "active" ? "Jeda" : "Aktifkan"}
                 </Button>
-                <Button onClick={() => setDetail(null)}>Close</Button>
+                <Button onClick={() => setDetail(null)}>Tutup</Button>
               </div>
             </div>
           </div>

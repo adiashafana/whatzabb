@@ -245,7 +245,12 @@ function DealsPage() {
                 <SelectItem value="all">Semua status</SelectItem>
                 {DEAL_STATUSES.map((s) => (
                   <SelectItem key={s} value={s}>
-                    {{ open: "Terbuka", won: "Berhasil", lost: "Gagal" }[s] ?? s}
+                    {{
+                      open: "Terbuka",
+                      won: "Berhasil",
+                      lost: "Gagal",
+                      abandoned: "Ditinggalkan",
+                    }[s] ?? s}
                   </SelectItem>
                 ))}
               </SelectContent>

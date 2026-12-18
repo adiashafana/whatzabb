@@ -22,10 +22,10 @@ export function ChatbotTemplatesDialog({
       <DialogContent className="max-w-3xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-primary" /> Templates
+            <Sparkles className="w-4 h-4 text-primary" /> Templat
           </DialogTitle>
           <DialogDescription>
-            Start from a pre-built flow. You can customize everything after.
+            Mulai dari alur siap pakai. Anda dapat menyesuaikan semuanya nanti.
           </DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2">
@@ -38,7 +38,7 @@ export function ChatbotTemplatesDialog({
               <div className="font-semibold text-sm mb-1 group-hover:text-primary">{t.name}</div>
               <div className="text-xs text-muted-foreground line-clamp-3">{t.description}</div>
               <div className="mt-3 text-[11px] uppercase text-muted-foreground">
-                {t.flow.nodes.length} nodes · {t.flow.edges.length} connections
+                {t.flow.nodes.length} simpul · {t.flow.edges.length} koneksi
               </div>
             </button>
           ))}

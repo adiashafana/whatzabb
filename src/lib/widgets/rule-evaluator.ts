@@ -61,7 +61,7 @@ function inBusinessHours(
     mm = Number(parts.find((p) => p.type === "minute")?.value ?? "0");
     local = `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")} ${timeZone}`;
   } catch {
-    return { ok: false, local: `invalid tz: ${timeZone}` };
+    return { ok: false, local: `zona waktu tidak valid: ${timeZone}` };
   }
   const cur = hh * 60 + mm;
   const [fh, fm] = from.split(":").map(Number);
@@ -89,7 +89,7 @@ export function evaluateRoutingRules(
             index: i,
             type: c.type,
             matched,
-            reason: matched ? `URL contains "${c.value}"` : `URL does not contain "${c.value}"`,
+            reason: matched ? `URL berisi "${c.value}"` : `URL tidak berisi "${c.value}"`,
           };
         }
         case "url_equals": {
@@ -98,7 +98,7 @@ export function evaluateRoutingRules(
             index: i,
             type: c.type,
             matched,
-            reason: matched ? `URL matches exactly` : `URL is not "${c.value}"`,
+            reason: matched ? "URL sama persis" : `URL bukan "${c.value}"`,
           };
         }
         case "path_starts_with": {
@@ -108,8 +108,8 @@ export function evaluateRoutingRules(
             type: c.type,
             matched,
             reason: matched
-              ? `Path starts with "${c.value}"`
-              : `Path "${path}" does not start with "${c.value}"`,
+              ? `Jalur diawali dengan "${c.value}"`
+              : `Jalur "${path}" tidak diawali dengan "${c.value}"`,
           };
         }
         case "language": {
@@ -119,7 +119,9 @@ export function evaluateRoutingRules(
             index: i,
             type: c.type,
             matched,
-            reason: matched ? `Language "${lang}" matches` : `Language "${lang}" ≠ "${target}"`,
+            reason: matched
+              ? `Bahasa "${lang}" cocok`
+              : `Bahasa "${lang}" tidak sama dengan "${target}"`,
           };
         }
         case "business_hours": {
@@ -129,8 +131,8 @@ export function evaluateRoutingRules(
             type: c.type,
             matched: r.ok,
             reason: r.ok
-              ? `Inside ${c.from}–${c.to} (${r.local})`
-              : `Outside ${c.from}–${c.to} (${r.local})`,
+              ? `Dalam rentang ${c.from}–${c.to} (${r.local})`
+              : `Di luar rentang ${c.from}–${c.to} (${r.local})`,
           };
         }
         default:
@@ -138,7 +140,7 @@ export function evaluateRoutingRules(
             index: i,
             type: (c as { type: string }).type,
             matched: false,
-            reason: "Unknown condition type",
+            reason: "Jenis kondisi tidak dikenal",
           };
       }
     });

@@ -5,6 +5,7 @@ import {
   satisfactionAnalytics,
   listResponses,
   publishReview,
+  createSentimentDemoData,
 } from "@/lib/satisfaction/satisfaction.functions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -45,6 +46,7 @@ function AnalyticsPage() {
   const analyticsFn = useServerFn(satisfactionAnalytics);
   const responsesFn = useServerFn(listResponses);
   const publishFn = useServerFn(publishReview);
+  const createDemoSentimentFn = useServerFn(createSentimentDemoData);
   const qc = useQueryClient();
 
   const { data: analytics } = useQuery({
@@ -62,6 +64,19 @@ function AnalyticsPage() {
       qc.invalidateQueries({ queryKey: ["satisfaction-reviews"] });
     },
   });
+  const createDemoSentiment = useMutation({
+    mutationFn: () => createDemoSentimentFn({ data: {} }),
+    onSuccess: (result) => {
+      if (result.created > 0) {
+        toast.success(`${result.created} respons contoh sentimen berhasil dibuat`);
+      } else {
+        toast.info("Data contoh sentimen sudah tersedia");
+      }
+      qc.invalidateQueries({ queryKey: ["satisfaction-analytics"] });
+      qc.invalidateQueries({ queryKey: ["satisfaction-reviews"] });
+    },
+    onError: (error) => toast.error(error.message),
+  });
 
   const a = analytics as
     | {
@@ -77,6 +92,7 @@ function AnalyticsPage() {
         };
         trend: Array<{ day: string; csat_avg: number; nps: number; ces_avg: number }>;
         sentiment: Record<string, number>;
+        hasDemoSentimentData: boolean;
         recent: Array<{
           rating: number | null;
           nps_score: number | null;
@@ -175,7 +191,7 @@ function AnalyticsPage() {
                     ? [
                         { name: "Promotor", value: a.metrics.promoters, fill: "#22c55e" },
                         { name: "Pasif", value: a.metrics.passives, fill: "#eab308" },
-                        { name: "Pengkritik", value: a.metrics.detractors, fill: "#ef4444" },
+                        { name: "Detraktor", value: a.metrics.detractors, fill: "#ef4444" },
                       ]
                     : []
                 }
@@ -191,8 +207,20 @@ function AnalyticsPage() {
       </div>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between gap-3">
           <CardTitle className="text-base">Sentiment</CardTitle>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={createDemoSentiment.isPending || a?.hasDemoSentimentData}
+            onClick={() => createDemoSentiment.mutate()}
+          >
+            {a?.hasDemoSentimentData
+              ? "Data contoh sudah tersedia"
+              : createDemoSentiment.isPending
+                ? "Membuat data..."
+                : "Buat data contoh"}
+          </Button>
         </CardHeader>
         <CardContent style={{ height: 220 }}>
           <ResponsiveContainer width="100%" height="100%">

@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ChatbotBuilder } from "@/components/app/chatbots/builder/chatbot-builder";
 
 export const Route = createFileRoute("/_authenticated/chatbots/$botId_/builder")({
-  head: () => ({ meta: [{ title: "Flow Builder · Chatbot" }] }),
+  head: () => ({ meta: [{ title: "Pembuat Alur · Chatbot" }] }),
   component: BuilderPage,
 });
 

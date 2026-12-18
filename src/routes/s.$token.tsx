@@ -74,7 +74,10 @@ function PublicSurveyPage() {
     retry: false,
   });
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
-  const [submitted, setSubmitted] = useState<{ thank_you: string } | null>(null);
+  const [submitted, setSubmitted] = useState<{
+    thank_you: string;
+    googleReviewUrl: string | null;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
 
   if (isLoading)
@@ -147,7 +150,10 @@ function PublicSurveyPage() {
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Submit failed");
-      setSubmitted({ thank_you: json.thank_you });
+      setSubmitted({
+        thank_you: json.thank_you,
+        googleReviewUrl: typeof json.google_review_url === "string" ? json.google_review_url : null,
+      });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Failed");
     } finally {
@@ -163,6 +169,29 @@ function PublicSurveyPage() {
             <CheckCircle2 className="w-12 h-12 mx-auto text-primary" />
             <p className="text-lg font-semibold">Thank you</p>
             <p className="text-sm text-muted-foreground">{submitted.thank_you}</p>
+            {submitted.googleReviewUrl && (
+              <a
+                href={submitted.googleReviewUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground no-underline"
+                onClick={() => {
+                  const responseToken = search.get("rt");
+                  if (!responseToken) return;
+                  void fetch("/api/public/surveys/review-click", {
+                    method: "POST",
+                    headers: { "content-type": "application/json" },
+                    body: JSON.stringify({
+                      public_token: token,
+                      response_token: responseToken,
+                    }),
+                    keepalive: true,
+                  }).catch(() => {});
+                }}
+              >
+                Tulis ulasan Google
+              </a>
+            )}
           </CardContent>
         </Card>
       </div>
