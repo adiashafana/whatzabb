@@ -13,6 +13,97 @@ const t = (x: number, y: number) => ({ x, y });
 
 export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
   {
+    id: "appointment-confirmation-and-reminders",
+    name: "Konfirmasi dan pengingat temu janji",
+    description:
+      "Saat temu janji dibuat, kirim konfirmasi dan jadwalkan pengingat berdasarkan aturan notifikasi workspace.",
+    category: "Booking",
+    icon: "CalendarCheck",
+    graph: {
+      nodes: [
+        {
+          id: "n1",
+          type: "trigger.appointment.created",
+          position: t(60, 140),
+          config: {},
+        },
+        {
+          id: "n2",
+          type: "action.booking.notify",
+          position: t(360, 140),
+          config: {
+            appointment_id: "{{trigger.appointment.id}}",
+            kind: "confirmation",
+          },
+        },
+        {
+          id: "n3",
+          type: "action.booking.schedule_reminders",
+          position: t(660, 140),
+          config: { appointment_id: "{{trigger.appointment.id}}" },
+        },
+      ],
+      edges: [
+        { id: "e1", source: "n1", target: "n2" },
+        { id: "e2", source: "n2", target: "n3" },
+      ],
+    },
+  },
+  {
+    id: "appointment-reminder-and-follow-up",
+    name: "Pengingat temu janji",
+    description:
+      "Jadwalkan pengingat otomatis saat temu janji dibuat berdasarkan aturan notifikasi workspace.",
+    category: "Booking",
+    icon: "AlarmClock",
+    graph: {
+      nodes: [
+        {
+          id: "n1",
+          type: "trigger.appointment.created",
+          position: t(60, 140),
+          config: {},
+        },
+        {
+          id: "n2",
+          type: "action.booking.schedule_reminders",
+          position: t(360, 140),
+          config: { appointment_id: "{{trigger.appointment.id}}" },
+        },
+      ],
+      edges: [{ id: "e1", source: "n1", target: "n2" }],
+    },
+  },
+  {
+    id: "live-chat-booking-link",
+    name: "Temu janji via Live Chat",
+    description:
+      "Saat pengunjung mengirim pesan Live Chat, kirim tautan pemesanan jenis temu janji yang dipilih.",
+    category: "Booking",
+    icon: "MessageCircle",
+    graph: {
+      nodes: [
+        {
+          id: "n1",
+          type: "trigger.livechat.message.received",
+          position: t(60, 140),
+          config: {},
+        },
+        {
+          id: "n2",
+          type: "action.booking.send_link",
+          position: t(360, 140),
+          config: {
+            event_type_id: "",
+            channel: "livechat",
+            to: "",
+          },
+        },
+      ],
+      edges: [{ id: "e1", source: "n1", target: "n2" }],
+    },
+  },
+  {
     id: "welcome-new-contact",
     name: "Welcome new contact",
     description: "Send a WhatsApp greeting when a new contact is created.",

@@ -55,14 +55,17 @@ export type ReminderEntry = {
 const db = supabase as any;
 
 export const INVOICE_STATUS_META: Record<InvoiceStatus, { label: string; tone: string }> = {
-  draft: { label: "Draft", tone: "bg-muted text-muted-foreground" },
-  sent: { label: "Sent", tone: "bg-blue-500/15 text-blue-600 dark:text-blue-400" },
-  viewed: { label: "Viewed", tone: "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400" },
-  partial: { label: "Partial", tone: "bg-amber-500/15 text-amber-600 dark:text-amber-400" },
-  paid: { label: "Paid", tone: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" },
-  overdue: { label: "Overdue", tone: "bg-red-500/15 text-red-600 dark:text-red-400" },
-  void: { label: "Void", tone: "bg-muted text-muted-foreground line-through" },
-  refunded: { label: "Refunded", tone: "bg-purple-500/15 text-purple-600 dark:text-purple-400" },
+  draft: { label: "Draf", tone: "bg-muted text-muted-foreground" },
+  sent: { label: "Terkirim", tone: "bg-blue-500/15 text-blue-600 dark:text-blue-400" },
+  viewed: { label: "Dilihat", tone: "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400" },
+  partial: { label: "Sebagian", tone: "bg-amber-500/15 text-amber-600 dark:text-amber-400" },
+  paid: { label: "Lunas", tone: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" },
+  overdue: { label: "Jatuh tempo", tone: "bg-red-500/15 text-red-600 dark:text-red-400" },
+  void: { label: "Dibatalkan", tone: "bg-muted text-muted-foreground line-through" },
+  refunded: {
+    label: "Dana dikembalikan",
+    tone: "bg-purple-500/15 text-purple-600 dark:text-purple-400",
+  },
 };
 
 export function useInvoices(filters: InvoiceFilters = {}) {

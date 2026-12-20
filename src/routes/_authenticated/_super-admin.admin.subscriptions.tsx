@@ -5,16 +5,16 @@ import { SubscriptionsConsole } from "@/components/admin/platform/subscriptions-
 export const Route = createFileRoute("/_authenticated/_super-admin/admin/subscriptions")({
   head: () => ({
     meta: [
-      { title: "Super Admin — Subscriptions" },
+      { title: "Super Admin — Langganan" },
       {
         name: "description",
         content:
-          "Platform-wide subscription ledger with MRR, trial state, renewals, and lifecycle actions for every tenant.",
+          "Buku langganan seluruh platform dengan MRR, status percobaan, pembaruan, dan tindakan siklus hidup untuk setiap tenant.",
       },
-      { property: "og:title", content: "Super Admin — Subscriptions" },
+      { property: "og:title", content: "Super Admin — Langganan" },
       {
         property: "og:description",
-        content: "Platform-wide subscription ledger and lifecycle management.",
+        content: "Buku langganan seluruh platform dan pengelolaan siklus hidup.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -23,8 +23,8 @@ export const Route = createFileRoute("/_authenticated/_super-admin/admin/subscri
   }),
   component: () => (
     <AdminPageShell
-      title="Subscriptions"
-      description="Every subscription across the platform — status, MRR, renewal, trial state, and lifecycle actions."
+      title="Langganan"
+      description="Seluruh langganan di platform — status, MRR, pembaruan, masa percobaan, dan tindakan siklus hidup."
     >
       <SubscriptionsConsole />
     </AdminPageShell>

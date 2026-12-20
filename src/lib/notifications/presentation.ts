@@ -1,28 +1,28 @@
 import type { NotificationRow } from "@/hooks/use-notifications";
 
 export type NotificationSection =
-  | "Communication"
+  | "Komunikasi"
   | "CRM"
-  | "Projects & boards"
-  | "Marketing"
-  | "Automation"
-  | "Insights"
-  | "API configuration"
-  | "Settings"
+  | "Proyek & papan"
+  | "Pemasaran"
+  | "Otomatisasi"
+  | "Wawasan"
+  | "Konfigurasi API"
+  | "Pengaturan"
   | "Platform"
-  | "Other";
+  | "Lainnya";
 
 export const NOTIFICATION_SECTIONS: NotificationSection[] = [
-  "Communication",
+  "Komunikasi",
   "CRM",
-  "Projects & boards",
-  "Marketing",
-  "Automation",
-  "Insights",
-  "API configuration",
-  "Settings",
+  "Proyek & papan",
+  "Pemasaran",
+  "Otomatisasi",
+  "Wawasan",
+  "Konfigurasi API",
+  "Pengaturan",
   "Platform",
-  "Other",
+  "Lainnya",
 ];
 
 /** Classify both current and older notification rows without relying on a title's wording. */
@@ -44,14 +44,14 @@ export function notificationSection(
     typeof data.ticket_id === "string" ||
     /^\/(inbox|livechat|helpdesk|booking)(\/|\.|\?|$)/.test(path)
   )
-    return "Communication";
+    return "Komunikasi";
   if (
     category === "project" ||
     typeof data.pm_task_id === "string" ||
     typeof data.project_id === "string" ||
     /^\/projects(\/|\.|\?|$)/.test(path)
   )
-    return "Projects & boards";
+    return "Proyek & papan";
   if (
     category === "crm" ||
     category === "birthday" ||
@@ -68,26 +68,26 @@ export function notificationSection(
       path,
     )
   )
-    return "Marketing";
+    return "Pemasaran";
   if (
     category === "automation" ||
     category === "workflow" ||
     category === "ai" ||
     /^\/(automations|automation-flows|webhook-automation|workflows)(\/|\.|\?|$)/.test(path)
   )
-    return "Automation";
+    return "Otomatisasi";
   if (
     category === "insights" ||
     typeof data.report_id === "string" ||
     /^\/(bi|analytics|reports|ai-analytics)(\/|\.|\?|$)/.test(path)
   )
-    return "Insights";
+    return "Wawasan";
   if (
     category === "api_configuration" ||
     /^\/(api-config|developer|developer-tools|integrations)(\/|\.|\?|$)/.test(path)
   )
-    return "API configuration";
-  if (category === "settings" || /^\/settings(\/|\.|\?|$)/.test(path)) return "Settings";
+    return "Konfigurasi API";
+  if (category === "settings" || /^\/settings(\/|\.|\?|$)/.test(path)) return "Pengaturan";
   if (
     category === "platform" ||
     category === "system" ||
@@ -98,5 +98,5 @@ export function notificationSection(
     category === "usage_alert"
   )
     return "Platform";
-  return "Other";
+  return "Lainnya";
 }

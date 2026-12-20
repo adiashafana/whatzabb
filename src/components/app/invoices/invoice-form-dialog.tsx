@@ -21,7 +21,6 @@ import { Switch } from "@/components/ui/switch";
 import { Plus, Trash2, Repeat } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentWorkspace } from "@/hooks/use-workspace";
-import { useTenantCurrency } from "@/hooks/use-currency";
 import { useQuery } from "@tanstack/react-query";
 import {
   computeInvoiceTotals,
@@ -69,13 +68,8 @@ export function InvoiceFormDialog({ open, onOpenChange, invoice, onSaved, defaul
   const { active } = useCurrentWorkspace();
   const wsId = active?.id;
   const save = useSaveInvoice();
-  // A new invoice has to open in the tenant's currency. Defaulting to 'USD'
-  // here wrote USD into the row itself, so every later render was correct to
-  // show dollars — fixing the display alone could never have fixed that.
-  const tenantCurrency = useTenantCurrency();
-
   const [form, setForm] = useState<InvoiceFormInput>({
-    currency: tenantCurrency,
+    currency: "IDR",
     issue_date: today(),
     due_date: inDays(30),
     lines: [emptyLine()],
@@ -91,7 +85,7 @@ export function InvoiceFormDialog({ open, onOpenChange, invoice, onSaved, defaul
       const cf = (invoice.custom_fields as Record<string, unknown>) ?? {};
       setForm({
         id: invoice.id,
-        currency: invoice.currency,
+        currency: "IDR",
         contact_id: invoice.contact_id,
         company_id: invoice.company_id,
         deal_id: invoice.deal_id,
@@ -115,15 +109,16 @@ export function InvoiceFormDialog({ open, onOpenChange, invoice, onSaved, defaul
       });
     } else {
       setForm({
-        currency: tenantCurrency,
+        currency: "IDR",
         issue_date: today(),
         due_date: inDays(30),
         lines: [emptyLine()],
         recurring: null,
         ...defaults,
+        currency: "IDR",
       });
     }
-  }, [open, invoice, defaults, tenantCurrency]);
+  }, [open, invoice, defaults]);
 
   const { data: contacts } = useQuery({
     queryKey: ["inv-contacts", wsId],
@@ -172,11 +167,8 @@ export function InvoiceFormDialog({ open, onOpenChange, invoice, onSaved, defaul
   });
 
   const totals = useMemo(() => computeInvoiceTotals(form.lines), [form.lines]);
-  const cur = form.currency;
   const money = (n: number) =>
-    new Intl.NumberFormat(undefined, { style: "currency", currency: cur || tenantCurrency }).format(
-      n || 0,
-    );
+    new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR" }).format(n || 0);
 
   const updateLine = (i: number, patch: Partial<InvoiceFormInput["lines"][number]>) => {
     setForm((f) => ({
@@ -196,11 +188,12 @@ export function InvoiceFormDialog({ open, onOpenChange, invoice, onSaved, defaul
   };
 
   const submit = async () => {
-    if (!form.lines.length) return toast.error("At least one line item");
-    if (form.lines.some((l) => !l.name.trim())) return toast.error("All line items need a name");
+    if (!form.lines.length) return toast.error("Minimal satu item");
+    if (form.lines.some((l) => !l.name.trim()))
+      return toast.error("Semua item wajib memiliki nama");
     try {
       const id = await save.mutateAsync(form);
-      toast.success(invoice ? "Invoice updated" : "Invoice created");
+      toast.success(invoice ? "Faktur diperbarui" : "Faktur dibuat");
       onOpenChange(false);
       onSaved?.(id);
     } catch (e) {
@@ -216,22 +209,22 @@ export function InvoiceFormDialog({ open, onOpenChange, invoice, onSaved, defaul
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            {invoice ? `Edit invoice ${invoice.invoice_number}` : "New invoice"}
+            {invoice ? `Edit faktur ${invoice.invoice_number}` : "Faktur baru"}
           </DialogTitle>
         </DialogHeader>
 
         <div className="grid gap-4 md:grid-cols-3">
           <div>
-            <Label>Customer</Label>
+            <Label>Pelanggan</Label>
             <Select
               value={form.contact_id ?? "none"}
               onValueChange={(v) => setForm({ ...form, contact_id: v === "none" ? null : v })}
             >
               <SelectTrigger>
-                <SelectValue placeholder="Select contact" />
+                <SelectValue placeholder="Pilih kontak" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">None</SelectItem>
+                <SelectItem value="none">Tidak ada</SelectItem>
                 {(contacts ?? []).map(
                   (c: {
                     id: string;
@@ -250,16 +243,15 @@ export function InvoiceFormDialog({ open, onOpenChange, invoice, onSaved, defaul
             </Select>
           </div>
           <div>
-            <Label>Company</Label>
+            <Label>Perusahaan</Label>
             <Select
               value={form.company_id ?? "none"}
               onValueChange={(v) => setForm({ ...form, company_id: v === "none" ? null : v })}
             >
               <SelectTrigger>
-                <SelectValue placeholder="Select company" />
+                <SelectValue placeholder="Pilih perusahaan" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">None</SelectItem>
                 {(companies ?? []).map((c: { id: string; name: string }) => (
                   <SelectItem key={c.id} value={c.id}>
                     {c.name}
@@ -269,16 +261,16 @@ export function InvoiceFormDialog({ open, onOpenChange, invoice, onSaved, defaul
             </Select>
           </div>
           <div>
-            <Label>Deal</Label>
+            <Label>Kesepakatan</Label>
             <Select
               value={form.deal_id ?? "none"}
               onValueChange={(v) => setForm({ ...form, deal_id: v === "none" ? null : v })}
             >
               <SelectTrigger>
-                <SelectValue placeholder="Link to deal" />
+                <SelectValue placeholder="Tautkan kesepakatan" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">None</SelectItem>
+                <SelectItem value="none">Tidak ada</SelectItem>
                 {(deals ?? []).map((d: { id: string; title: string }) => (
                   <SelectItem key={d.id} value={d.id}>
                     {d.title}
@@ -289,46 +281,42 @@ export function InvoiceFormDialog({ open, onOpenChange, invoice, onSaved, defaul
           </div>
 
           <div>
-            <Label>Currency</Label>
-            <Input
-              value={form.currency}
-              onChange={(e) => setForm({ ...form, currency: e.target.value.toUpperCase() })}
-              maxLength={3}
-            />
+            <Label>Mata uang</Label>
+            <Input value="Rupiah (IDR)" readOnly />
           </div>
           <div>
-            <Label>Issue date</Label>
+            <Label>Tanggal terbit</Label>
             <DatePicker
               value={toDate(form.issue_date)}
               onChange={(d) => setForm({ ...form, issue_date: toStr(d) })}
             />
           </div>
           <div>
-            <Label>Due date</Label>
+            <Label>Tanggal jatuh tempo</Label>
             <DatePicker
               value={toDate(form.due_date)}
               onChange={(d) => setForm({ ...form, due_date: d ? toStr(d) : null })}
             />
           </div>
           <div className="md:col-span-3">
-            <Label>External reference (PO / order #)</Label>
+            <Label>Referensi eksternal (PO / nomor pesanan)</Label>
             <Input
               value={form.external_ref ?? ""}
               onChange={(e) => setForm({ ...form, external_ref: e.target.value || null })}
-              placeholder="e.g. PO-1042"
+              placeholder="Misalnya: PO-1042"
             />
           </div>
         </div>
 
         <div className="mt-2">
           <div className="flex items-center justify-between mb-2">
-            <Label className="text-base">Line items</Label>
+            <Label className="text-base">Item faktur</Label>
             <Button
               size="sm"
               variant="outline"
               onClick={() => setForm((f) => ({ ...f, lines: [...f.lines, emptyLine()] }))}
             >
-              <Plus className="h-4 w-4 " /> Add line
+              <Plus className="h-4 w-4 " /> Tambah baris
             </Button>
           </div>
           <div className="rounded-control border divide-y">
@@ -342,10 +330,10 @@ export function InvoiceFormDialog({ open, onOpenChange, invoice, onSaved, defaul
                     }
                   >
                     <SelectTrigger className="h-9">
-                      <SelectValue placeholder="Product / service" />
+                      <SelectValue placeholder="Produk / layanan" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="custom">Custom item</SelectItem>
+                      <SelectItem value="custom">Item khusus</SelectItem>
                       {(products ?? []).map((p: { id: string; name: string }) => (
                         <SelectItem key={p.id} value={p.id}>
                           {p.name}
@@ -354,19 +342,19 @@ export function InvoiceFormDialog({ open, onOpenChange, invoice, onSaved, defaul
                     </SelectContent>
                   </Select>
                   <Input
-                    placeholder="Name"
+                    placeholder="Nama"
                     value={l.name}
                     onChange={(e) => updateLine(i, { name: e.target.value })}
                   />
                   <Textarea
-                    placeholder="Description (optional)"
+                    placeholder="Deskripsi (opsional)"
                     rows={2}
                     value={l.description ?? ""}
                     onChange={(e) => updateLine(i, { description: e.target.value })}
                   />
                 </div>
                 <div className="col-span-4 md:col-span-2">
-                  <Label className="text-xs">Qty</Label>
+                  <Label className="text-xs">Jml</Label>
                   <Input
                     type="number"
                     min={0}
@@ -376,7 +364,7 @@ export function InvoiceFormDialog({ open, onOpenChange, invoice, onSaved, defaul
                   />
                 </div>
                 <div className="col-span-4 md:col-span-2">
-                  <Label className="text-xs">Unit price</Label>
+                  <Label className="text-xs">Harga satuan</Label>
                   <Input
                     type="number"
                     min={0}
@@ -436,15 +424,15 @@ export function InvoiceFormDialog({ open, onOpenChange, invoice, onSaved, defaul
               <span className="w-28 text-right">{money(totals.subtotal)}</span>
             </div>
             <div className="flex gap-8">
-              <span className="text-muted-foreground">Discount</span>
+              <span className="text-muted-foreground">Diskon</span>
               <span className="w-28 text-right">−{money(totals.discount_total)}</span>
             </div>
             <div className="flex gap-8">
-              <span className="text-muted-foreground">Tax</span>
+              <span className="text-muted-foreground">Pajak</span>
               <span className="w-28 text-right">{money(totals.tax_total)}</span>
             </div>
             <div className="flex gap-8 text-base font-semibold">
-              <span>Grand total</span>
+              <span>Total akhir</span>
               <span className="w-28 text-right">{money(totals.total)}</span>
             </div>
           </div>
@@ -452,21 +440,21 @@ export function InvoiceFormDialog({ open, onOpenChange, invoice, onSaved, defaul
 
         <div className="grid gap-3 md:grid-cols-2 mt-2">
           <div>
-            <Label>Notes</Label>
+            <Label>Catatan</Label>
             <Textarea
               rows={3}
               value={form.notes ?? ""}
               onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              placeholder="Visible to the customer"
+              placeholder="Terlihat oleh pelanggan"
             />
           </div>
           <div>
-            <Label>Terms &amp; conditions</Label>
+            <Label>Syarat &amp; ketentuan</Label>
             <Textarea
               rows={3}
               value={form.terms ?? ""}
               onChange={(e) => setForm({ ...form, terms: e.target.value })}
-              placeholder="Payment terms, late fees, bank details"
+              placeholder="Syarat pembayaran, denda keterlambatan, rekening bank"
             />
           </div>
         </div>
@@ -474,10 +462,10 @@ export function InvoiceFormDialog({ open, onOpenChange, invoice, onSaved, defaul
         <div className="rounded-control border p-3 mt-2 space-y-3">
           <div className="flex items-center gap-2">
             <Repeat className="h-4 w-4" />
-            <div className="font-medium">Recurring invoice</div>
+            <div className="font-medium">Faktur berulang</div>
             <div className="ml-auto flex items-center gap-2">
               <span className="text-xs text-muted-foreground">
-                {recurring?.enabled ? "On" : "Off"}
+                {recurring?.enabled ? "Aktif" : "Nonaktif"}
               </span>
               <Switch
                 checked={!!recurring?.enabled}
@@ -502,7 +490,7 @@ export function InvoiceFormDialog({ open, onOpenChange, invoice, onSaved, defaul
           {recurring?.enabled && (
             <div className="grid gap-3 md:grid-cols-4">
               <div>
-                <Label className="text-xs">Frequency</Label>
+                <Label className="text-xs">Frekuensi</Label>
                 <Select
                   value={recurring.frequency}
                   onValueChange={(v) =>
@@ -513,30 +501,30 @@ export function InvoiceFormDialog({ open, onOpenChange, invoice, onSaved, defaul
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="weekly">Weekly</SelectItem>
-                    <SelectItem value="biweekly">Bi-weekly</SelectItem>
-                    <SelectItem value="monthly">Monthly</SelectItem>
-                    <SelectItem value="quarterly">Quarterly</SelectItem>
-                    <SelectItem value="yearly">Yearly</SelectItem>
+                    <SelectItem value="weekly">Mingguan</SelectItem>
+                    <SelectItem value="biweekly">Dua mingguan</SelectItem>
+                    <SelectItem value="monthly">Bulanan</SelectItem>
+                    <SelectItem value="quarterly">Triwulanan</SelectItem>
+                    <SelectItem value="yearly">Tahunan</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <Label className="text-xs">Next run</Label>
+                <Label className="text-xs">Jadwal berikutnya</Label>
                 <DatePicker
                   value={toDate(recurring.next_run)}
                   onChange={(d) => setRecurring({ ...recurring, next_run: d ? toStr(d) : null })}
                 />
               </div>
               <div>
-                <Label className="text-xs">Until (optional)</Label>
+                <Label className="text-xs">Sampai (opsional)</Label>
                 <DatePicker
                   value={toDate(recurring.until)}
                   onChange={(d) => setRecurring({ ...recurring, until: d ? toStr(d) : null })}
                 />
               </div>
               <div>
-                <Label className="text-xs">Max occurrences</Label>
+                <Label className="text-xs">Jumlah maksimum</Label>
                 <Input
                   type="number"
                   min={0}
@@ -555,10 +543,10 @@ export function InvoiceFormDialog({ open, onOpenChange, invoice, onSaved, defaul
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            Batal
           </Button>
           <Button onClick={submit} disabled={save.isPending}>
-            {save.isPending ? "Saving" : invoice ? "Save changes" : "Create invoice"}
+            {save.isPending ? "Menyimpan" : invoice ? "Simpan perubahan" : "Buat faktur"}
           </Button>
         </DialogFooter>
       </DialogContent>

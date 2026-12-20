@@ -29,6 +29,7 @@ import {
   Upload,
   Pencil,
   Trash2,
+  Archive,
   Filter,
   Store,
 } from "lucide-react";
@@ -40,6 +41,7 @@ import {
   useFavorites,
   useToggleFavorite,
   useDeleteProduct,
+  usePurgeProduct,
   useUpsertProduct,
   productsToCsv,
   parseProductsCsv,
@@ -49,16 +51,17 @@ import {
 import { ProductFormDialog } from "@/components/app/products/product-form-dialog";
 import { CategoryManager } from "@/components/app/products/category-manager";
 import { useCurrencyFormatter } from "@/hooks/use-currency";
+import { ConfirmDialog } from "@/shared/components/confirm-dialog";
 
 export const Route = createFileRoute("/_authenticated/products")({
   component: ProductsPage,
-  staticData: { breadcrumb: "Products" },
+  staticData: { breadcrumb: "Produk" },
   head: () => ({
     meta: [
-      { title: "Products & Services" },
+      { title: "Produk & Layanan" },
       {
         name: "description",
-        content: "Manage your product and service catalog for quotes and invoices.",
+        content: "Kelola katalog produk dan layanan untuk penawaran serta faktur.",
       },
     ],
   }),
@@ -77,6 +80,7 @@ function ProductsPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<ProductRow | null>(null);
   const [catOpen, setCatOpen] = useState(false);
+  const [purging, setPurging] = useState<ProductRow | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const { data: products, isLoading } = useProducts(filters);
@@ -84,6 +88,7 @@ function ProductsPage() {
   const { data: favs } = useFavorites();
   const toggleFav = useToggleFavorite();
   const del = useDeleteProduct();
+  const purge = usePurgeProduct();
   const upsert = useUpsertProduct();
 
   const catMap = useMemo(() => new Map((cats ?? []).map((c) => [c.id, c])), [cats]);
@@ -99,7 +104,7 @@ function ProductsPage() {
 
   const exportCsv = () => {
     if (!products?.length) {
-      toast.error("Nothing to export");
+      toast.error("Tidak ada yang dapat diekspor");
       return;
     }
     const csv = productsToCsv(products);
@@ -110,7 +115,7 @@ function ProductsPage() {
     a.download = `products-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success(`Exported ${products.length} products`);
+    toast.success(`${products.length} produk berhasil diekspor`);
   };
 
   const onImportFile = async (f: File) => {
@@ -118,7 +123,7 @@ function ProductsPage() {
       const text = await f.text();
       const rows = parseProductsCsv(text);
       if (!rows.length) {
-        toast.error("No rows found");
+        toast.error("Tidak ada baris ditemukan");
         return;
       }
       let ok = 0;
@@ -127,9 +132,9 @@ function ProductsPage() {
         await upsert.mutateAsync(r as Partial<ProductRow> & { name: string });
         ok++;
       }
-      toast.success(`Imported ${ok} products`);
+      toast.success(`${ok} produk berhasil diimpor`);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Import failed");
+      toast.error(e instanceof Error ? e.message : "Impor gagal");
     } finally {
       if (fileRef.current) fileRef.current.value = "";
     }
@@ -138,7 +143,7 @@ function ProductsPage() {
   return (
     <div className="flex-1 flex flex-col min-h-0">
       <AppTopbar
-        title="Products & Services"
+        title="Produk & Layanan"
         actions={
           <ActionBar
             primary={[
@@ -150,22 +155,22 @@ function ProductsPage() {
                   setDialogOpen(true);
                 }}
               >
-                <Plus className="h-4 w-4 " /> New product
+                <Plus className="h-4 w-4 " /> Produk baru
               </Button>,
               <Button key="export" variant="outline" size="sm" onClick={exportCsv}>
-                <Download className="h-4 w-4 " /> Export
+                <Download className="h-4 w-4 " /> Ekspor
               </Button>,
             ]}
             overflow={[
               <DropdownMenuItem key="categories" onClick={() => setCatOpen(true)}>
-                <FolderTree className="h-4 w-4 mr-2" /> Categories
+                <FolderTree className="h-4 w-4 mr-2" /> Kategori
               </DropdownMenuItem>,
               <DropdownMenuItem key="quick-import" onClick={() => fileRef.current?.click()}>
-                <Upload className="h-4 w-4 mr-2" /> Quick import
+                <Upload className="h-4 w-4 mr-2" /> Impor cepat
               </DropdownMenuItem>,
               <DropdownMenuItem key="bulk-csv" asChild>
                 <Link to="/commerce/import">
-                  <Upload className="h-4 w-4 mr-2" /> Bulk CSV
+                  <Upload className="h-4 w-4 mr-2" /> CSV massal
                 </Link>
               </DropdownMenuItem>,
             ]}
@@ -177,9 +182,9 @@ function ProductsPage() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
             { label: "Total", value: stats.total, icon: Boxes },
-            { label: "Products", value: stats.products, icon: Package },
-            { label: "Services", value: stats.services, icon: Wrench },
-            { label: "Bundles", value: stats.bundles, icon: Boxes },
+            { label: "Produk", value: stats.products, icon: Package },
+            { label: "Layanan", value: stats.services, icon: Wrench },
+            { label: "Paket", value: stats.bundles, icon: Boxes },
           ].map((k) => (
             <Card key={k.label} className="p-4 flex items-center gap-3">
               <div className="h-10 w-10 rounded-control bg-primary/10 text-primary grid place-items-center">
@@ -198,7 +203,7 @@ function ProductsPage() {
           <div className="relative flex-1 min-w-[220px]">
             <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Search by name, SKU, description"
+              placeholder="Cari berdasarkan nama, SKU, atau deskripsi"
               value={filters.search ?? ""}
               onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
               className="pl-9"
@@ -210,14 +215,14 @@ function ProductsPage() {
           >
             <SelectTrigger className="w-[140px]">
               <Filter className="h-4 w-4 " />
-              <SelectValue placeholder="Kind" />
+              <SelectValue placeholder="Jenis" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All kinds</SelectItem>
-              <SelectItem value="product">Products</SelectItem>
-              <SelectItem value="service">Services</SelectItem>
-              <SelectItem value="subscription">Subscriptions</SelectItem>
-              <SelectItem value="bundle">Bundles</SelectItem>
+              <SelectItem value="all">Semua jenis</SelectItem>
+              <SelectItem value="product">Produk</SelectItem>
+              <SelectItem value="service">Layanan</SelectItem>
+              <SelectItem value="subscription">Langganan</SelectItem>
+              <SelectItem value="bundle">Paket</SelectItem>
             </SelectContent>
           </Select>
           <Select
@@ -227,10 +232,10 @@ function ProductsPage() {
             }
           >
             <SelectTrigger className="w-[160px]">
-              <SelectValue placeholder="Category" />
+              <SelectValue placeholder="Kategori" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All categories</SelectItem>
+              <SelectItem value="all">Semua kategori</SelectItem>
               {(cats ?? []).map((c) => (
                 <SelectItem key={c.id} value={c.id}>
                   {c.name}
@@ -248,10 +253,10 @@ function ProductsPage() {
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Any status</SelectItem>
-              <SelectItem value="active">Active</SelectItem>
-              <SelectItem value="draft">Draft</SelectItem>
-              <SelectItem value="archived">Archived</SelectItem>
+              <SelectItem value="all">Status apa pun</SelectItem>
+              <SelectItem value="active">Aktif</SelectItem>
+              <SelectItem value="draft">Draf</SelectItem>
+              <SelectItem value="archived">Diarsipkan</SelectItem>
             </SelectContent>
           </Select>
           <Button
@@ -259,7 +264,7 @@ function ProductsPage() {
             size="sm"
             onClick={() => setFilters((f) => ({ ...f, favoritesOnly: !f.favoritesOnly }))}
           >
-            <Star className="h-4 w-4 " /> Favorites
+            <Star className="h-4 w-4 " /> Favorit
           </Button>
           <input
             ref={fileRef}
@@ -280,9 +285,9 @@ function ProductsPage() {
         ) : (products?.length ?? 0) === 0 ? (
           <Card className="p-12 text-center">
             <Package className="h-10 w-10 mx-auto text-muted-foreground mb-2" />
-            <div className="font-medium">No products yet</div>
+            <div className="font-medium">Belum ada produk</div>
             <p className="text-sm text-muted-foreground mt-1">
-              Create your first product to power quotes and invoices.
+              Buat produk pertama Anda untuk penawaran dan faktur.
             </p>
             <Button
               className="mt-4"
@@ -291,7 +296,7 @@ function ProductsPage() {
                 setDialogOpen(true);
               }}
             >
-              <Plus className="h-4 w-4 " /> New product
+              <Plus className="h-4 w-4 " /> Produk baru
             </Button>
           </Card>
         ) : (
@@ -321,7 +326,15 @@ function ProductsPage() {
                           <div className="font-medium truncate">{p.name}</div>
                           <div className="text-xs text-muted-foreground truncate">
                             {p.sku ? `SKU ${p.sku} • ` : ""}
-                            {p.kind}
+                            {p.kind === "product"
+                              ? "produk"
+                              : p.kind === "service"
+                                ? "layanan"
+                                : p.kind === "subscription"
+                                  ? "langganan"
+                                  : p.kind === "bundle"
+                                    ? "paket"
+                                    : p.kind}
                           </div>
                         </div>
                         <Button
@@ -352,7 +365,13 @@ function ProductsPage() {
                           </Badge>
                         )}
                         {p.status && p.status !== "active" && (
-                          <Badge variant="outline">{p.status}</Badge>
+                          <Badge variant="outline">
+                            {p.status === "draft"
+                              ? "draf"
+                              : p.status === "archived"
+                                ? "diarsipkan"
+                                : p.status}
+                          </Badge>
                         )}
                         {(() => {
                           // Which store this was imported from. Woo product ids
@@ -369,7 +388,7 @@ function ProductsPage() {
                         })()}
                         {p.track_inventory && (
                           <Badge variant={(p.stock_quantity ?? 0) > 0 ? "outline" : "destructive"}>
-                            Stock {p.stock_quantity ?? 0}
+                            Stok {p.stock_quantity ?? 0}
                           </Badge>
                         )}
                       </div>
@@ -389,8 +408,20 @@ function ProductsPage() {
                     <Button
                       size="icon"
                       variant="outline"
+                      title="Arsipkan"
                       onClick={() => {
-                        if (confirm(`Archive "${p.name}"?`)) del.mutate(p.id);
+                        if (confirm(`Arsipkan "${p.name}"?`)) del.mutate(p.id);
+                      }}
+                    >
+                      <Archive className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="outline"
+                      title="Hapus permanen"
+                      className="text-destructive hover:text-destructive"
+                      onClick={() => {
+                        setPurging(p);
                       }}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -405,6 +436,31 @@ function ProductsPage() {
 
       <ProductFormDialog open={dialogOpen} onOpenChange={setDialogOpen} product={editing} />
       <CategoryManager open={catOpen} onOpenChange={setCatOpen} />
+      <ConfirmDialog
+        open={!!purging}
+        onOpenChange={(open) => !open && setPurging(null)}
+        title="Hapus produk secara permanen?"
+        description={
+          <>
+            Produk <strong>{purging?.name}</strong> akan dihapus secara permanen beserta datanya
+            yang terkait. Tindakan ini tidak dapat dibatalkan.
+          </>
+        }
+        confirmLabel="Hapus permanen"
+        cancelLabel="Batal"
+        destructive
+        onConfirm={async () => {
+          if (!purging) return;
+          try {
+            await purge.mutateAsync(purging.id);
+            toast.success("Produk dihapus permanen");
+            setPurging(null);
+          } catch (error) {
+            toast.error(error instanceof Error ? error.message : "Produk gagal dihapus");
+            throw error;
+          }
+        }}
+      />
     </div>
   );
 }

@@ -28,6 +28,7 @@ import type { ReactNode } from "react";
 import { usePlatformRuntime } from "@/hooks/use-platform-runtime";
 import { featureForRoute, isRouteEnabled } from "@/lib/admin/platform-features";
 import { RoutePermissionGate } from "@/components/app/route-permission-gate";
+import { AdminLocalization } from "@/components/admin/admin-localization";
 import { requireInstalledApp } from "@/lib/setup/first-run-guard";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -94,6 +95,18 @@ export const Route = createFileRoute("/_authenticated")({
 
 function AuthenticatedLayout() {
   const location = useLocation();
+  const superAdminRoutes = [
+    "/admin",
+    "/security-center",
+    "/compliance-center",
+    "/backup-management",
+    "/performance-center",
+    "/monitoring-center",
+    "/release-readiness",
+  ];
+  const isSuperAdminRoute = superAdminRoutes.some((route) =>
+    route === "/admin" ? location.pathname.startsWith("/admin") : location.pathname === route,
+  );
   // The flow builder (/automations/<id>) is a full-height canvas, so it gets no footer.
   const isFlowBuilder = /^\/automations\/[^/]+/.test(location.pathname);
   const immersiveRoute =
@@ -102,6 +115,7 @@ function AuthenticatedLayout() {
   return (
     <LayoutProvider>
       <RealtimeMessagingProvider>
+        {isSuperAdminRoute && !location.pathname.startsWith("/admin") && <AdminLocalization />}
         <ThemeApplier />
         <div
           className={cn(

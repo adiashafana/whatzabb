@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useZonedDateFormatter } from "@/hooks/use-timezone";
+import { formatInTimezone } from "@/lib/datetime/timezone";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AdminPagination, pageSlice } from "@/components/app/admin/admin-pagination";
@@ -82,9 +82,9 @@ import {
 } from "@/lib/admin/users.functions";
 
 export const Route = createFileRoute("/_authenticated/_super-admin/admin/users")({
-  staticData: { breadcrumb: "Users" },
+  staticData: { breadcrumb: "Pengguna" },
   head: () => ({
-    meta: [{ title: "Super Admin — Users" }, { name: "robots", content: "noindex" }],
+    meta: [{ title: "Super Admin — Pengguna" }, { name: "robots", content: "noindex" }],
   }),
   component: UsersAdminPage,
 });
@@ -109,9 +109,15 @@ function fmt(d?: string | null) {
 }
 
 function UsersAdminPage() {
-  const formatZonedBase = useZonedDateFormatter();
   const fmt = (d?: string | null) =>
-    d ? formatZonedBase(new Date(d), { dateStyle: "short", timeStyle: "medium" }) : "—";
+    d
+      ? formatInTimezone(
+          new Date(d),
+          "Asia/Jakarta",
+          { dateStyle: "short", timeStyle: "medium" },
+          "id-ID",
+        )
+      : "—";
   const qc = useQueryClient();
   const listFn = useServerFn(listPlatformUsers);
   const bulkFn = useServerFn(bulkUserAction);
@@ -181,8 +187,8 @@ function UsersAdminPage() {
 
   return (
     <AdminPageShell
-      title="Users"
-      description="Platform-wide directory. Search, manage sessions, roles, and lifecycle."
+      title="Pengguna"
+      description="Direktori seluruh platform. Cari dan kelola sesi, peran, serta siklus hidup pengguna."
     >
       <div className="flex flex-wrap items-center gap-2 mb-4">
         <div className="relative flex-1 min-w-64">
@@ -190,7 +196,7 @@ function UsersAdminPage() {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search email, name, or user id"
+            placeholder="Cari email, nama, atau ID pengguna"
             className="pl-8"
           />
         </div>
@@ -200,10 +206,10 @@ function UsersAdminPage() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All statuses</SelectItem>
-            <SelectItem value="active">Active</SelectItem>
-            <SelectItem value="suspended">Suspended</SelectItem>
-            <SelectItem value="unverified">Unverified</SelectItem>
+            <SelectItem value="all">Semua status</SelectItem>
+            <SelectItem value="active">Aktif</SelectItem>
+            <SelectItem value="suspended">Ditangguhkan</SelectItem>
+            <SelectItem value="unverified">Belum diverifikasi</SelectItem>
           </SelectContent>
         </Select>
         <Select value={role} onValueChange={(v) => setRole(v as RoleFilter)}>
@@ -211,7 +217,7 @@ function UsersAdminPage() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All roles</SelectItem>
+            <SelectItem value="all">Semua peran</SelectItem>
             <SelectItem value="superadmin">Superadmin</SelectItem>
             <SelectItem value="support">Support</SelectItem>
           </SelectContent>
@@ -227,27 +233,27 @@ function UsersAdminPage() {
 
       {selected.size > 0 && (
         <div className="flex items-center gap-2 mb-3 rounded-control border bg-muted/40 px-3 py-2">
-          <span className="text-sm font-medium">{selected.size} selected</span>
+          <span className="text-sm font-medium">{selected.size} dipilih</span>
           <div className="ml-auto flex gap-2">
             <Button size="sm" variant="outline" onClick={() => bulk.mutate("verify_email")}>
               <MailCheck className="h-4 w-4 " />
-              Verify email
+              Verifikasi email
             </Button>
             <Button size="sm" variant="outline" onClick={() => bulk.mutate("reset_password")}>
               <KeyRound className="h-4 w-4 " />
-              Reset password
+              Atur ulang sandi
             </Button>
             <Button size="sm" variant="outline" onClick={() => bulk.mutate("force_logout")}>
               <LogOut className="h-4 w-4 " />
-              Force logout
+              Paksa keluar
             </Button>
             <Button size="sm" variant="outline" onClick={() => bulk.mutate("activate")}>
               <Play className="h-4 w-4 " />
-              Activate
+              Aktifkan
             </Button>
             <Button size="sm" variant="destructive" onClick={() => bulk.mutate("suspend")}>
               <Pause className="h-4 w-4 " />
-              Suspend
+              Tangguhkan
             </Button>
           </div>
         </div>
@@ -259,17 +265,19 @@ function UsersAdminPage() {
             checked={allSelected}
             onCheckedChange={(v) => setSelected(v ? new Set(visible.map((u) => u.id)) : new Set())}
           />
-          <div>User</div>
-          <div>Organizations</div>
-          <div>Last sign-in</div>
+          <div>Pengguna</div>
+          <div>Organisasi</div>
+          <div>Masuk terakhir</div>
           <div>MFA</div>
           <div>Status</div>
           <div />
         </div>
         {query.isLoading ? (
-          <div className="p-8 text-center text-sm text-muted-foreground">Loading users</div>
+          <div className="p-8 text-center text-sm text-muted-foreground">Memuat pengguna</div>
         ) : users.length === 0 ? (
-          <div className="p-8 text-center text-sm text-muted-foreground">No users match.</div>
+          <div className="p-8 text-center text-sm text-muted-foreground">
+            Tidak ada pengguna yang cocok.
+          </div>
         ) : (
           visible.map((u) => (
             <div
@@ -295,7 +303,7 @@ function UsersAdminPage() {
                 )}
                 {!u.email_confirmed_at && (
                   <Badge variant="outline" className="text-[11px]">
-                    Unverified
+                    Belum diverifikasi
                   </Badge>
                 )}
               </button>
@@ -314,12 +322,12 @@ function UsersAdminPage() {
                 {u.mfa_enabled ? (
                   <Badge variant="secondary">
                     <ShieldCheck className="h-3 w-3 " />
-                    On
+                    Aktif
                   </Badge>
                 ) : (
                   <Badge variant="outline">
                     <ShieldOff className="h-3 w-3 " />
-                    Off
+                    Nonaktif
                   </Badge>
                 )}
               </div>
@@ -328,7 +336,13 @@ function UsersAdminPage() {
                   variant={u.status === "suspended" ? "destructive" : "secondary"}
                   className="capitalize"
                 >
-                  {u.status}
+                  {u.status === "active"
+                    ? "Aktif"
+                    : u.status === "suspended"
+                      ? "Ditangguhkan"
+                      : u.status === "unverified"
+                        ? "Belum diverifikasi"
+                        : u.status}
                 </Badge>
               </div>
               <UserRowMenu user={u} onOpen={() => setOpenId(u.id)} />
@@ -342,7 +356,7 @@ function UsersAdminPage() {
             total={users.length}
             onPageChange={setPage}
             onPerPageChange={setPerPage}
-            label="users"
+            label="pengguna"
           />
         )}
       </div>
@@ -383,22 +397,22 @@ function UserRowMenu({ user, onOpen }: { user: any; onOpen: () => void }) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
-          <DropdownMenuLabel>Manage</DropdownMenuLabel>
-          <DropdownMenuItem onClick={onOpen}>View profile</DropdownMenuItem>
+          <DropdownMenuLabel>Kelola</DropdownMenuLabel>
+          <DropdownMenuItem onClick={onOpen}>Lihat profil</DropdownMenuItem>
           <DropdownMenuSeparator />
           {user.status === "suspended" ? (
             <DropdownMenuItem
               onClick={() => run(() => activate({ data: { userId: user.id } }), "User activated")}
             >
               <Play className="h-4 w-4" />
-              Activate
+              Aktifkan
             </DropdownMenuItem>
           ) : (
             <DropdownMenuItem
               onClick={() => run(() => suspend({ data: { userId: user.id } }), "User suspended")}
             >
               <Pause className="h-4 w-4" />
-              Suspend
+              Tangguhkan
             </DropdownMenuItem>
           )}
           <DropdownMenuItem
@@ -407,26 +421,26 @@ function UserRowMenu({ user, onOpen }: { user: any; onOpen: () => void }) {
             }
           >
             <LogOut className="h-4 w-4" />
-            Force logout
+            Paksa keluar
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => run(() => reset({ data: { userId: user.id } }), "Password reset issued")}
           >
             <KeyRound className="h-4 w-4" />
-            Reset password
+            Atur ulang sandi
           </DropdownMenuItem>
           {!user.email_confirmed_at && (
             <DropdownMenuItem
               onClick={() => run(() => verify({ data: { userId: user.id } }), "Email verified")}
             >
               <MailCheck className="h-4 w-4" />
-              Verify email
+              Verifikasi email
             </DropdownMenuItem>
           )}
           <DropdownMenuSeparator />
           <DropdownMenuItem className="text-destructive" onClick={() => setConfirmDelete(true)}>
             <Trash2 className="h-4 w-4" />
-            Delete user
+            Hapus pengguna
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -434,10 +448,10 @@ function UserRowMenu({ user, onOpen }: { user: any; onOpen: () => void }) {
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete user</AlertDialogTitle>
+            <AlertDialogTitle>Hapus pengguna</AlertDialogTitle>
             <AlertDialogDescription>
-              This deletes <span className="font-mono">{user.email}</span> and all associated auth
-              data. Type the email to confirm.
+              Tindakan ini menghapus <span className="font-mono">{user.email}</span> dan seluruh
+              data autentikasi terkait. Ketik email untuk konfirmasi.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <Input
@@ -446,7 +460,7 @@ function UserRowMenu({ user, onOpen }: { user: any; onOpen: () => void }) {
             placeholder={user.email ?? ""}
           />
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>Batal</AlertDialogCancel>
             <AlertDialogAction
               disabled={emailInput !== user.email}
               onClick={() =>
@@ -456,7 +470,7 @@ function UserRowMenu({ user, onOpen }: { user: any; onOpen: () => void }) {
                 )
               }
             >
-              Delete permanently
+              Hapus permanen
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -472,9 +486,15 @@ function UserDetailSheet({
   userId: string | null;
   onOpenChange: (v: boolean) => void;
 }) {
-  const formatZonedBase = useZonedDateFormatter();
   const fmt = (d?: string | null) =>
-    d ? formatZonedBase(new Date(d), { dateStyle: "short", timeStyle: "medium" }) : "—";
+    d
+      ? formatInTimezone(
+          new Date(d),
+          "Asia/Jakarta",
+          { dateStyle: "short", timeStyle: "medium" },
+          "id-ID",
+        )
+      : "—";
   const qc = useQueryClient();
   const detailFn = useServerFn(getPlatformUserDetail);
   const setRole = useServerFn(setPlatformRole);
@@ -537,7 +557,9 @@ function UserDetailSheet({
               <AvatarFallback>{initials(d?.profile?.display_name, d?.user?.email)}</AvatarFallback>
             </Avatar>
             <div className="min-w-0">
-              <div className="truncate">{d?.profile?.display_name ?? d?.user?.email ?? "User"}</div>
+              <div className="truncate">
+                {d?.profile?.display_name ?? d?.user?.email ?? "Pengguna"}
+              </div>
               <div className="text-xs font-normal text-muted-foreground truncate">
                 {d?.user?.email}
               </div>
@@ -550,9 +572,9 @@ function UserDetailSheet({
               </Badge>
             )}
             {d?.user?.email_confirmed_at ? (
-              <Badge variant="outline">Email verified</Badge>
+              <Badge variant="outline">Email terverifikasi</Badge>
             ) : (
-              <Badge variant="outline">Email unverified</Badge>
+              <Badge variant="outline">Email belum terverifikasi</Badge>
             )}
             {d?.mfa?.enabled ? (
               <Badge variant="secondary">
@@ -562,7 +584,7 @@ function UserDetailSheet({
             ) : (
               <Badge variant="outline">
                 <ShieldOff className="h-3 w-3 " />
-                No MFA
+                Tanpa MFA
               </Badge>
             )}
             {(d?.platformRoles ?? []).map((r) => (
@@ -575,30 +597,30 @@ function UserDetailSheet({
 
         <Tabs defaultValue="profile" className="flex-1 flex flex-col overflow-hidden">
           <TabsList className="mx-6 mt-3 self-start">
-            <TabsTrigger value="profile">Profile</TabsTrigger>
-            <TabsTrigger value="orgs">Organizations</TabsTrigger>
-            <TabsTrigger value="sessions">Sessions & devices</TabsTrigger>
-            <TabsTrigger value="logins">Login history</TabsTrigger>
-            <TabsTrigger value="roles">Roles</TabsTrigger>
+            <TabsTrigger value="profile">Profil</TabsTrigger>
+            <TabsTrigger value="orgs">Organisasi</TabsTrigger>
+            <TabsTrigger value="sessions">Sesi & perangkat</TabsTrigger>
+            <TabsTrigger value="logins">Riwayat masuk</TabsTrigger>
+            <TabsTrigger value="roles">Peran</TabsTrigger>
             <TabsTrigger value="audit">Audit</TabsTrigger>
           </TabsList>
 
           <ScrollArea className="flex-1">
             <TabsContent value="profile" className="p-6 pt-4 space-y-2">
-              <Row k="User ID" v={<span className="font-mono text-xs">{d?.user?.id}</span>} />
+              <Row k="ID pengguna" v={<span className="font-mono text-xs">{d?.user?.id}</span>} />
               <Row k="Email" v={d?.user?.email ?? "—"} />
-              <Row k="Phone" v={d?.user?.phone ?? "—"} />
-              <Row k="Created" v={fmt(d?.user?.created_at)} />
-              <Row k="Last sign-in" v={fmt(d?.user?.last_sign_in_at)} />
-              <Row k="Last seen" v={fmt(d?.profile?.last_seen_at)} />
-              <Row k="Timezone" v={d?.profile?.timezone ?? "—"} />
-              <Row k="Language" v={d?.profile?.language ?? "—"} />
-              <Row k="Job title" v={d?.profile?.job_title ?? "—"} />
+              <Row k="Telepon" v={d?.user?.phone ?? "—"} />
+              <Row k="Dibuat" v={fmt(d?.user?.created_at)} />
+              <Row k="Masuk terakhir" v={fmt(d?.user?.last_sign_in_at)} />
+              <Row k="Terakhir dilihat" v={fmt(d?.profile?.last_seen_at)} />
+              <Row k="Zona waktu" v="Asia/Jakarta (UTC+7)" />
+              <Row k="Bahasa" v={d?.profile?.language ?? "—"} />
+              <Row k="Jabatan" v={d?.profile?.job_title ?? "—"} />
             </TabsContent>
 
             <TabsContent value="orgs" className="p-6 pt-4 space-y-2">
               {(d?.organizations ?? []).length === 0 ? (
-                <p className="text-sm text-muted-foreground">Not a member of any organization.</p>
+                <p className="text-sm text-muted-foreground">Bukan anggota organisasi mana pun.</p>
               ) : (
                 (d?.organizations ?? []).map((m, i) => {
                   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -633,7 +655,7 @@ function UserDetailSheet({
 
             <TabsContent value="sessions" className="p-6 pt-4 space-y-2">
               {(d?.sessions ?? []).length === 0 ? (
-                <p className="text-sm text-muted-foreground">No sessions recorded.</p>
+                <p className="text-sm text-muted-foreground">Tidak ada sesi yang tercatat.</p>
               ) : (
                 (d?.sessions ?? []).map((s) => (
                   <div
@@ -641,15 +663,15 @@ function UserDetailSheet({
                     className="rounded-control border p-3 flex items-center justify-between text-sm"
                   >
                     <div>
-                      <div className="font-medium">{s.device ?? "Unknown device"}</div>
+                      <div className="font-medium">{s.device ?? "Perangkat tidak dikenal"}</div>
                       <div className="text-xs text-muted-foreground">{s.user_agent ?? "—"}</div>
                       <div className="text-xs text-muted-foreground">
-                        {s.ip_address ?? "—"} · {s.location ?? "—"} · last seen{" "}
+                        {s.ip_address ?? "—"} · {s.location ?? "—"} · terakhir dilihat{" "}
                         {fmt(s.last_seen_at)}
                       </div>
                     </div>
                     {s.revoked_at ? (
-                      <Badge variant="outline">Revoked</Badge>
+                      <Badge variant="outline">Dicabut</Badge>
                     ) : (
                       <Button
                         size="sm"
@@ -664,7 +686,7 @@ function UserDetailSheet({
                           }
                         }}
                       >
-                        Revoke
+                        Cabut
                       </Button>
                     )}
                   </div>
@@ -674,7 +696,9 @@ function UserDetailSheet({
 
             <TabsContent value="logins" className="p-6 pt-4 space-y-1">
               {(d?.loginHistory ?? []).length === 0 ? (
-                <p className="text-sm text-muted-foreground">No login events recorded.</p>
+                <p className="text-sm text-muted-foreground">
+                  Tidak ada peristiwa masuk yang tercatat.
+                </p>
               ) : (
                 (d?.loginHistory ?? []).map((l) => (
                   <div
@@ -709,8 +733,8 @@ function UserDetailSheet({
 
             <TabsContent value="roles" className="p-6 pt-4 space-y-3">
               <p className="text-sm text-muted-foreground">
-                Platform roles grant access to the Super Admin console. Only superadmin can modify
-                these.
+                Peran platform memberikan akses ke konsol Super Admin. Hanya superadmin yang dapat
+                mengubahnya.
               </p>
               {(["superadmin", "support"] as const).map((r) => (
                 <div
@@ -721,8 +745,8 @@ function UserDetailSheet({
                     <div className="text-sm font-medium capitalize">{r}</div>
                     <div className="text-xs text-muted-foreground">
                       {r === "superadmin"
-                        ? "Full platform control including destructive actions."
-                        : "Read-only + limited tenant operations."}
+                        ? "Kontrol penuh platform termasuk tindakan destruktif."
+                        : "Baca saja + operasi tenant terbatas."}
                     </div>
                   </div>
                   <Button
@@ -730,7 +754,7 @@ function UserDetailSheet({
                     variant={platformRoleSet.has(r) ? "destructive" : "default"}
                     onClick={() => toggleRole(r)}
                   >
-                    {platformRoleSet.has(r) ? "Revoke" : "Grant"}
+                    {platformRoleSet.has(r) ? "Cabut" : "Berikan"}
                   </Button>
                 </div>
               ))}
@@ -738,7 +762,9 @@ function UserDetailSheet({
 
             <TabsContent value="audit" className="p-6 pt-4 space-y-1">
               {(d?.audit ?? []).length === 0 ? (
-                <p className="text-sm text-muted-foreground">No audit events for this user.</p>
+                <p className="text-sm text-muted-foreground">
+                  Tidak ada peristiwa audit untuk pengguna ini.
+                </p>
               ) : (
                 (d?.audit ?? []).map((a) => (
                   <div key={a.id} className="rounded-control border px-3 py-2 text-sm">

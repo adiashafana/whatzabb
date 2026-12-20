@@ -154,7 +154,7 @@ function AudiencePage() {
                     className="gap-1"
                     onClick={() => {
                       downloadCSV(`audience-all-${Date.now()}.csv`, toCSV(rows));
-                      toast.success(`Exported ${rows.length} contacts`);
+                      toast.success(`${rows.length} kontak berhasil diekspor`);
                     }}
                   >
                     <Download className="h-3.5 w-3.5" /> Ekspor semua

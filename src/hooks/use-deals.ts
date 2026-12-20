@@ -68,7 +68,7 @@ const anyFrom = (t: string) => sbAny(supabase).from(t as any) as any;
 
 export const DEAL_PRIORITIES: DealPriority[] = ["low", "normal", "high", "urgent"];
 export const DEAL_STATUSES: DealStatus[] = ["open", "won", "lost", "abandoned"];
-export const CURRENCIES = ["USD", "EUR", "GBP", "NOK", "SEK", "DKK", "INR", "AUD", "CAD", "AED"];
+export const CURRENCIES = ["IDR"];
 
 /* ------------------------------ Pipelines ------------------------------ */
 
@@ -521,12 +521,12 @@ export function useDeleteDealTask() {
 /** `currency` is required on purpose: an omitted one used to silently mean USD. */
 export function formatMoney(n: number, currency: string) {
   try {
-    return new Intl.NumberFormat(undefined, {
+    return new Intl.NumberFormat("id-ID", {
       style: "currency",
-      currency,
+      currency: "IDR",
       maximumFractionDigits: 0,
     }).format(n);
   } catch {
-    return `${currency} ${Math.round(n).toLocaleString()}`;
+    return `Rp ${Math.round(n).toLocaleString("id-ID")}`;
   }
 }

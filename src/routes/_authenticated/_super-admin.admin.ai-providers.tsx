@@ -5,16 +5,16 @@ import { AiProvidersConsole } from "@/components/admin/platform/ai-providers-con
 export const Route = createFileRoute("/_authenticated/_super-admin/admin/ai-providers")({
   head: () => ({
     meta: [
-      { title: "Super Admin — AI Providers" },
+      { title: "Super Admin — Penyedia AI" },
       {
         name: "description",
         content:
-          "Cross-tenant AI provider registry: credentials status, model inventory, health probes, and 30-day usage.",
+          "Registri penyedia AI lintas tenant: status kredensial, inventaris model, pemeriksaan kesehatan, dan penggunaan 30 hari.",
       },
-      { property: "og:title", content: "Super Admin — AI Providers" },
+      { property: "og:title", content: "Super Admin — Penyedia AI" },
       {
         property: "og:description",
-        content: "Cross-tenant AI provider registry with health and usage monitoring.",
+        content: "Registri penyedia AI lintas tenant dengan pemantauan kesehatan dan penggunaan.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -23,8 +23,8 @@ export const Route = createFileRoute("/_authenticated/_super-admin/admin/ai-prov
   }),
   component: () => (
     <AdminPageShell
-      title="AI Providers"
-      description="Manage global AI provider credentials, models, and routing policies across every tenant."
+      title="Penyedia AI"
+      description="Kelola kredensial, model, dan kebijakan perutean penyedia AI global untuk seluruh tenant."
     >
       <AiProvidersConsole />
     </AdminPageShell>

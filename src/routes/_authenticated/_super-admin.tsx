@@ -7,6 +7,7 @@ import { requirePlatformRole } from "@/lib/rbac";
 import { useLayout } from "@/shared/contexts/layout-context";
 import { useTenantBrand } from "@/hooks/use-tenant-brand";
 import { getMonitoringSnapshot } from "@/lib/admin/monitoring.functions";
+import { AdminLocalization } from "@/components/admin/admin-localization";
 import { cn } from "@/lib/utils";
 
 /**
@@ -39,14 +40,14 @@ function SuperAdminLayout() {
   const hasCritical = !healthUnavailable && incidents.some((i) => i.severity === "down");
   const hasWarning = !healthUnavailable && incidents.some((i) => i.severity === "degraded");
   const healthLabel = healthUnavailable
-    ? "Status unavailable"
+    ? "Status tidak tersedia"
     : !monitoring.data
-      ? "Checking systems"
+      ? "Memeriksa sistem"
       : hasCritical
-        ? "Active incident"
+        ? "Insiden aktif"
         : hasWarning
-          ? "Needs attention"
-          : "All systems operational";
+          ? "Perlu perhatian"
+          : "Semua sistem beroperasi";
   const healthClasses = hasCritical
     ? "bg-red-500/10 text-red-600"
     : hasWarning
@@ -74,12 +75,13 @@ function SuperAdminLayout() {
   }, []);
 
   return (
-    <div className="flex-1 flex min-h-0">
+    <div className="flex-1 flex min-h-0" data-superadmin-root>
+      <AdminLocalization />
       <AdminSidebar />
       <div className="flex-1 flex flex-col min-w-0">
         <header className="h-header border-b border-border bg-surface px-6 py-3 flex items-center justify-between">
           <div>
-            <div className="text-xs text-muted-foreground">Platform · role {platformRole}</div>
+            <div className="text-xs text-muted-foreground">Platform · peran {platformRole}</div>
             <h1 className="font-display font-semibold text-sm">{`${brand.name} Super Admin`}</h1>
           </div>
 
@@ -88,9 +90,9 @@ function SuperAdminLayout() {
               to="/admin/monitoring"
               title={
                 incidents.map((incident) => `${incident.source}: ${incident.message}`).join("\n") ||
-                "Open System Health"
+                "Buka Kesehatan Sistem"
               }
-              aria-label={`System health: ${healthLabel}. Open details`}
+              aria-label={`Kesehatan sistem: ${healthLabel}. Buka detail`}
               className={cn(
                 "inline-flex items-center gap-1.5 px-2 py-1 rounded-control hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 healthClasses,

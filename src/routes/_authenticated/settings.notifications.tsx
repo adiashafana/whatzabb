@@ -6,15 +6,17 @@ export const Route = createFileRoute("/_authenticated/settings/notifications")({
   component: NotificationSettings,
   head: () => ({
     meta: [
-      { title: "Notifications — Account Settings" },
+      { title: "Notifikasi — Pengaturan Akun" },
       {
         name: "description",
-        content: "Choose which product and workspace events send you a notification.",
+        content:
+          "Pilih peristiwa produk dan workspace mana yang mengirimkan notifikasi kepada Anda.",
       },
-      { property: "og:title", content: "Notifications — Account Settings" },
+      { property: "og:title", content: "Notifikasi — Pengaturan Akun" },
       {
         property: "og:description",
-        content: "Choose which product and workspace events send you a notification.",
+        content:
+          "Pilih peristiwa produk dan workspace mana yang mengirimkan notifikasi kepada Anda.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -25,10 +27,13 @@ export const Route = createFileRoute("/_authenticated/settings/notifications")({
 function NotificationSettings() {
   return (
     <>
-      <AppTopbar title="Notifications" subtitle="Choose which events notify you" />
+      <AppTopbar
+        title="Notifikasi"
+        subtitle="Pilih peristiwa mana yang memberi notifikasi kepada Anda"
+      />
       <main className="p-6 space-y-6 max-w-7xl w-full mx-auto">
         <div className="rounded-control border border-border bg-surface shadow-sm p-6 space-y-4">
-          {["New inbound message", "Automation errors", "Weekly performance digest"].map((n) => (
+          {["Pesan masuk baru", "Kesalahan otomatisasi", "Ringkasan performa mingguan"].map((n) => (
             <div
               key={n}
               className="flex items-center justify-between rounded-control border border-border p-4"

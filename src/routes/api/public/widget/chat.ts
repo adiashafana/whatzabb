@@ -96,6 +96,35 @@ export const Route = createFileRoute("/api/public/widget/chat")({
         }
 
         const result = await runWidgetTurn({ bot, sessionId, message, attachments });
+        void (async () => {
+          try {
+            const { dispatchLivechatMessageAutomations } =
+              await import("@/lib/livechat/livechat-automation.server");
+            const { data: session } = await supabaseAdmin
+              .from("chatbot_sessions")
+              .select("metadata,conversation_id")
+              .eq("id", sessionId)
+              .maybeSingle();
+            const sessionData = session as {
+              metadata?: Record<string, unknown>;
+              conversation_id?: string | null;
+            } | null;
+            const metadata = sessionData?.metadata ?? {};
+            await dispatchLivechatMessageAutomations({
+              supabase: supabaseAdmin,
+              workspaceId: bot.workspace_id,
+              sessionId,
+              conversationId: sessionData?.conversation_id ?? null,
+              visitorId:
+                typeof metadata.livechat_visitor_id === "string"
+                  ? metadata.livechat_visitor_id
+                  : null,
+              message,
+            });
+          } catch (err) {
+            console.warn("[widget/chat] livechat workflow dispatch error:", err);
+          }
+        })();
         return json(200, result);
       },
     },

@@ -100,15 +100,15 @@ export function ProjectFormDialog({
     if (pending || !workspaceId) return;
     const name = draft.name.trim();
     if (!name) {
-      setFormError("Enter a project name.");
+      setFormError("Masukkan nama proyek.");
       return;
     }
     if (draft.startDate && draft.dueDate && draft.dueDate < draft.startDate) {
-      setFormError("Due date must be on or after the start date.");
+      setFormError("Tanggal tenggat harus sama dengan atau setelah tanggal mulai.");
       return;
     }
     if (!/^#[0-9a-fA-F]{6}$/.test(draft.color)) {
-      setFormError("Enter a six-digit HEX color, such as #075E54.");
+      setFormError("Masukkan warna HEX enam digit, seperti #075E54.");
       return;
     }
     setFormError("");
@@ -170,16 +170,18 @@ export function ProjectFormDialog({
               throw error;
             }
           } catch (error) {
-            toast.error(`Project created, but its logo could not be saved. ${errorMessage(error)}`);
+            toast.error(
+              `Proyek dibuat, tetapi logonya tidak dapat disimpan. ${errorMessage(error)}`,
+            );
             onOpenChange(false);
             return;
           }
         }
       }
-      toast.success(current ? "Project updated" : "Project created");
+      toast.success(current ? "Proyek diperbarui" : "Proyek dibuat");
       onOpenChange(false);
     } catch (error) {
-      setFormError(`Could not save project. ${errorMessage(error)}`);
+      setFormError(`Proyek tidak dapat disimpan. ${errorMessage(error)}`);
     } finally {
       setUploading(false);
     }
@@ -195,7 +197,9 @@ export function ProjectFormDialog({
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{current ? "Ubah proyek" : "Proyek baru"}</DialogTitle>
-          <DialogDescription>Gabungkan pekerjaan, anggota, dan tenggat dalam satu tempat.</DialogDescription>
+          <DialogDescription>
+            Gabungkan pekerjaan, anggota, dan tenggat dalam satu tempat.
+          </DialogDescription>
         </DialogHeader>
         <form onSubmit={save} noValidate className="space-y-4">
           <div className="space-y-2">
@@ -253,7 +257,9 @@ export function ProjectFormDialog({
                 </Button>
               )}
             </div>
-            <p className="text-xs text-muted-foreground">PNG, JPG, WEBP, atau GIF. Maksimum 5 MB.</p>
+            <p className="text-xs text-muted-foreground">
+              PNG, JPG, WEBP, atau GIF. Maksimum 5 MB.
+            </p>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="pm-project-name">Nama proyek</Label>
@@ -264,17 +270,17 @@ export function ProjectFormDialog({
               autoFocus
               aria-invalid={!!formError && !draft.name.trim()}
               onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
-              placeholder="e.g. Website relaunch"
+              placeholder="Misalnya: Peluncuran ulang situs web"
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="pm-project-description">Description</Label>
+            <Label htmlFor="pm-project-description">Deskripsi</Label>
             <RichTextarea
               id="pm-project-description"
               rows={3}
               value={draft.description}
               onChange={(description) => setDraft((d) => ({ ...d, description }))}
-              placeholder="What outcome should this project deliver?"
+              placeholder="Hasil apa yang harus dicapai proyek ini?"
             />
           </div>
           {current && (
@@ -301,24 +307,24 @@ export function ProjectFormDialog({
           )}
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label>Start date</Label>
+              <Label>Tanggal mulai</Label>
               <DatePicker
                 value={fromDateString(draft.startDate)}
                 onChange={(value) => setDraft((d) => ({ ...d, startDate: toDateString(value) }))}
-                placeholder="Select start date"
+                placeholder="Pilih tanggal mulai"
               />
             </div>
             <div className="space-y-1.5">
-              <Label>Due date</Label>
+              <Label>Tanggal tenggat</Label>
               <DatePicker
                 value={fromDateString(draft.dueDate)}
                 onChange={(value) => setDraft((d) => ({ ...d, dueDate: toDateString(value) }))}
-                placeholder="Select due date"
+                placeholder="Pilih tanggal tenggat"
               />
             </div>
           </div>
           <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">Project color</legend>
+            <legend className="text-sm font-medium">Warna proyek</legend>
             <div className="flex flex-wrap items-center gap-2">
               {COLORS.map((color) => (
                 <button
@@ -349,7 +355,7 @@ export function ProjectFormDialog({
                 />
               </label>
               <Input
-                aria-label="Project color HEX value"
+                aria-label="Nilai HEX warna proyek"
                 value={draft.color}
                 onChange={(event) => setDraft((d) => ({ ...d, color: event.target.value }))}
                 maxLength={7}
@@ -372,10 +378,10 @@ export function ProjectFormDialog({
               onClick={() => onOpenChange(false)}
               disabled={pending}
             >
-              Cancel
+              Batal
             </Button>
             <Button type="submit" disabled={pending || !workspaceId}>
-              {pending ? "Saving" : current ? "Save changes" : "Create project"}
+              {pending ? "Menyimpan" : current ? "Simpan perubahan" : "Buat proyek"}
             </Button>
           </DialogFooter>
         </form>

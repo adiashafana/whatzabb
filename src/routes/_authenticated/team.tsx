@@ -101,15 +101,15 @@ function isOnline(last: string | null): boolean {
 }
 
 function relativeTime(iso: string | null): string {
-  if (!iso) return "Never";
+  if (!iso) return "Tidak pernah";
   const diff = Date.now() - new Date(iso).getTime();
   const m = Math.floor(diff / 60_000);
-  if (m < 1) return "just now";
-  if (m < 60) return `${m}m ago`;
+  if (m < 1) return "baru saja";
+  if (m < 60) return `${m} menit lalu`;
   const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
+  if (h < 24) return `${h} jam lalu`;
   const d = Math.floor(h / 24);
-  if (d < 30) return `${d}d ago`;
+  if (d < 30) return `${d} hari lalu`;
   return new Date(iso).toLocaleDateString();
 }
 
@@ -129,10 +129,8 @@ function TeamPage() {
   return (
     <>
       <AppTopbar
-        title="Team"
-        subtitle={
-          ws ? `${members.length} member${members.length === 1 ? "" : "s"} · ${ws.name}` : "Loading"
-        }
+        title="Tim"
+        subtitle={ws ? `${members.length} anggota · ${ws.name}` : "Memuat"}
         actions={
           canManage && (
             <PermissionGate permission="members.invite">
@@ -143,10 +141,10 @@ function TeamPage() {
                   onClick={() => setBulkOpen(true)}
                   className="gap-1.5"
                 >
-                  <Upload className="h-4 w-4" /> Bulk import
+                  <Upload className="h-4 w-4" /> Impor massal
                 </Button>
                 <Button size="sm" onClick={() => setInviteOpen(true)} className="gap-1.5">
-                  <UserPlus className="h-4 w-4" /> Invite
+                  <UserPlus className="h-4 w-4" /> Undang
                 </Button>
               </div>
             </PermissionGate>
@@ -156,30 +154,30 @@ function TeamPage() {
       <main className="p-6 space-y-6 max-w-7xl w-full mx-auto">
         {isLoading || !ws ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" /> Loading team
+            <Loader2 className="h-4 w-4 animate-spin" /> Memuat tim
           </div>
         ) : (
           <Tabs defaultValue="directory">
             <TabsList>
               <TabsTrigger value="directory" className="gap-1.5">
                 <ShieldCheck className="h-4 w-4" />
-                Directory
+                Direktori
               </TabsTrigger>
               <TabsTrigger value="invitations" className="gap-1.5">
                 <Mail className="h-4 w-4" />
-                Invitations
+                Undangan
               </TabsTrigger>
               <TabsTrigger value="invite-log" className="gap-1.5">
                 <ScrollText className="h-4 w-4" />
-                Invite log
+                Log undangan
               </TabsTrigger>
               <TabsTrigger value="activity" className="gap-1.5">
                 <ScrollText className="h-4 w-4" />
-                Activity
+                Aktivitas
               </TabsTrigger>
               <TabsTrigger value="auto-invite" className="gap-1.5">
                 <Globe2 className="h-4 w-4" />
-                Auto-invite
+                Undang otomatis
               </TabsTrigger>
             </TabsList>
 
@@ -263,7 +261,7 @@ function MemberDirectory({
         <div className="relative flex-1 min-w-64">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search by name, email or role"
+            placeholder="Cari berdasarkan nama, email, atau peran"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             className="pl-9"
@@ -277,27 +275,27 @@ function MemberDirectory({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All members</SelectItem>
-            <SelectItem value="online">Online now ({onlineCount})</SelectItem>
-            <SelectItem value="active">Active</SelectItem>
-            <SelectItem value="suspended">Suspended</SelectItem>
+            <SelectItem value="all">Semua anggota</SelectItem>
+            <SelectItem value="online">Online sekarang ({onlineCount})</SelectItem>
+            <SelectItem value="active">Aktif</SelectItem>
+            <SelectItem value="suspended">Disuspend</SelectItem>
           </SelectContent>
         </Select>
       </div>
 
       <div className="rounded-control border border-border bg-surface shadow-sm overflow-hidden">
         <div className="hidden md:grid grid-cols-[1.5fr_1fr_100px_120px_140px_40px] items-center gap-3 px-4 py-3 bg-muted/40 text-xs  text-muted-foreground font-medium">
-          <div>Member</div>
+          <div>Anggota</div>
           <div>Email</div>
-          <div>Role</div>
+          <div>Peran</div>
           <div>Status</div>
-          <div>Last active</div>
+          <div>Terakhir aktif</div>
           <div />
         </div>
         {loading ? (
-          <div className="p-8 text-sm text-muted-foreground">Loading</div>
+          <div className="p-8 text-sm text-muted-foreground">Memuat</div>
         ) : filtered.length === 0 ? (
-          <div className="p-8 text-center text-sm text-muted-foreground">No matches.</div>
+          <div className="p-8 text-center text-sm text-muted-foreground">Tidak ada hasil.</div>
         ) : (
           <ul className="divide-y divide-border">
             {filtered.map((m) => (
@@ -353,19 +351,21 @@ function MemberRow({
       if (confirm === "remove") {
         if (!canRemove) return;
         await removeMember.mutateAsync(m.user_id);
-        toast.success("Member removed");
+        toast.success("Anggota dihapus");
       } else if (confirm === "suspend") {
         await setStatus.mutateAsync({
           userId: m.user_id,
           status: m.status === "suspended" ? "active" : "suspended",
         });
-        toast.success(m.status === "suspended" ? "Member reactivated" : "Member suspended");
+        toast.success(
+          m.status === "suspended" ? "Anggota diaktifkan kembali" : "Anggota disuspend",
+        );
       } else if (confirm === "transfer") {
         await transfer.mutateAsync(m.user_id);
-        toast.success("Ownership transferred");
+        toast.success("Kepemilikan ditransfer");
       }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Action failed");
+      toast.error(e instanceof Error ? e.message : "Tindakan gagal");
     } finally {
       setConfirm(null);
     }
@@ -390,7 +390,7 @@ function MemberRow({
           />
         </div>
         <div className="min-w-0">
-          <div className="truncate text-sm font-medium">{m.display_name ?? "Unnamed"}</div>
+          <div className="truncate text-sm font-medium">{m.display_name ?? "Tanpa nama"}</div>
           <div className="truncate text-sm text-muted-foreground md:hidden">{m.email ?? "—"}</div>
         </div>
       </div>
@@ -407,9 +407,9 @@ function MemberRow({
                   role: role.workspaceRole,
                   permissionRoleId: role.id,
                 });
-                toast.success("Role updated");
+                toast.success("Peran diperbarui");
               } catch (e) {
-                toast.error(e instanceof Error ? e.message : "Update failed");
+                toast.error(e instanceof Error ? e.message : "Gagal memperbarui");
               }
             }}
           />
@@ -444,24 +444,24 @@ function MemberRow({
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="icon">
                 <MoreHorizontal className="h-4 w-4" />
-                <span className="sr-only">Member actions</span>
+                <span className="sr-only">Tindakan anggota</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={() => setConfirm("suspend")} className="gap-2">
                 {m.status === "suspended" ? (
                   <>
-                    <UserCheck className="h-4 w-4" /> Reactivate
+                    <UserCheck className="h-4 w-4" /> Aktifkan kembali
                   </>
                 ) : (
                   <>
-                    <Ban className="h-4 w-4" /> Suspend access
+                    <Ban className="h-4 w-4" /> Suspend akses
                   </>
                 )}
               </DropdownMenuItem>
               {isOwner && (
                 <DropdownMenuItem onSelect={() => setConfirm("transfer")} className="gap-2">
-                  <ShieldCheck className="h-4 w-4" /> Transfer ownership
+                  <ShieldCheck className="h-4 w-4" /> Transfer kepemilikan
                 </DropdownMenuItem>
               )}
               <PermissionGate permission="members.remove">
@@ -470,7 +470,7 @@ function MemberRow({
                   onSelect={() => setConfirm("remove")}
                   className="gap-2 text-destructive focus:text-destructive"
                 >
-                  <X className="h-4 w-4" /> Remove from workspace
+                  <X className="h-4 w-4" /> Hapus dari workspace
                 </DropdownMenuItem>
               </PermissionGate>
             </DropdownMenuContent>
@@ -482,24 +482,24 @@ function MemberRow({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {confirm === "remove" && `Remove ${m.display_name ?? "this member"}?`}
+              {confirm === "remove" && `Hapus ${m.display_name ?? "anggota ini"}?`}
               {confirm === "suspend" &&
-                (m.status === "suspended" ? "Reactivate member?" : "Suspend member?")}
-              {confirm === "transfer" && "Transfer workspace ownership?"}
+                (m.status === "suspended" ? "Aktifkan kembali anggota?" : "Suspend anggota?")}
+              {confirm === "transfer" && "Transfer kepemilikan workspace?"}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {confirm === "remove" && "They will immediately lose access to this workspace."}
+              {confirm === "remove" && "Mereka akan langsung kehilangan akses ke workspace ini."}
               {confirm === "suspend" &&
                 (m.status === "suspended"
-                  ? "They will regain access with their existing role."
-                  : "They will lose access to workspace data until reactivated. Their role and history are preserved.")}
+                  ? "Mereka akan mendapatkan akses kembali dengan peran yang sama."
+                  : "Mereka akan kehilangan akses ke data workspace sampai diaktifkan kembali. Peran dan riwayat akan tetap disimpan.")}
               {confirm === "transfer" &&
-                "You will be demoted to admin. This cannot be undone by you afterwards."}
+                "Anda akan diturunkan menjadi admin. Tindakan ini tidak dapat dibatalkan oleh Anda setelahnya."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={doAction}>Confirm</AlertDialogAction>
+            <AlertDialogCancel>Batal</AlertDialogCancel>
+            <AlertDialogAction onClick={doAction}>Konfirmasi</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -521,22 +521,19 @@ function InvitationsPanel({ workspaceId, canManage }: { workspaceId: string; can
     const link = `${window.location.origin}/invite/${token ?? inv.token}`;
     try {
       await navigator.clipboard.writeText(link);
-      toast.success("Invite link copied");
+      toast.success("Tautan undangan disalin");
     } catch {
-      toast.error("Could not copy link");
+      toast.error("Tautan tidak dapat disalin");
     }
   }
 
   return (
     <div className="space-y-6">
-      <Section
-        title={`Pending (${pending.length})`}
-        desc="Invitations waiting for someone to accept."
-      >
+      <Section title={`Menunggu (${pending.length})`} desc="Undangan yang menunggu penerimaan.">
         {isLoading ? (
           <Loading />
         ) : pending.length === 0 ? (
-          <Empty label="No pending invitations." />
+          <Empty label="Tidak ada undangan menunggu." />
         ) : (
           <ul className="divide-y divide-border rounded-control border border-border">
             {pending.map((inv) => (
@@ -545,12 +542,12 @@ function InvitationsPanel({ workspaceId, canManage }: { workspaceId: string; can
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-medium">{inv.email}</div>
                   <div className="text-xs text-muted-foreground">
-                    {inv.role} · expires {new Date(inv.expires_at).toLocaleDateString()}
+                    {inv.role} · kedaluwarsa {new Date(inv.expires_at).toLocaleDateString()}
                   </div>
                 </div>
-                <Badge>pending</Badge>
+                <Badge>menunggu</Badge>
                 <Button size="sm" variant="ghost" className="gap-1.5" onClick={() => copy(inv)}>
-                  <Copy className="h-3.5 w-3.5" /> Copy link
+                  <Copy className="h-3.5 w-3.5" /> Salin tautan
                 </Button>
                 {canManage && (
                   <>
@@ -565,12 +562,14 @@ function InvitationsPanel({ workspaceId, canManage }: { workspaceId: string; can
                           await copy(inv, token);
                         } catch (e) {
                           toast.error(
-                            e instanceof Error ? e.message : "Could not regenerate invite link",
+                            e instanceof Error
+                              ? e.message
+                              : "Tautan undangan tidak dapat dibuat ulang",
                           );
                         }
                       }}
                     >
-                      <RefreshCw className="h-3.5 w-3.5" /> Regenerate link
+                      <RefreshCw className="h-3.5 w-3.5" /> Buat ulang tautan
                     </Button>
                     <Button
                       size="sm"
@@ -579,13 +578,13 @@ function InvitationsPanel({ workspaceId, canManage }: { workspaceId: string; can
                       onClick={async () => {
                         try {
                           await revoke.mutateAsync(inv.id);
-                          toast.success("Invitation cancelled");
+                          toast.success("Undangan dibatalkan");
                         } catch (e) {
-                          toast.error(e instanceof Error ? e.message : "Cancel failed");
+                          toast.error(e instanceof Error ? e.message : "Pembatalan gagal");
                         }
                       }}
                     >
-                      Cancel
+                      Batal
                     </Button>
                   </>
                 )}
@@ -595,9 +594,9 @@ function InvitationsPanel({ workspaceId, canManage }: { workspaceId: string; can
         )}
       </Section>
 
-      <Section title="History" desc="Accepted, revoked and expired invitations.">
+      <Section title="Riwayat" desc="Undangan diterima, dicabut, dan kedaluwarsa.">
         {past.length === 0 ? (
-          <Empty label="Nothing here yet." />
+          <Empty label="Belum ada data." />
         ) : (
           <ul className="divide-y divide-border rounded-control border border-border">
             {past.map((inv) => (
@@ -608,7 +607,7 @@ function InvitationsPanel({ workspaceId, canManage }: { workspaceId: string; can
                   <div className="text-xs text-muted-foreground">
                     {inv.role} ·{" "}
                     {inv.status === "accepted"
-                      ? `accepted ${relativeTime(inv.accepted_at)}`
+                      ? `diterima ${relativeTime(inv.accepted_at)}`
                       : `${inv.status} ${relativeTime(inv.created_at)}`}
                   </div>
                 </div>
@@ -694,13 +693,13 @@ const INVITE_ACTION_LABELS: Record<
   string,
   { label: string; tone: "default" | "secondary" | "destructive" | "outline" }
 > = {
-  invitation_sent: { label: "Sent", tone: "default" },
-  invitation_resent: { label: "Resent", tone: "secondary" },
-  invitation_accepted: { label: "Accepted", tone: "default" },
-  invitation_revoked: { label: "Revoked", tone: "destructive" },
-  invitation_expired: { label: "Expired", tone: "outline" },
-  invitation_deleted: { label: "Deleted", tone: "destructive" },
-  invite: { label: "Invite", tone: "secondary" },
+  invitation_sent: { label: "Dikirim", tone: "default" },
+  invitation_resent: { label: "Dikirim ulang", tone: "secondary" },
+  invitation_accepted: { label: "Diterima", tone: "default" },
+  invitation_revoked: { label: "Dicabut", tone: "destructive" },
+  invitation_expired: { label: "Kedaluwarsa", tone: "outline" },
+  invitation_deleted: { label: "Dihapus", tone: "destructive" },
+  invite: { label: "Undangan", tone: "secondary" },
 };
 
 function InvitationAuditLog({ workspaceId }: { workspaceId: string }) {
@@ -724,7 +723,7 @@ function InvitationAuditLog({ workspaceId }: { workspaceId: string }) {
     <div className="rounded-control border border-border bg-surface shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
         <div>
-          <h2 className="font-display text-lg font-semibold">Invitation audit log</h2>
+          <h2 className="font-display text-lg font-semibold">Log audit undangan</h2>
           <p className="text-sm text-muted-foreground">
             Every invite sent, resent, accepted, revoked, or expired — with timestamps and who
             acted.
@@ -734,7 +733,7 @@ function InvitationAuditLog({ workspaceId }: { workspaceId: string }) {
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Filter by email or actor"
+              placeholder="Filter berdasarkan email atau aktor"
               value={q}
               onChange={(e) => setQ(e.target.value)}
               className="pl-9 w-64"
@@ -745,12 +744,12 @@ function InvitationAuditLog({ workspaceId }: { workspaceId: string }) {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All events</SelectItem>
-              <SelectItem value="invitation_sent">Sent</SelectItem>
-              <SelectItem value="invitation_resent">Resent</SelectItem>
-              <SelectItem value="invitation_accepted">Accepted</SelectItem>
-              <SelectItem value="invitation_revoked">Revoked</SelectItem>
-              <SelectItem value="invitation_expired">Expired</SelectItem>
+              <SelectItem value="all">Semua peristiwa</SelectItem>
+              <SelectItem value="invitation_sent">Dikirim</SelectItem>
+              <SelectItem value="invitation_resent">Dikirim ulang</SelectItem>
+              <SelectItem value="invitation_accepted">Diterima</SelectItem>
+              <SelectItem value="invitation_revoked">Dicabut</SelectItem>
+              <SelectItem value="invitation_expired">Kedaluwarsa</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -773,7 +772,7 @@ function InvitationAuditLog({ workspaceId }: { workspaceId: string }) {
               label: row.action,
               tone: "secondary" as const,
             };
-            const inviterLabel = row.actor_name ?? row.actor_email ?? "System";
+            const inviterLabel = row.actor_name ?? row.actor_email ?? "Sistem";
             return (
               <li key={row.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
                 <Badge variant={meta.tone} className="capitalize">
@@ -835,11 +834,11 @@ function InviteDialog({
       });
       const link = `${window.location.origin}/invite/${inv.token}`;
       await navigator.clipboard.writeText(link).catch(() => {});
-      toast.success("Invitation created — link copied to clipboard");
+      toast.success("Undangan dibuat — tautan disalin");
       setEmail("");
       onOpenChange(false);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not send invitation");
+      toast.error(err instanceof Error ? err.message : "Undangan tidak dapat dikirim");
     }
   }
 
@@ -847,7 +846,7 @@ function InviteDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Invite a teammate</DialogTitle>
+          <DialogTitle>Undang anggota tim</DialogTitle>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
           <div className="space-y-1.5">
@@ -868,16 +867,17 @@ function InviteDialog({
               onChange={setSelectedRole}
             />
             <p className="text-xs text-muted-foreground">
-              Invitation links expire after 14 days. Share the copied link by email or chat.
+              Tautan undangan kedaluwarsa setelah 14 hari. Bagikan tautan yang disalin melalui email
+              atau obrolan.
             </p>
           </div>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
-              Cancel
+              Batal
             </Button>
             <Button type="submit" disabled={!canInvite || create.isPending || !email.trim()}>
               {create.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              Send invitation
+              Kirim undangan
             </Button>
           </DialogFooter>
         </form>

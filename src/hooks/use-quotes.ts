@@ -471,11 +471,11 @@ export function useSetApproval() {
 }
 
 export const QUOTE_STATUS_META: Record<QuoteStatus, { label: string; tone: string }> = {
-  draft: { label: "Draft", tone: "bg-muted text-muted-foreground" },
-  sent: { label: "Sent", tone: "bg-blue-500/15 text-blue-600 dark:text-blue-400" },
-  viewed: { label: "Viewed", tone: "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400" },
-  accepted: { label: "Accepted", tone: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" },
-  rejected: { label: "Rejected", tone: "bg-red-500/15 text-red-600 dark:text-red-400" },
-  expired: { label: "Expired", tone: "bg-amber-500/15 text-amber-600 dark:text-amber-400" },
-  revised: { label: "Revised", tone: "bg-purple-500/15 text-purple-600 dark:text-purple-400" },
+  draft: { label: "Draf", tone: "bg-muted text-muted-foreground" },
+  sent: { label: "Terkirim", tone: "bg-blue-500/15 text-blue-600 dark:text-blue-400" },
+  viewed: { label: "Dilihat", tone: "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400" },
+  accepted: { label: "Diterima", tone: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" },
+  rejected: { label: "Ditolak", tone: "bg-red-500/15 text-red-600 dark:text-red-400" },
+  expired: { label: "Kedaluwarsa", tone: "bg-amber-500/15 text-amber-600 dark:text-amber-400" },
+  revised: { label: "Direvisi", tone: "bg-purple-500/15 text-purple-600 dark:text-purple-400" },
 };

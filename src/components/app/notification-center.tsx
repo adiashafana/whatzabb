@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
+import { id as indonesianLocale } from "date-fns/locale";
 import { Link, useRouter } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { playTaskReminderSound } from "@/lib/tasks/reminder-sound";
@@ -124,7 +125,7 @@ export function NotificationCenter() {
   const { data: organizations = [] } = useOrganizations();
   const { data: workspaces = [] } = useWorkspaces();
   const [open, setOpen] = useState(false);
-  const [section, setSection] = useState<NotificationSection | "All">("All");
+  const [section, setSection] = useState<NotificationSection | "Semua">("Semua");
   const sectionViewportRef = useRef<HTMLDivElement>(null);
   const { data: items = [], isLoading, isError, refetch } = useNotifications({ status: "active" });
   const { data: unread = 0 } = useUnreadCount();
@@ -144,7 +145,7 @@ export function NotificationCenter() {
     items.some((item) => notificationSection(item) === name),
   );
   const visible =
-    section === "All" ? items : items.filter((item) => notificationSection(item) === section);
+    section === "Semua" ? items : items.filter((item) => notificationSection(item) === section);
 
   useEffect(() => {
     if (!open) return;
@@ -184,27 +185,27 @@ export function NotificationCenter() {
       <PopoverContent align="end" className="w-96 max-w-[calc(100vw-1rem)] p-0 overflow-hidden">
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <div>
-            <div className="font-display text-sm font-semibold">Notifications</div>
-            <div className="text-[11px] text-muted-foreground">{unread} unread</div>
+            <div className="font-display text-sm font-semibold">Notifikasi</div>
+            <div className="text-[11px] text-muted-foreground">{unread} belum dibaca</div>
           </div>
           <button
             onClick={() => markAllRead.mutate()}
             disabled={unread === 0 || markAllRead.isPending}
             className="inline-flex items-center gap-1.5 rounded-control px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
           >
-            <CheckCheck className="h-3.5 w-3.5" /> Mark all read
+            <CheckCheck className="h-3.5 w-3.5" /> Tandai semua dibaca
           </button>
         </div>
-        {(availableSections.length > 1 || section !== "All") && (
+        {(availableSections.length > 1 || section !== "Semua") && (
           <ScrollArea
             orientation="horizontal"
             type="hover"
             viewportRef={sectionViewportRef}
             className="w-full border-b border-border"
-            aria-label="Notification sections"
+            aria-label="Bagian notifikasi"
           >
             <div className="flex w-max gap-1 px-3 py-2">
-              {(["All", ...availableSections] as const).map((name) => (
+              {(["Semua", ...availableSections] as const).map((name) => (
                 <button
                   key={name}
                   type="button"
@@ -227,21 +228,19 @@ export function NotificationCenter() {
           <ul className="divide-y divide-border">
             {isLoading && (
               <li className="p-8 text-center text-sm text-muted-foreground">
-                Loading notifications...
+                Memuat notifikasi...
               </li>
             )}
             {isError && (
               <li className="p-8 text-center text-sm text-destructive">
-                Could not load notifications.{" "}
+                Notifikasi tidak dapat dimuat.{" "}
                 <button className="underline" onClick={() => void refetch()}>
-                  Retry
+                  Coba lagi
                 </button>
               </li>
             )}
             {!isLoading && !isError && visible.length === 0 && (
-              <li className="p-8 text-center text-sm text-muted-foreground">
-                You're all caught up.
-              </li>
+              <li className="p-8 text-center text-sm text-muted-foreground">Semua sudah dibaca.</li>
             )}
             {visible.map((n) => (
               <NotificationRowItem
@@ -265,7 +264,7 @@ export function NotificationCenter() {
             className="text-xs font-medium text-muted-foreground hover:text-foreground"
             onClick={() => setOpen(false)}
           >
-            View all notifications
+            Lihat semua notifikasi
           </Link>
         </div>
       </PopoverContent>
@@ -314,7 +313,10 @@ function NotificationRowItem({
         <div className="flex items-center justify-between gap-2">
           <div className="truncate text-sm font-medium">{n.title}</div>
           <div className="text-[11px] text-muted-foreground whitespace-nowrap">
-            {formatDistanceToNow(new Date(n.created_at), { addSuffix: false })}
+            {formatDistanceToNow(new Date(n.created_at), {
+              addSuffix: false,
+              locale: indonesianLocale,
+            })}
           </div>
         </div>
         {n.body && (

@@ -20,7 +20,6 @@ import {
 import { Plus, Trash2, GripVertical } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentWorkspace } from "@/hooks/use-workspace";
-import { useTenantCurrency } from "@/hooks/use-currency";
 import { useQuery } from "@tanstack/react-query";
 import {
   computeTotals,
@@ -56,15 +55,13 @@ const emptyLine = () => ({
 
 export function QuoteFormDialog({ open, onOpenChange, quote, onSaved, defaults }: Props) {
   const { active } = useCurrentWorkspace();
-  // New quotes must open in the tenant currency: a hardcoded 'USD' here was
-  // written into the quote row, so the display had no wrong value to correct.
-  const tenantCurrency = useTenantCurrency();
+  const tenantCurrency = "IDR";
   const wsId = active?.id;
   const save = useSaveQuote();
 
   const [form, setForm] = useState<QuoteFormInput>({
     title: "",
-    currency: tenantCurrency,
+    currency: "IDR",
     lines: [emptyLine()],
     contact_id: null,
     company_id: null,
@@ -77,7 +74,7 @@ export function QuoteFormDialog({ open, onOpenChange, quote, onSaved, defaults }
       setForm({
         id: quote.id,
         title: quote.title,
-        currency: quote.currency,
+        currency: "IDR",
         contact_id: quote.contact_id,
         company_id: quote.company_id,
         deal_id: quote.deal_id,
@@ -96,7 +93,7 @@ export function QuoteFormDialog({ open, onOpenChange, quote, onSaved, defaults }
         })),
       });
     } else {
-      setForm({ title: "", currency: tenantCurrency, lines: [emptyLine()], ...defaults });
+      setForm({ title: "", currency: "IDR", lines: [emptyLine()], ...defaults, currency: "IDR" });
     }
   }, [open, quote, defaults, tenantCurrency]);
 
@@ -154,9 +151,7 @@ export function QuoteFormDialog({ open, onOpenChange, quote, onSaved, defaults }
   const totals = useMemo(() => computeTotals(form.lines), [form.lines]);
   const cur = form.currency;
   const money = (n: number) =>
-    new Intl.NumberFormat(undefined, { style: "currency", currency: cur || tenantCurrency }).format(
-      n || 0,
-    );
+    new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR" }).format(n || 0);
 
   const updateLine = (i: number, patch: Partial<QuoteFormInput["lines"][number]>) => {
     setForm((f) => ({
@@ -176,11 +171,11 @@ export function QuoteFormDialog({ open, onOpenChange, quote, onSaved, defaults }
   };
 
   const submit = async () => {
-    if (!form.title.trim()) return toast.error("Title is required");
-    if (!form.lines.length) return toast.error("At least one line item");
+    if (!form.title.trim()) return toast.error("Judul wajib diisi");
+    if (!form.lines.length) return toast.error("Minimal satu item");
     try {
       const id = await save.mutateAsync(form);
-      toast.success(quote ? "Quote updated" : "Quote created");
+      toast.success(quote ? "Penawaran diperbarui" : "Penawaran dibuat");
       onOpenChange(false);
       onSaved?.(id);
     } catch (e) {
@@ -192,20 +187,22 @@ export function QuoteFormDialog({ open, onOpenChange, quote, onSaved, defaults }
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{quote ? `Edit quote ${quote.quote_number}` : "New quote"}</DialogTitle>
+          <DialogTitle>
+            {quote ? `Edit penawaran ${quote.quote_number}` : "Penawaran baru"}
+          </DialogTitle>
         </DialogHeader>
 
         <div className="grid gap-4 md:grid-cols-2">
           <div className="md:col-span-2">
-            <Label>Title</Label>
+            <Label>Judul</Label>
             <Input
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
-              placeholder="e.g. Website redesign — Acme Corp"
+              placeholder="Misalnya: Desain ulang situs web — Acme Corp"
             />
           </div>
           <div>
-            <Label>Customer (contact)</Label>
+            <Label>Pelanggan (kontak)</Label>
             <Select
               value={form.contact_id ?? "none"}
               onValueChange={(v) => setForm({ ...form, contact_id: v === "none" ? null : v })}
@@ -214,7 +211,7 @@ export function QuoteFormDialog({ open, onOpenChange, quote, onSaved, defaults }
                 <SelectValue placeholder="Select contact" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">None</SelectItem>
+                <SelectItem value="none">Tidak ada</SelectItem>
                 {(contacts ?? []).map(
                   (c: {
                     id: string;
@@ -233,7 +230,7 @@ export function QuoteFormDialog({ open, onOpenChange, quote, onSaved, defaults }
             </Select>
           </div>
           <div>
-            <Label>Company</Label>
+            <Label>Perusahaan</Label>
             <Select
               value={form.company_id ?? "none"}
               onValueChange={(v) => setForm({ ...form, company_id: v === "none" ? null : v })}
@@ -242,7 +239,7 @@ export function QuoteFormDialog({ open, onOpenChange, quote, onSaved, defaults }
                 <SelectValue placeholder="Select company" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">None</SelectItem>
+                <SelectItem value="none">Tidak ada</SelectItem>
                 {(companies ?? []).map((c: { id: string; name: string }) => (
                   <SelectItem key={c.id} value={c.id}>
                     {c.name}
@@ -252,7 +249,7 @@ export function QuoteFormDialog({ open, onOpenChange, quote, onSaved, defaults }
             </Select>
           </div>
           <div>
-            <Label>Deal</Label>
+            <Label>Kesepakatan</Label>
             <Select
               value={form.deal_id ?? "none"}
               onValueChange={(v) => setForm({ ...form, deal_id: v === "none" ? null : v })}
@@ -261,7 +258,7 @@ export function QuoteFormDialog({ open, onOpenChange, quote, onSaved, defaults }
                 <SelectValue placeholder="Link to deal" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">None</SelectItem>
+                <SelectItem value="none">Tidak ada</SelectItem>
                 {(deals ?? []).map((d: { id: string; title: string }) => (
                   <SelectItem key={d.id} value={d.id}>
                     {d.title}
@@ -271,15 +268,11 @@ export function QuoteFormDialog({ open, onOpenChange, quote, onSaved, defaults }
             </Select>
           </div>
           <div>
-            <Label>Currency</Label>
-            <Input
-              value={form.currency}
-              onChange={(e) => setForm({ ...form, currency: e.target.value.toUpperCase() })}
-              maxLength={3}
-            />
+            <Label>Mata uang</Label>
+            <Input value="Rupiah (IDR)" readOnly />
           </div>
           <div>
-            <Label>Valid until</Label>
+            <Label>Berlaku sampai</Label>
             <DatePicker
               value={form.valid_until ? parseISO(form.valid_until) : undefined}
               onChange={(d) =>
@@ -291,13 +284,13 @@ export function QuoteFormDialog({ open, onOpenChange, quote, onSaved, defaults }
 
         <div className="mt-2">
           <div className="flex items-center justify-between mb-2">
-            <Label className="text-base">Line items</Label>
+            <Label className="text-base">Item penawaran</Label>
             <Button
               size="sm"
               variant="outline"
               onClick={() => setForm((f) => ({ ...f, lines: [...f.lines, emptyLine()] }))}
             >
-              <Plus className="h-4 w-4 " /> Add line
+              <Plus className="h-4 w-4 " /> Tambah baris
             </Button>
           </div>
           <div className="rounded-control border divide-y">
@@ -314,7 +307,7 @@ export function QuoteFormDialog({ open, onOpenChange, quote, onSaved, defaults }
                       <SelectValue placeholder="Product / service" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="custom">Custom item</SelectItem>
+                      <SelectItem value="custom">Item khusus</SelectItem>
                       {(products ?? []).map((p: { id: string; name: string }) => (
                         <SelectItem key={p.id} value={p.id}>
                           {p.name}
@@ -323,19 +316,19 @@ export function QuoteFormDialog({ open, onOpenChange, quote, onSaved, defaults }
                     </SelectContent>
                   </Select>
                   <Input
-                    placeholder="Name"
+                    placeholder="Nama"
                     value={l.name}
                     onChange={(e) => updateLine(i, { name: e.target.value })}
                   />
                   <Textarea
-                    placeholder="Description (optional)"
+                    placeholder="Deskripsi (opsional)"
                     rows={2}
                     value={l.description ?? ""}
                     onChange={(e) => updateLine(i, { description: e.target.value })}
                   />
                 </div>
                 <div className="col-span-4 md:col-span-2">
-                  <Label className="text-xs">Qty</Label>
+                  <Label className="text-xs">Jml</Label>
                   <Input
                     type="number"
                     min={0}
@@ -345,7 +338,7 @@ export function QuoteFormDialog({ open, onOpenChange, quote, onSaved, defaults }
                   />
                 </div>
                 <div className="col-span-4 md:col-span-2">
-                  <Label className="text-xs">Unit price</Label>
+                  <Label className="text-xs">Harga satuan</Label>
                   <Input
                     type="number"
                     min={0}
@@ -405,15 +398,15 @@ export function QuoteFormDialog({ open, onOpenChange, quote, onSaved, defaults }
               <span className="w-28 text-right">{money(totals.subtotal)}</span>
             </div>
             <div className="flex gap-8">
-              <span className="text-muted-foreground">Discount</span>
+              <span className="text-muted-foreground">Diskon</span>
               <span className="w-28 text-right">−{money(totals.discount_total)}</span>
             </div>
             <div className="flex gap-8">
-              <span className="text-muted-foreground">Tax</span>
+              <span className="text-muted-foreground">Pajak</span>
               <span className="w-28 text-right">{money(totals.tax_total)}</span>
             </div>
             <div className="flex gap-8 text-base font-semibold">
-              <span>Grand total</span>
+              <span>Total akhir</span>
               <span className="w-28 text-right">{money(totals.total)}</span>
             </div>
           </div>
@@ -421,31 +414,31 @@ export function QuoteFormDialog({ open, onOpenChange, quote, onSaved, defaults }
 
         <div className="grid gap-3 md:grid-cols-2 mt-2">
           <div>
-            <Label>Notes</Label>
+            <Label>Catatan</Label>
             <Textarea
               rows={3}
               value={form.notes ?? ""}
               onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              placeholder="Visible to the customer"
+              placeholder="Terlihat oleh pelanggan"
             />
           </div>
           <div>
-            <Label>Terms & conditions</Label>
+            <Label>Syarat & ketentuan</Label>
             <Textarea
               rows={3}
               value={form.terms ?? ""}
               onChange={(e) => setForm({ ...form, terms: e.target.value })}
-              placeholder="Payment terms, delivery, warranty"
+              placeholder="Syarat pembayaran, pengiriman, garansi"
             />
           </div>
         </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            Batal
           </Button>
           <Button onClick={submit} disabled={save.isPending}>
-            {save.isPending ? "Saving" : quote ? "Save changes" : "Create quote"}
+            {save.isPending ? "Menyimpan" : quote ? "Simpan perubahan" : "Buat penawaran"}
           </Button>
         </DialogFooter>
       </DialogContent>

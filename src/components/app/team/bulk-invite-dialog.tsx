@@ -222,14 +222,14 @@ export function BulkInviteDialog({
     >
       <DialogContent className="max-w-3xl">
         <DialogHeader>
-          <DialogTitle>Bulk invite from CSV</DialogTitle>
+          <DialogTitle>Undang massal dari CSV</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
           <div className="rounded-control border border-border p-4 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-end gap-3">
               <div className="flex-1 space-y-1.5">
-                <label className="text-xs font-medium text-muted-foreground">CSV file</label>
+                <label className="text-xs font-medium text-muted-foreground">Berkas CSV</label>
                 <div className="flex items-center gap-2">
                   <input
                     ref={fileRef}
@@ -249,7 +249,7 @@ export function BulkInviteDialog({
                     disabled={running}
                     className="gap-1.5"
                   >
-                    <Upload className="h-4 w-4" /> Choose CSV
+                    <Upload className="h-4 w-4" /> Pilih CSV
                   </Button>
                   <Button
                     type="button"
@@ -258,12 +258,12 @@ export function BulkInviteDialog({
                     onClick={downloadTemplate}
                     className="gap-1.5"
                   >
-                    <FileDown className="h-4 w-4" /> Download template
+                    <FileDown className="h-4 w-4" /> Unduh templat
                   </Button>
                 </div>
               </div>
               <div className="space-y-1.5 sm:w-48">
-                <label className="text-xs font-medium text-muted-foreground">Default role</label>
+                <label className="text-xs font-medium text-muted-foreground">Peran bawaan</label>
                 <PermissionRoleSelect
                   value={defaultRoleId ?? defaultAssignableRole(roles)?.id}
                   onChange={(role) => setDefaultRoleId(role.id)}
@@ -271,9 +271,9 @@ export function BulkInviteDialog({
               </div>
             </div>
             <p className="text-xs text-muted-foreground">
-              Format: <code className="text-foreground">email,role</code> — one per line. Role is
-              optional; falls back to the default. Role may be any available system or custom role
-              key/name.
+              Format: <code className="text-foreground">email,role</code> — satu per baris. Peran
+              bersifat opsional dan akan memakai peran bawaan. Peran dapat berupa kunci/nama peran
+              sistem atau khusus yang tersedia.
             </p>
           </div>
 

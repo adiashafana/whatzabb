@@ -46,7 +46,10 @@ import { PipelineAnalytics } from "@/components/app/deals/pipeline-analytics";
 import { toast } from "sonner";
 
 const translatePipelineName = (name: string) =>
-  name === "Sales Pipeline" ? "Alur Penjualan" : name;
+  ({
+    "Sales Pipeline": "Alur Penjualan",
+    "Real Estate": "Properti",
+  })[name] ?? name;
 
 export const Route = createFileRoute("/_authenticated/deals/")({
   staticData: { breadcrumb: "Kesepakatan" },
@@ -164,7 +167,9 @@ function DealsPage() {
     <>
       <AppTopbar
         title="Alur penjualan"
-        subtitle={activePipeline ? translatePipelineName(activePipeline.name) : "Kesepakatan & peluang"}
+        subtitle={
+          activePipeline ? translatePipelineName(activePipeline.name) : "Kesepakatan & peluang"
+        }
         actions={
           <>
             <Button size="sm" variant="outline" onClick={() => setOpenManager(true)}>
@@ -198,7 +203,7 @@ function DealsPage() {
             icon={<Trophy className="w-3 h-3" />}
             tone="emerald"
           />
-          <KpiCard label="Total" value={String(totals.count)}           hint="kesepakatan dalam tampilan" />
+          <KpiCard label="Total" value={String(totals.count)} hint="kesepakatan dalam tampilan" />
         </div>
 
         {/* Toolbar */}
@@ -228,7 +233,7 @@ function DealsPage() {
                           style={{ backgroundColor: p.color ?? "#6366f1" }}
                         />
                         {translatePipelineName(p.name)}
-                        {p.is_default ? " · default" : ""}
+                        {p.is_default ? " · bawaan" : ""}
                       </span>
                     </SelectItem>
                   ))}
@@ -280,7 +285,8 @@ function DealsPage() {
                   <SelectItem key={p} value={p}>
                     <span className="inline-flex items-center gap-1.5">
                       {p === "urgent" && <Flame className="w-3 h-3 text-destructive" />}
-                      {{ low: "Rendah", normal: "Normal", high: "Tinggi", urgent: "Mendesak" }[p] ?? p}
+                      {{ low: "Rendah", normal: "Normal", high: "Tinggi", urgent: "Mendesak" }[p] ??
+                        p}
                     </span>
                   </SelectItem>
                 ))}
@@ -317,13 +323,19 @@ function DealsPage() {
             <div className="flex flex-wrap gap-1.5 mt-2">
               {search && <FilterPill label={`"${search}"`} onClear={() => setSearch("")} />}
               {status !== "open" && (
-                <FilterPill label={`Status: ${{ open: "Terbuka", won: "Berhasil", lost: "Gagal", all: "Semua" }[status] ?? status}`} onClear={() => setStatus("open")} />
+                <FilterPill
+                  label={`Status: ${{ open: "Terbuka", won: "Berhasil", lost: "Gagal", all: "Semua" }[status] ?? status}`}
+                  onClear={() => setStatus("open")}
+                />
               )}
               {ownerId !== "all" && (
                 <FilterPill label="Filter pemilik" onClear={() => setOwnerId("all")} />
               )}
               {priority !== "all" && (
-                <FilterPill label={`Prioritas: ${{ low: "Rendah", normal: "Normal", high: "Tinggi", urgent: "Mendesak" }[priority] ?? priority}`} onClear={() => setPriority("all")} />
+                <FilterPill
+                  label={`Prioritas: ${{ low: "Rendah", normal: "Normal", high: "Tinggi", urgent: "Mendesak" }[priority] ?? priority}`}
+                  onClear={() => setPriority("all")}
+                />
               )}
               {tag && <FilterPill label={`#${tag}`} onClear={() => setTag("")} />}
             </div>

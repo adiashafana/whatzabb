@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Plan manager — super-admin CRUD UI over `public.plans`.
  *
  * Uses server-side RLS to enforce the super-admin gate: non-privileged users

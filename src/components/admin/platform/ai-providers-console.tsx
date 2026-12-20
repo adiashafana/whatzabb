@@ -62,16 +62,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { useLiveIdrFormatter } from "@/hooks/use-currency";
 
 const registryQueryKey = ["admin", "ai-providers"] as const;
-
-function usd(n: number) {
-  return new Intl.NumberFormat(undefined, {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 2,
-  }).format(n);
-}
 
 function compact(n: number) {
   return new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(
@@ -91,6 +84,8 @@ export function AiProvidersConsole() {
   const qc = useQueryClient();
   const fetchRegistry = useServerFn(getAiProviderRegistry);
   const setState = useServerFn(setAiProviderState);
+  const { convertToIdr, formatIdr } = useLiveIdrFormatter();
+  const usd = (n: number) => formatIdr(convertToIdr(n, "USD"));
 
   const [search, setSearch] = React.useState("");
   const [kind, setKind] = React.useState("all");
@@ -111,7 +106,7 @@ export function AiProvidersConsole() {
     mutationFn: (input: AiProviderStateInput) => setState({ data: input }),
     onMutate: (input) => setBusyId(input.id),
     onSuccess: () => {
-      toast.success("Provider updated");
+      toast.success("Penyedia diperbarui");
       qc.invalidateQueries({ queryKey: ["admin", "ai-providers"] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -134,10 +129,10 @@ export function AiProvidersConsole() {
     try {
       const res = await runTest({ data: { providerId: id } });
       setTestResults((prev) => ({ ...prev, [id]: res }));
-      if (res.ok) toast.success(`Provider replied in ${res.latencyMs}ms`);
-      else toast.error(res.error ?? "Provider test failed");
+      if (res.ok) toast.success(`Penyedia menjawab dalam ${res.latencyMs}ms`);
+      else toast.error(res.error ?? "Pengujian penyedia gagal");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Provider test failed");
+      toast.error(e instanceof Error ? e.message : "Pengujian penyedia gagal");
     } finally {
       setActionId(null);
     }
@@ -150,11 +145,11 @@ export function AiProvidersConsole() {
       toast.success(
         res.count > 0
           ? `Added ${res.count} model${res.count === 1 ? "" : "s"} (${res.source})`
-          : "Model catalog already up to date",
+          : "Katalog model sudah paling baru",
       );
       qc.invalidateQueries({ queryKey: ["admin", "ai-providers"] });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Model sync failed");
+      toast.error(e instanceof Error ? e.message : "Sinkronisasi model gagal");
     } finally {
       setActionId(null);
     }
@@ -167,7 +162,7 @@ export function AiProvidersConsole() {
     try {
       const result = await runDelete({ data: { id } });
       if (result?.ok !== true) {
-        throw new Error("The server did not confirm deletion. Please sign in again and retry.");
+        throw new Error("Server tidak mengonfirmasi penghapusan. Masuk ulang lalu coba lagi.");
       }
       // Discard any request that began before deletion. Only show success after
       // a new server registry confirms the provider is actually absent.
@@ -175,12 +170,12 @@ export function AiProvidersConsole() {
       const registry = await fetchRegistry();
       qc.setQueryData(registryQueryKey, registry);
       if (registry.providers.some((provider) => provider.id === id)) {
-        throw new Error("Provider is still in the database. Deletion was not confirmed.");
+        throw new Error("Penyedia masih ada di basis data. Penghapusan belum dikonfirmasi.");
       }
       setProviderToDelete(null);
-      toast.success("Provider deleted");
+      toast.success("Penyedia dihapus");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Delete failed");
+      toast.error(e instanceof Error ? e.message : "Penghapusan gagal");
     } finally {
       setActionId(null);
     }
@@ -202,11 +197,11 @@ export function AiProvidersConsole() {
       <Card className="border-destructive/30">
         <CardContent className="p-6 text-sm">
           <div className="flex items-center gap-2 text-destructive font-medium">
-            <AlertTriangle className="w-4 h-4" /> Could not load the AI provider registry
+            <AlertTriangle className="w-4 h-4" /> Registri penyedia AI tidak dapat dimuat
           </div>
           <p className="text-muted-foreground mt-1">{(error as Error).message}</p>
           <Button variant="outline" size="sm" className="mt-3" onClick={() => refetch()}>
-            <RefreshCw className="w-3.5 h-3.5 mr-1.5" /> Retry
+            <RefreshCw className="w-3.5 h-3.5 mr-1.5" /> Coba lagi
           </Button>
         </CardContent>
       </Card>
@@ -219,30 +214,30 @@ export function AiProvidersConsole() {
     <div className="space-y-5">
       <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
         <Kpi
-          label="Configured providers"
+          label="Penyedia terkonfigurasi"
           value={isLoading ? null : String(k?.total ?? 0)}
           icon={Sparkles}
-          hint={`${k?.enabled ?? 0} enabled · ${k?.models ?? 0} models`}
+          hint={`${k?.enabled ?? 0} aktif · ${k?.models ?? 0} model`}
         />
         <Kpi
-          label="Requests (30 days)"
+          label="Permintaan (30 hari)"
           value={isLoading ? null : compact(k?.usage30d.requests ?? 0)}
           icon={Activity}
-          hint={`${compact(k?.usage30d.tokens ?? 0)} tokens`}
+          hint={`${compact(k?.usage30d.tokens ?? 0)} token`}
         />
         <Kpi
-          label="Spend (30 days)"
+          label="Pengeluaran (30 hari)"
           value={isLoading ? null : usd(k?.usage30d.costUsd ?? 0)}
           icon={DollarSign}
           tone="text-emerald-600"
-          hint={`${compact(k?.usage30d.errors ?? 0)} errors`}
+          hint={`${compact(k?.usage30d.errors ?? 0)} kesalahan`}
         />
         <Kpi
-          label="Needs attention"
+          label="Perlu perhatian"
           value={isLoading ? null : String((k?.unhealthy ?? 0) + (k?.missingKey ?? 0))}
           icon={AlertTriangle}
           tone="text-amber-600"
-          hint={`${k?.unhealthy ?? 0} unhealthy · ${k?.missingKey ?? 0} missing key`}
+          hint={`${k?.unhealthy ?? 0} tidak sehat · ${k?.missingKey ?? 0} kunci tidak ada`}
         />
       </div>
 
@@ -252,7 +247,7 @@ export function AiProvidersConsole() {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search provider, kind, or workspace"
+            placeholder="Cari penyedia, jenis, atau workspace"
             className="pl-8"
           />
         </div>
@@ -261,7 +256,7 @@ export function AiProvidersConsole() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All provider kinds</SelectItem>
+            <SelectItem value="all">Semua jenis penyedia</SelectItem>
             {(k?.kinds ?? []).map((x) => (
               <SelectItem key={x.kind} value={x.kind}>
                 {x.kind} ({x.count})
@@ -274,7 +269,7 @@ export function AiProvidersConsole() {
           size="icon"
           onClick={() => refetch()}
           disabled={isFetching}
-          aria-label="Refresh"
+          aria-label="Muat ulang"
         >
           <RefreshCw className={`w-4 h-4 ${isFetching ? "animate-spin" : ""}`} />
         </Button>
@@ -284,7 +279,7 @@ export function AiProvidersConsole() {
             setEditorOpen(true);
           }}
         >
-          <Plus className="w-4 h-4 mr-1.5" /> Add provider
+          <Plus className="w-4 h-4 mr-1.5" /> Tambah penyedia
         </Button>
       </div>
 
@@ -297,13 +292,13 @@ export function AiProvidersConsole() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete {providerToDelete?.name}?</AlertDialogTitle>
+            <AlertDialogTitle>Hapus {providerToDelete?.name}?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete the provider and its models. This cannot be undone.
+              Tindakan ini menghapus penyedia dan modelnya secara permanen. Tidak dapat dibatalkan.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={actionId !== null}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={actionId !== null}>Batal</AlertDialogCancel>
             <AlertDialogAction
               className={buttonVariants({ variant: "destructive" })}
               disabled={actionId !== null}
@@ -313,7 +308,7 @@ export function AiProvidersConsole() {
               }}
             >
               {actionId === providerToDelete?.id && <Loader2 className="animate-spin" />}
-              Delete provider
+              Hapus penyedia
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -327,8 +322,8 @@ export function AiProvidersConsole() {
           <Card>
             <CardContent className="p-10 text-center text-sm text-muted-foreground">
               {data?.providers?.length
-                ? "No providers match the current filters."
-                : "No AI providers have been configured by any tenant yet."}
+                ? "Tidak ada penyedia yang cocok dengan filter saat ini."
+                : "Belum ada penyedia AI yang dikonfigurasi oleh tenant mana pun."}
             </CardContent>
           </Card>
         )}
@@ -348,7 +343,7 @@ export function AiProvidersConsole() {
                       </Badge>
                       {p.is_default && (
                         <Badge variant="outline" className="text-[11px]">
-                          default
+                          bawaan
                         </Badge>
                       )}
                       <Badge variant="outline" className={healthTone(p.health?.status)}>
@@ -357,7 +352,7 @@ export function AiProvidersConsole() {
                     </div>
                     <div className="text-xs text-muted-foreground mt-1 space-x-2">
                       <span>{p.workspace_name}</span>
-                      <span>· priority {p.priority}</span>
+                      <span>· prioritas {p.priority}</span>
                       {p.base_url && <span className="break-all">· {p.base_url}</span>}
                       {p.health?.latency_ms != null && <span>· {p.health.latency_ms}ms</span>}
                     </div>
@@ -365,13 +360,13 @@ export function AiProvidersConsole() {
                       <div className="text-xs text-rose-600 mt-1 truncate max-w-xl">
                         {p.health.last_error}
                         {p.health.consecutive_failures > 0 &&
-                          ` (${p.health.consecutive_failures} consecutive failures)`}
+                          ` (${p.health.consecutive_failures} kegagalan beruntun)`}
                       </div>
                     )}
                     {needsKey && (
                       <div className="text-xs text-amber-600 mt-1 flex items-center gap-1">
-                        <KeyRound className="w-3.5 h-3.5" /> No API key configured — requests to
-                        this provider will fail.
+                        <KeyRound className="w-3.5 h-3.5" /> Kunci API belum dikonfigurasi —
+                        permintaan ke penyedia ini akan gagal.
                       </div>
                     )}
                   </div>
@@ -385,13 +380,13 @@ export function AiProvidersConsole() {
                       ) : (
                         <KeyRound className="w-3.5 h-3.5" />
                       )}
-                      key
+                      kunci
                     </span>
                     <Switch
                       checked={p.enabled}
                       disabled={busyId === p.id}
                       onCheckedChange={(v) => toggle.mutate({ id: p.id, enabled: v })}
-                      aria-label={`${p.enabled ? "Disable" : "Enable"} ${p.name}`}
+                      aria-label={`${p.enabled ? "Nonaktifkan" : "Aktifkan"} ${p.name}`}
                     />
                   </div>
                 </div>
@@ -400,11 +395,11 @@ export function AiProvidersConsole() {
                   <span>
                     {p.models.length} model{p.models.length === 1 ? "" : "s"}
                   </span>
-                  <span>{compact(p.usage30d.requests)} requests / 30d</span>
+                  <span> {compact(p.usage30d.requests)} permintaan / 30 hari</span>
                   <span>{compact(p.usage30d.tokens)} tokens</span>
                   <span>{usd(p.usage30d.costUsd)}</span>
                   {p.usage30d.errors > 0 && (
-                    <span className="text-rose-600">{p.usage30d.errors} errors</span>
+                    <span className="text-rose-600"> {p.usage30d.errors} kesalahan</span>
                   )}
                 </div>
 
@@ -422,7 +417,7 @@ export function AiProvidersConsole() {
                     ))}
                     {p.models.length > 8 && (
                       <Badge variant="outline" className="text-[11px]">
-                        +{p.models.length - 8} more
+                        +{p.models.length - 8} lagi
                       </Badge>
                     )}
                   </div>
@@ -430,7 +425,8 @@ export function AiProvidersConsole() {
 
                 {p.models.length === 0 && (
                   <div className="mt-2 text-xs text-amber-600">
-                    No models synced — the app falls back to a default model. Run “Sync models”.
+                    Belum ada model tersinkron — aplikasi memakai model bawaan. Jalankan “Sinkronkan
+                    model”.
                   </div>
                 )}
 
@@ -460,7 +456,7 @@ export function AiProvidersConsole() {
                     ) : (
                       <PlayCircle className="w-3.5 h-3.5 mr-1.5" />
                     )}
-                    Test
+                    Uji
                   </Button>
                   <Button
                     variant="outline"
@@ -468,7 +464,7 @@ export function AiProvidersConsole() {
                     disabled={actionId === p.id}
                     onClick={() => handleSync(p.id)}
                   >
-                    <DownloadCloud className="w-3.5 h-3.5 mr-1.5" /> Sync models
+                    <DownloadCloud className="w-3.5 h-3.5 mr-1.5" /> Sinkronkan model
                   </Button>
                   <Button
                     variant="outline"
@@ -489,7 +485,7 @@ export function AiProvidersConsole() {
                       setEditorOpen(true);
                     }}
                   >
-                    <Pencil className="w-3.5 h-3.5 mr-1.5" /> Configure
+                    <Pencil className="w-3.5 h-3.5 mr-1.5" /> Konfigurasi
                   </Button>
                   <Button
                     variant="ghost"
@@ -498,7 +494,7 @@ export function AiProvidersConsole() {
                     disabled={actionId === p.id}
                     onClick={() => setProviderToDelete({ id: p.id, name: p.name })}
                   >
-                    <Trash2 className="w-3.5 h-3.5 mr-1.5" /> Delete
+                    <Trash2 className="w-3.5 h-3.5 mr-1.5" /> Hapus
                   </Button>
                 </div>
               </CardContent>

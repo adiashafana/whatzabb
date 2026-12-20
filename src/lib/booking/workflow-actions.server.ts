@@ -151,7 +151,12 @@ export async function cancelWorkflowAppointment(
 export async function queueWorkflowBookingLink(
   supabase: Supa,
   workspaceId: string,
-  input: { eventTypeId: string; channel: "whatsapp" | "email" | "sms"; to: string },
+  input: {
+    eventTypeId: string;
+    channel: "whatsapp" | "email" | "sms" | "livechat";
+    to: string;
+    livechat?: { visitorId?: string | null; sessionId?: string | null };
+  },
 ): Promise<{ url: string; queued: true }> {
   const et = await loadEventType(supabase, workspaceId, input.eventTypeId);
   if (!et.is_active)
@@ -159,6 +164,55 @@ export async function queueWorkflowBookingLink(
 
   const url = `${SITE_URL}/book/${et.slug}`;
   const body = `Book a ${et.name} with us here: ${url}`;
+
+  if (input.channel === "livechat") {
+    if (!input.livechat?.visitorId) throw new Error("Live Chat visitor not found.");
+    let conversationId: string | null = null;
+    if (input.livechat.sessionId) {
+      const { data: session } = await sbAny(supabase)
+        .from("chatbot_sessions")
+        .select("conversation_id")
+        .eq("id", input.livechat.sessionId)
+        .maybeSingle();
+      conversationId =
+        (session as { conversation_id?: string | null } | null)?.conversation_id ?? null;
+    }
+
+    const { error } = await sbAny(supabase)
+      .from("livechat_visitor_events")
+      .insert({
+        workspace_id: workspaceId,
+        visitor_id: input.livechat.visitorId,
+        session_id: input.livechat.sessionId ?? null,
+        event_type: "automation",
+        event_name: "send_message",
+        properties: { body, sender: "bot" },
+      });
+    if (error) throw new Error(error.message);
+
+    if (input.livechat.sessionId) {
+      const { error: messageError } = await sbAny(supabase).from("chatbot_messages").insert({
+        workspace_id: workspaceId,
+        session_id: input.livechat.sessionId,
+        role: "assistant",
+        content: body,
+        read_at: null,
+      });
+      if (messageError) throw new Error(messageError.message);
+    }
+
+    if (conversationId) {
+      const { bridgeMessage } = await import("@/lib/livechat/inbox-bridge.server");
+      await bridgeMessage({
+        workspaceId,
+        conversationId,
+        direction: "outbound",
+        body,
+        fromBot: true,
+      });
+    }
+    return { url, queued: true };
+  }
 
   const { error } = await sbAny(supabase)
     .from("message_outbox")

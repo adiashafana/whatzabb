@@ -359,6 +359,18 @@ export const createAppointment = createServerFn({ method: "POST" })
     } catch (e) {
       console.error("[booking] notify(confirmation) failed", e);
     }
+    try {
+      const { supabaseAdmin } = await import("@/lib/demo/admin-write-guard.server");
+      const { enqueueBookingWorkflowEvent } = await import("@/lib/booking/workflow-events.server");
+      await enqueueBookingWorkflowEvent(supabaseAdmin, {
+        workspaceId,
+        appointmentId: row.id,
+        eventType: "trigger.appointment.created",
+        payload: { appointment: { id: row.id }, event: "trigger.appointment.created" },
+      });
+    } catch (e) {
+      console.error("[booking] workflow(created) failed", e);
+    }
     return row;
   });
 
@@ -394,6 +406,22 @@ export const cancelAppointment = createServerFn({ method: "POST" })
     } catch (e) {
       console.error("[booking] notify(cancel) failed", e);
     }
+    try {
+      const { supabaseAdmin } = await import("@/lib/demo/admin-write-guard.server");
+      const { enqueueBookingWorkflowEvent } = await import("@/lib/booking/workflow-events.server");
+      await enqueueBookingWorkflowEvent(supabaseAdmin, {
+        workspaceId,
+        appointmentId: data.id,
+        eventType: "trigger.appointment.cancelled",
+        payload: {
+          appointment: { id: data.id },
+          reason: data.reason ?? null,
+          event: "trigger.appointment.cancelled",
+        },
+      });
+    } catch (e) {
+      console.error("[booking] workflow(cancelled) failed", e);
+    }
     return { ok: true };
   });
 
@@ -428,6 +456,18 @@ export const rescheduleAppointment = createServerFn({ method: "POST" })
       await scheduleAppointmentReminders(supabaseAdmin, data.id);
     } catch (e) {
       console.error("[booking] notify(reschedule) failed", e);
+    }
+    try {
+      const { supabaseAdmin } = await import("@/lib/demo/admin-write-guard.server");
+      const { enqueueBookingWorkflowEvent } = await import("@/lib/booking/workflow-events.server");
+      await enqueueBookingWorkflowEvent(supabaseAdmin, {
+        workspaceId,
+        appointmentId: data.id,
+        eventType: "trigger.appointment.rescheduled",
+        payload: { appointment: { id: data.id }, event: "trigger.appointment.rescheduled" },
+      });
+    } catch (e) {
+      console.error("[booking] workflow(rescheduled) failed", e);
     }
     return { ok: true };
   });

@@ -34,7 +34,7 @@ export function PipelineAnalytics({ pipelineId }: { pipelineId: string | null })
   if (isLoading || !a) {
     return (
       <div className="flex items-center justify-center py-16 text-sm text-muted-foreground">
-        <Loader2 className="w-4 h-4 animate-spin" /> Crunching analytics
+        <Loader2 className="w-4 h-4 animate-spin" /> Memuat analitik
       </div>
     );
   }
@@ -43,41 +43,41 @@ export function PipelineAnalytics({ pipelineId }: { pipelineId: string | null })
 
   const kpis = [
     {
-      label: "Win rate",
+      label: "Tingkat keberhasilan",
       value: `${Math.round(a.winRate * 100)}%`,
-      hint: `${a.wonDeals} won · ${a.lostDeals} lost`,
+      hint: `${a.wonDeals} berhasil · ${a.lostDeals} gagal`,
       icon: <Trophy className="w-4 h-4 text-emerald-500" />,
       tone: "emerald",
     },
     {
-      label: "Avg deal size",
+      label: "Rata-rata nilai",
       value: formatMoney(a.avgDealSize, currency),
-      hint: `across ${a.wonDeals} won deals`,
+      hint: `dari ${a.wonDeals} kesepakatan berhasil`,
       icon: <Target className="w-4 h-4 text-primary" />,
     },
     {
-      label: "Weighted forecast",
+      label: "Prakiraan berbobot",
       value: formatMoney(a.weightedValue, currency),
-      hint: `${a.openDeals} open deals`,
+      hint: `${a.openDeals} kesepakatan terbuka`,
       icon: <TrendingUp className="w-4 h-4 text-blue-500" />,
     },
     {
-      label: "Avg sales cycle",
+      label: "Rata-rata siklus penjualan",
       value: a.avgSalesCycleDays == null ? "—" : `${Math.round(a.avgSalesCycleDays)}d`,
-      hint: "creation → won",
+      hint: "dibuat → berhasil",
       icon: <Clock className="w-4 h-4 text-amber-500" />,
     },
     {
-      label: "Total won",
+      label: "Total berhasil",
       value: formatMoney(a.wonValue, currency),
-      hint: `${a.wonDeals} closed`,
+      hint: `${a.wonDeals} ditutup`,
       icon: <Trophy className="w-4 h-4 text-emerald-500" />,
       tone: "emerald",
     },
     {
-      label: "Lost value",
+      label: "Nilai gagal",
       value: formatMoney(a.lostValue, currency),
-      hint: `${a.lostDeals} deals`,
+      hint: `${a.lostDeals} kesepakatan`,
       icon: <XCircle className="w-4 h-4 text-destructive" />,
       tone: "destructive",
     },
@@ -117,8 +117,10 @@ export function PipelineAnalytics({ pipelineId }: { pipelineId: string | null })
         {/* Funnel */}
         <Card className="p-4">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-semibold">Sales funnel</h3>
-            <span className="text-xs text-muted-foreground">{a.totalDeals} deals tracked</span>
+            <h3 className="text-sm font-semibold">Funnel penjualan</h3>
+            <span className="text-xs text-muted-foreground">
+              {a.totalDeals} kesepakatan dilacak
+            </span>
           </div>
           <Funnel data={a.funnel} currency={currency} />
         </Card>
@@ -126,8 +128,8 @@ export function PipelineAnalytics({ pipelineId }: { pipelineId: string | null })
         {/* Value by stage */}
         <Card className="p-4">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-semibold">Value by stage</h3>
-            <span className="text-xs text-muted-foreground">Open pipeline value</span>
+            <h3 className="text-sm font-semibold">Nilai berdasarkan tahap</h3>
+            <span className="text-xs text-muted-foreground">Nilai alur terbuka</span>
           </div>
           <div style={{ width: "100%", height: 260 }}>
             <ResponsiveContainer>
@@ -164,18 +166,20 @@ export function PipelineAnalytics({ pipelineId }: { pipelineId: string | null })
       {/* Conversion & aging */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Card className="p-4">
-          <h3 className="text-sm font-semibold mb-3">Stage-to-stage conversion</h3>
+          <h3 className="text-sm font-semibold mb-3">Konversi antar tahap</h3>
           <ConversionList conversion={a.conversion} stages={a.byStage} />
         </Card>
 
         <Card className="p-4">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-semibold">Stage aging</h3>
-            <span className="text-xs text-muted-foreground">Average time in stage</span>
+            <h3 className="text-sm font-semibold">Usia tahap</h3>
+            <span className="text-xs text-muted-foreground">Rata-rata waktu di tahap</span>
           </div>
           <div className="space-y-2">
             {a.byStage.filter((s) => s.dealCount > 0).length === 0 && (
-              <p className="text-sm text-muted-foreground py-4 text-center">No open deals yet.</p>
+              <p className="text-sm text-muted-foreground py-4 text-center">
+                Belum ada kesepakatan terbuka.
+              </p>
             )}
             {a.byStage
               .filter((s) => s.dealCount > 0)
@@ -191,7 +195,7 @@ export function PipelineAnalytics({ pipelineId }: { pipelineId: string | null })
                   </span>
                   {s.stalled > 0 && (
                     <Badge variant="destructive" className="gap-1 text-[11px]">
-                      <AlertTriangle className="w-2.5 h-2.5" /> {s.stalled} stalled
+                      <AlertTriangle className="w-2.5 h-2.5" /> {s.stalled} terhenti
                     </Badge>
                   )}
                 </div>

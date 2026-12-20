@@ -1,6 +1,6 @@
 import { AppTopbar } from "@/components/app/app-topbar";
 import { requireWorkspaceRole } from "@/lib/rbac";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -25,14 +25,14 @@ import { useZonedDateFormatter } from "@/hooks/use-timezone";
 
 export const Route = createFileRoute("/_authenticated/billing-automation")({
   beforeLoad: requireWorkspaceRole("owner", "admin"),
-  staticData: { breadcrumb: "Billing Automation" },
+  staticData: { breadcrumb: "Otomatisasi Penagihan" },
   head: () => ({
     meta: [
-      { title: "Billing Automation" },
+      { title: "Otomatisasi Penagihan" },
       {
         name: "description",
         content:
-          "Configure notifications, payment retries, grace periods and account lifecycle rules.",
+          "Konfigurasikan notifikasi, percobaan ulang pembayaran, masa tenggang, dan aturan siklus akun.",
       },
       { name: "robots", content: "noindex" },
     ],
@@ -71,62 +71,62 @@ const NOTIFICATION_ROWS: Array<{
   {
     key: "notify_trial_ending",
     icon: Sparkles,
-    label: "Trial Ending",
-    hint: "Warn before a trial converts or expires.",
+    label: "Percobaan Akan Berakhir",
+    hint: "Peringatan sebelum periode percobaan berubah atau berakhir.",
   },
   {
     key: "notify_payment_failed",
     icon: ShieldAlert,
-    label: "Payment Failed",
-    hint: "Alert admins the moment a charge is declined.",
+    label: "Pembayaran Gagal",
+    hint: "Beritahu admin saat pembayaran ditolak.",
   },
   {
     key: "notify_payment_succeeded",
     icon: CreditCard,
-    label: "Payment Succeeded",
-    hint: "Send a receipt confirmation email.",
+    label: "Pembayaran Berhasil",
+    hint: "Kirim email konfirmasi tanda terima.",
   },
   {
     key: "notify_invoice_generated",
     icon: Bell,
-    label: "Invoice Generated",
-    hint: "Notify when a new invoice is issued.",
+    label: "Faktur Dibuat",
+    hint: "Beritahu saat faktur baru diterbitkan.",
   },
   {
     key: "notify_invoice_due",
     icon: Bell,
-    label: "Invoice Due",
-    hint: "Remind before an open invoice's due date.",
+    label: "Faktur Jatuh Tempo",
+    hint: "Kirim pengingat sebelum tanggal jatuh tempo faktur.",
   },
   {
     key: "notify_subscription_renewed",
     icon: Bell,
-    label: "Subscription Renewed",
-    hint: "Confirm every renewal cycle.",
+    label: "Langganan Diperbarui",
+    hint: "Konfirmasi setiap siklus perpanjangan.",
   },
   {
     key: "notify_subscription_expired",
     icon: ShieldAlert,
-    label: "Subscription Expired",
-    hint: "Alert when a canceled subscription's access ends.",
+    label: "Langganan Kedaluwarsa",
+    hint: "Beritahu saat akses langganan yang dibatalkan berakhir.",
   },
   {
     key: "notify_usage_limit_reached",
     icon: ShieldAlert,
-    label: "Usage Limit Reached",
-    hint: "Alert on 100% of a metered resource.",
+    label: "Batas Penggunaan Tercapai",
+    hint: "Beritahu saat penggunaan sumber terukur mencapai 100%.",
   },
   {
     key: "notify_quota_warning",
     icon: Bell,
-    label: "Quota Warning",
-    hint: "Early warning at the configured threshold.",
+    label: "Peringatan Kuota",
+    hint: "Peringatan dini pada ambang yang dikonfigurasikan.",
   },
   {
     key: "notify_upgrade_recommendation",
     icon: Sparkles,
-    label: "Upgrade Recommendation",
-    hint: "Suggest better plans based on usage patterns.",
+    label: "Rekomendasi Peningkatan",
+    hint: "Sarankan paket yang lebih sesuai berdasarkan pola penggunaan.",
   },
 ];
 
@@ -135,7 +135,6 @@ function BillingAutomationPage() {
   const orgs = useOrganizations();
   const orgId = orgs.data?.[0]?.id;
   const qc = useQueryClient();
-  const router = useRouter();
 
   const getConfig = useServerFn(getAutomationConfig);
   const saveConfig = useServerFn(updateAutomationConfig);
@@ -162,7 +161,7 @@ function BillingAutomationPage() {
     mutationFn: (patch: Partial<AutomationConfig>) =>
       saveConfig({ data: { organization_id: orgId!, ...patch } }),
     onSuccess: () => {
-      toast.success("Automation settings saved");
+      toast.success("Pengaturan otomatisasi disimpan");
       qc.invalidateQueries({ queryKey: ["billing-automation-config", orgId] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -171,8 +170,8 @@ function BillingAutomationPage() {
   const runMut = useMutation({
     mutationFn: () => runNow({ data: { organization_id: orgId! } }),
     onSuccess: (r) => {
-      toast.success("Automation pass completed", {
-        description: `Retried ${r.payments_retried} • Suspended ${r.accounts_suspended} • Reactivated ${r.accounts_reactivated}`,
+      toast.success("Proses otomatisasi selesai", {
+        description: `Dicoba ulang ${r.payments_retried} • Disuspend ${r.accounts_suspended} • Diaktifkan kembali ${r.accounts_reactivated}`,
       });
       qc.invalidateQueries({ queryKey: ["billing-automation-notifs", orgId] });
     },
@@ -194,8 +193,8 @@ function BillingAutomationPage() {
   return (
     <>
       <AppTopbar
-        title="Billing Automation"
-        subtitle="Notifications, dunning, grace periods and account lifecycle — all configurable here."
+        title="Otomatisasi Penagihan"
+        subtitle="Notifikasi, penagihan ulang, masa tenggang, dan siklus akun — semuanya dapat dikonfigurasikan di sini."
         actions={
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => runMut.mutate()} disabled={runMut.isPending}>
@@ -204,7 +203,7 @@ function BillingAutomationPage() {
               ) : (
                 <PlayCircle className="h-4 w-4" />
               )}
-              Run now
+              Jalankan sekarang
             </Button>
             <Button onClick={save} disabled={saveMut.isPending}>
               {saveMut.isPending ? (
@@ -212,7 +211,7 @@ function BillingAutomationPage() {
               ) : (
                 <Save className="h-4 w-4" />
               )}
-              Save changes
+              Simpan perubahan
             </Button>
           </div>
         }
@@ -221,10 +220,10 @@ function BillingAutomationPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Bell className="h-4 w-4" /> Notifications
+              <Bell className="h-4 w-4" /> Notifikasi
             </CardTitle>
             <CardDescription>
-              Toggle which billing events trigger customer notifications.
+              Pilih peristiwa penagihan mana yang memicu notifikasi pelanggan.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-3 sm:grid-cols-2">
@@ -256,23 +255,25 @@ function BillingAutomationPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4" /> Timing
+                <Sparkles className="h-4 w-4" /> Waktu
               </CardTitle>
-              <CardDescription>How early to warn before events.</CardDescription>
+              <CardDescription>
+                Seberapa awal peringatan diberikan sebelum peristiwa.
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <NumberField
-                label="Trial-ending warning (days before)"
+                label="Peringatan percobaan berakhir (hari sebelumnya)"
                 value={local.trial_ending_warning_days}
                 onChange={(v) => set("trial_ending_warning_days", v)}
               />
               <NumberField
-                label="Invoice-due reminder (days before)"
+                label="Pengingat faktur jatuh tempo (hari sebelumnya)"
                 value={local.invoice_due_reminder_days}
                 onChange={(v) => set("invoice_due_reminder_days", v)}
               />
               <NumberField
-                label="Quota warning threshold (%)"
+                label="Ambang peringatan kuota (%)"
                 value={local.quota_warning_threshold_pct}
                 onChange={(v) => set("quota_warning_threshold_pct", v)}
                 max={100}
@@ -283,14 +284,14 @@ function BillingAutomationPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <CreditCard className="h-4 w-4" /> Payment Retries
+                <CreditCard className="h-4 w-4" /> Percobaan Pembayaran Ulang
               </CardTitle>
-              <CardDescription>Dunning schedule for failed payments.</CardDescription>
+              <CardDescription>Jadwal penagihan ulang untuk pembayaran gagal.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
                 <Label className="text-xs uppercase text-muted-foreground">
-                  Retry schedule (hours)
+                  Jadwal percobaan ulang (jam)
                 </Label>
                 <Input
                   className="mt-1"
@@ -307,11 +308,11 @@ function BillingAutomationPage() {
                   placeholder="1, 24, 72"
                 />
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Comma-separated hours between successive retry attempts.
+                  Jam dipisahkan koma untuk interval percobaan berturut-turut.
                 </p>
               </div>
               <NumberField
-                label="Max retries"
+                label="Percobaan maksimum"
                 value={local.max_payment_retries}
                 onChange={(v) => set("max_payment_retries", v)}
                 max={20}
@@ -323,28 +324,26 @@ function BillingAutomationPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <ShieldAlert className="h-4 w-4" /> Grace period &amp; account lifecycle
+              <ShieldAlert className="h-4 w-4" /> Masa tenggang &amp; siklus akun
             </CardTitle>
-            <CardDescription>
-              Control how accounts behave when payments stay unpaid.
-            </CardDescription>
+            <CardDescription>Atur perilaku akun saat pembayaran belum dilunasi.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <NumberField
-              label="Grace period (days after past-due)"
+              label="Masa tenggang (hari setelah lewat jatuh tempo)"
               value={local.grace_period_days}
               onChange={(v) => set("grace_period_days", v)}
               max={90}
             />
             <ToggleRow
-              label="Auto-suspend after grace"
-              hint="Move accounts to paused once grace expires and invoices remain unpaid."
+              label="Suspend otomatis setelah masa tenggang"
+              hint="Jeda akun setelah masa tenggang berakhir dan faktur masih belum dibayar."
               checked={local.auto_suspend_after_grace}
               onChange={(v) => set("auto_suspend_after_grace", v)}
             />
             <ToggleRow
-              label="Auto-reactivate on payment"
-              hint="Restore access automatically once all outstanding invoices are paid."
+              label="Aktifkan kembali otomatis saat dibayar"
+              hint="Pulihkan akses secara otomatis setelah seluruh faktur terutang lunas."
               checked={local.auto_reactivate_on_payment}
               onChange={(v) => set("auto_reactivate_on_payment", v)}
             />
@@ -353,8 +352,8 @@ function BillingAutomationPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Recent notifications</CardTitle>
-            <CardDescription>Queue for this organization — the last 50 events.</CardDescription>
+            <CardTitle>Notifikasi terbaru</CardTitle>
+            <CardDescription>Antrean organisasi ini — 50 peristiwa terakhir.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
             {notifsQ.data && notifsQ.data.length > 0 ? (
@@ -382,7 +381,12 @@ function BillingAutomationPage() {
                             : "secondary"
                       }
                     >
-                      {n.status}
+                      {{
+                        sent: "Terkirim",
+                        failed: "Gagal",
+                        pending: "Menunggu",
+                        queued: "Dalam antrean",
+                      }[n.status] ?? n.status}
                     </Badge>
                     <div className="mt-1">
                       {zonedDate(n.created_at, { dateStyle: "medium", timeStyle: "short" })}
@@ -391,15 +395,15 @@ function BillingAutomationPage() {
                 </div>
               ))
             ) : (
-              <p className="text-sm text-muted-foreground">No notifications yet.</p>
+              <p className="text-sm text-muted-foreground">Belum ada notifikasi.</p>
             )}
           </CardContent>
         </Card>
 
         <Separator />
         <p className="text-xs text-muted-foreground">
-          Automation pass runs periodically from the server. Use "Run now" to trigger an immediate
-          pass for this organization.
+          Proses otomatisasi berjalan secara berkala dari server. Gunakan "Jalankan sekarang" untuk
+          memicu proses langsung pada organisasi ini.
         </p>
       </main>
     </>

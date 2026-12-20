@@ -62,7 +62,7 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 
-import { useCurrencyFormatter } from "@/hooks/use-currency";
+import { useLiveIdrFormatter } from "@/hooks/use-currency";
 import { useZonedDateFormatter } from "@/hooks/use-timezone";
 const STATUS_TONE: Record<string, string> = {
   active: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20",
@@ -74,7 +74,9 @@ const STATUS_TONE: Record<string, string> = {
 };
 
 export function SubscriptionsConsole() {
-  const money = useCurrencyFormatter({ fromCents: true, maximumFractionDigits: 0 });
+  const { convertToIdr, formatIdr } = useLiveIdrFormatter({ fromCents: true });
+  const money = (value: number | null | undefined, currency?: string | null) =>
+    formatIdr(convertToIdr(value, currency));
   const zonedDate = useZonedDateFormatter();
   const when = (iso: string | null) =>
     iso ? zonedDate(iso, { year: "numeric", month: "short", day: "numeric" }) : "—";
@@ -91,11 +93,15 @@ export function SubscriptionsConsole() {
     queryFn: () => fetchSubs(),
     staleTime: 30_000,
   });
+  const idrMrr = (data?.rows ?? []).reduce((sum, row) => {
+    if (row.status !== "active") return sum;
+    return sum + (convertToIdr(row.mrr_cents, row.currency) ?? 0);
+  }, 0);
 
   const action = useMutation({
     mutationFn: (input: SubscriptionActionInput) => mutateSub({ data: input }),
     onSuccess: (_res, vars) => {
-      toast.success(`Subscription updated (${vars.action.replace(/_/g, " ")})`);
+      toast.success(`Langganan diperbarui (${vars.action.replace(/_/g, " ")})`);
       setEditing(null);
       qc.invalidateQueries({ queryKey: ["admin", "subscriptions"] });
     },
@@ -121,11 +127,11 @@ export function SubscriptionsConsole() {
       <Card className="border-destructive/30">
         <CardContent className="p-6 text-sm">
           <div className="flex items-center gap-2 text-destructive font-medium">
-            <AlertTriangle className="w-4 h-4" /> Could not load subscriptions
+            <AlertTriangle className="w-4 h-4" /> Langganan tidak dapat dimuat
           </div>
           <p className="text-muted-foreground mt-1">{(error as Error).message}</p>
           <Button variant="outline" size="sm" className="mt-3" onClick={() => refetch()}>
-            <RefreshCw className="w-3.5 h-3.5 mr-1.5" /> Retry
+            <RefreshCw className="w-3.5 h-3.5 mr-1.5" /> Coba lagi
           </Button>
         </CardContent>
       </Card>
@@ -138,28 +144,39 @@ export function SubscriptionsConsole() {
     <div className="space-y-5">
       <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
         <Kpi
-          label="Monthly recurring revenue"
-          value={isLoading ? null : money(k?.mrrCents ?? 0)}
+          label="Pendapatan berulang bulanan"
+          value={
+            isLoading
+              ? null
+              : (data?.rows ?? []).some(
+                    (row) =>
+                      row.status === "active" &&
+                      row.currency !== "IDR" &&
+                      convertToIdr(row.mrr_cents, row.currency) === null,
+                  )
+                ? "Memuat kurs…"
+                : formatIdr(idrMrr)
+          }
           icon={TrendingUp}
           tone="text-emerald-600"
         />
         <Kpi
-          label="Active subscriptions"
+          label="Langganan aktif"
           value={isLoading ? null : String(k?.active ?? 0)}
           icon={Users}
         />
         <Kpi
-          label="On trial"
+          label="Dalam percobaan"
           value={isLoading ? null : String(k?.trialing ?? 0)}
           icon={Clock}
           tone="text-sky-600"
         />
         <Kpi
-          label="Needs attention"
+          label="Perlu perhatian"
           value={isLoading ? null : String((k?.pastDue ?? 0) + (k?.paused ?? 0))}
           icon={AlertTriangle}
           tone="text-amber-600"
-          hint={`${k?.renewingSoon ?? 0} renewing within 7 days`}
+          hint={`${k?.renewingSoon ?? 0} diperbarui dalam 7 hari`}
         />
       </div>
 
@@ -169,7 +186,7 @@ export function SubscriptionsConsole() {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search organization, slug, billing email, or plan"
+            placeholder="Cari organisasi, slug, email penagihan, atau paket"
             className="pl-8"
           />
         </div>
@@ -178,13 +195,13 @@ export function SubscriptionsConsole() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All statuses</SelectItem>
-            <SelectItem value="active">Active</SelectItem>
-            <SelectItem value="trialing">Trialing</SelectItem>
-            <SelectItem value="past_due">Past due</SelectItem>
-            <SelectItem value="paused">Paused</SelectItem>
-            <SelectItem value="canceled">Canceled</SelectItem>
-            <SelectItem value="incomplete">Incomplete</SelectItem>
+            <SelectItem value="all">Semua status</SelectItem>
+            <SelectItem value="active">Aktif</SelectItem>
+            <SelectItem value="trialing">Percobaan</SelectItem>
+            <SelectItem value="past_due">Terlambat</SelectItem>
+            <SelectItem value="paused">Ditunda</SelectItem>
+            <SelectItem value="canceled">Dibatalkan</SelectItem>
+            <SelectItem value="incomplete">Belum lengkap</SelectItem>
           </SelectContent>
         </Select>
         <Button
@@ -192,7 +209,7 @@ export function SubscriptionsConsole() {
           size="icon"
           onClick={() => refetch()}
           disabled={isFetching}
-          aria-label="Refresh"
+          aria-label="Muat ulang"
         >
           <RefreshCw className={`w-4 h-4 ${isFetching ? "animate-spin" : ""}`} />
         </Button>
@@ -203,12 +220,12 @@ export function SubscriptionsConsole() {
           <table className="w-full text-sm">
             <thead className="bg-muted/50 text-xs  text-muted-foreground">
               <tr>
-                <th className="text-left font-medium px-4 py-2.5">Organization</th>
-                <th className="text-left font-medium px-4 py-2.5">Plan</th>
+                <th className="text-left font-medium px-4 py-2.5">Organisasi</th>
+                <th className="text-left font-medium px-4 py-2.5">Paket</th>
                 <th className="text-left font-medium px-4 py-2.5">Status</th>
-                <th className="text-right font-medium px-4 py-2.5">Seats</th>
+                <th className="text-right font-medium px-4 py-2.5">Kursi</th>
                 <th className="text-right font-medium px-4 py-2.5">MRR</th>
-                <th className="text-left font-medium px-4 py-2.5">Renews / ends</th>
+                <th className="text-left font-medium px-4 py-2.5">Perbaruan / berakhir</th>
                 <th className="px-4 py-2.5" />
               </tr>
             </thead>
@@ -226,8 +243,8 @@ export function SubscriptionsConsole() {
                 <tr>
                   <td colSpan={7} className="px-4 py-12 text-center text-muted-foreground">
                     {data?.rows.length
-                      ? "No subscriptions match the current filters."
-                      : "No subscriptions exist yet. They appear here as soon as a tenant starts a plan or trial."}
+                      ? "Tidak ada langganan yang cocok dengan filter saat ini."
+                      : "Belum ada langganan. Langganan akan muncul setelah tenant memulai paket atau percobaan."}
                   </td>
                 </tr>
               )}
@@ -255,7 +272,7 @@ export function SubscriptionsConsole() {
                     </Badge>
                     {r.cancel_at && (
                       <div className="text-[11px] text-amber-600 mt-1">
-                        Cancels {when(r.cancel_at)}
+                        Dibatalkan {when(r.cancel_at)}
                       </div>
                     )}
                   </td>
@@ -263,12 +280,12 @@ export function SubscriptionsConsole() {
                   <td className="px-4 py-2.5 text-right ">{money(r.mrr_cents, r.currency)}</td>
                   <td className="px-4 py-2.5 text-xs text-muted-foreground">
                     {r.status === "trialing"
-                      ? `Trial ends ${when(r.trial_ends_at)}`
+                      ? `Percobaan berakhir ${when(r.trial_ends_at)}`
                       : when(r.current_period_end)}
                   </td>
                   <td className="px-4 py-2.5 text-right">
                     <Button variant="outline" size="sm" onClick={() => setEditing(r)}>
-                      Manage
+                      Kelola
                     </Button>
                   </td>
                 </tr>
@@ -343,7 +360,9 @@ function ManageDialog({
   onAction: (input: SubscriptionActionInput) => void;
   pending: boolean;
 }) {
-  const money = useCurrencyFormatter({ fromCents: true, maximumFractionDigits: 0 });
+  const { convertToIdr, formatIdr } = useLiveIdrFormatter({ fromCents: true });
+  const money = (value: number | null | undefined, currency?: string | null) =>
+    formatIdr(convertToIdr(value, currency));
   const zonedDateFmt = useZonedDateFormatter();
   const when = (iso: string | null) =>
     iso ? zonedDateFmt(iso, { year: "numeric", month: "short", day: "numeric" }) : "—";
@@ -366,23 +385,23 @@ function ManageDialog({
         <DialogHeader>
           <DialogTitle>{row.organization_name}</DialogTitle>
           <DialogDescription>
-            {row.plan_name} · {row.status.replace(/_/g, " ")} · created {when(row.created_at)}
+            {row.plan_name} · {row.status.replace(/_/g, " ")} · dibuat {when(row.created_at)}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground">Plan</label>
+            <label className="text-xs font-medium text-muted-foreground">Paket</label>
             <div className="flex gap-2">
               <Select value={planId} onValueChange={setPlanId}>
                 <SelectTrigger className="flex-1">
-                  <SelectValue placeholder="Select a plan" />
+                  <SelectValue placeholder="Pilih paket" />
                 </SelectTrigger>
                 <SelectContent>
                   {plans.map((p) => (
                     <SelectItem key={p.id} value={p.id} disabled={!p.is_active}>
                       {p.name} — {money(p.price_cents, p.currency)}/{p.interval}
-                      {!p.is_active ? " (inactive)" : ""}
+                      {!p.is_active ? " (nonaktif)" : ""}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -392,7 +411,7 @@ function ManageDialog({
                 disabled={pending || !planId || planId === row.plan_id}
                 onClick={() => onAction({ action: "change_plan", id: row.id, planId })}
               >
-                {pending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Apply"}
+                {pending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Terapkan"}
               </Button>
             </div>
           </div>
@@ -400,7 +419,7 @@ function ManageDialog({
           <ApplyPlanSection row={row} plans={plans} disabled={pending} onApplied={onClose} />
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground">Seats</label>
+            <label className="text-xs font-medium text-muted-foreground">Kursi</label>
             <div className="flex gap-2">
               <Input
                 type="number"
@@ -414,14 +433,14 @@ function ManageDialog({
                 disabled={pending || Number(seats) < 1 || Number(seats) === row.seats}
                 onClick={() => onAction({ action: "set_seats", id: row.id, seats: Number(seats) })}
               >
-                Update
+                Perbarui
               </Button>
             </div>
           </div>
 
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground">
-              Extend trial by (days)
+              Perpanjang percobaan (hari)
             </label>
             <div className="flex gap-2">
               <Input
@@ -439,13 +458,13 @@ function ManageDialog({
                   onAction({ action: "extend_trial", id: row.id, days: Number(trialDays) })
                 }
               >
-                <Clock className="w-3.5 h-3.5 mr-1.5" /> Extend
+                <Clock className="w-3.5 h-3.5 mr-1.5" /> Perpanjang
               </Button>
             </div>
           </div>
 
           <div className="border-t border-border pt-4 space-y-2">
-            <div className="text-xs font-medium text-muted-foreground">Lifecycle</div>
+            <div className="text-xs font-medium text-muted-foreground">Siklus hidup</div>
             <div className="flex flex-wrap gap-2">
               {row.status !== "active" && (
                 <Button
@@ -454,7 +473,7 @@ function ManageDialog({
                   disabled={pending}
                   onClick={() => onAction({ action: "resume", id: row.id })}
                 >
-                  <PlayCircle className="w-3.5 h-3.5 mr-1.5" /> Activate
+                  <PlayCircle className="w-3.5 h-3.5 mr-1.5" /> Aktifkan
                 </Button>
               )}
               {row.status === "active" && (
@@ -464,7 +483,7 @@ function ManageDialog({
                   disabled={pending}
                   onClick={() => onAction({ action: "pause", id: row.id })}
                 >
-                  <PauseCircle className="w-3.5 h-3.5 mr-1.5" /> Pause
+                  <PauseCircle className="w-3.5 h-3.5 mr-1.5" /> Tunda
                 </Button>
               )}
               {row.status !== "canceled" && (
@@ -475,7 +494,7 @@ function ManageDialog({
                     disabled={pending}
                     onClick={() => onAction({ action: "cancel", id: row.id, immediate: false })}
                   >
-                    Cancel at period end
+                    Batalkan pada akhir periode
                   </Button>
                   <Button
                     variant="destructive"
@@ -483,7 +502,7 @@ function ManageDialog({
                     disabled={pending}
                     onClick={() => onAction({ action: "cancel", id: row.id, immediate: true })}
                   >
-                    <Ban className="w-3.5 h-3.5 mr-1.5" /> Cancel now
+                    <Ban className="w-3.5 h-3.5 mr-1.5" /> Batalkan sekarang
                   </Button>
                 </>
               )}
@@ -493,7 +512,7 @@ function ManageDialog({
 
         <DialogFooter>
           <Button variant="ghost" onClick={onClose} disabled={pending}>
-            Close
+            Tutup
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -524,7 +543,9 @@ function ApplyPlanSection({
   disabled: boolean;
   onApplied: () => void;
 }) {
-  const money = useCurrencyFormatter({ fromCents: true, maximumFractionDigits: 0 });
+  const { convertToIdr, formatIdr } = useLiveIdrFormatter({ fromCents: true });
+  const money = (value: number | null | undefined, currency?: string | null) =>
+    formatIdr(convertToIdr(value, currency));
   const zonedDateFmt = useZonedDateFormatter();
   const when = (iso: string | null) =>
     iso ? zonedDateFmt(iso, { year: "numeric", month: "short", day: "numeric" }) : "—";
@@ -568,20 +589,21 @@ function ApplyPlanSection({
   return (
     <div className="space-y-1.5 rounded-control border border-border p-3">
       <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-        <BadgeCheck className="w-3.5 h-3.5" /> Apply plan (mark as paid)
+        <BadgeCheck className="w-3.5 h-3.5" /> Terapkan paket (tandai lunas)
       </div>
       <p className="text-[11px] text-muted-foreground">
-        Use after receiving payment offline. Activates the plan now and starts a new billing period.
+        Gunakan setelah menerima pembayaran luring. Paket langsung aktif dan periode penagihan baru
+        dimulai.
       </p>
       <Select value={planId} onValueChange={setPlanId}>
         <SelectTrigger>
-          <SelectValue placeholder="Select a plan" />
+          <SelectValue placeholder="Pilih paket" />
         </SelectTrigger>
         <SelectContent>
           {plans.map((p) => (
             <SelectItem key={p.id} value={p.id} disabled={!p.is_active}>
               {p.name} — {money(p.price_cents, p.currency)}/{p.interval}
-              {!p.is_active ? " (inactive)" : ""}
+              {!p.is_active ? " (nonaktif)" : ""}
             </SelectItem>
           ))}
         </SelectContent>
@@ -591,7 +613,7 @@ function ApplyPlanSection({
         onChange={(v) => setNote(v)}
         maxLength={1000}
         rows={2}
-        placeholder="Note (optional) — e.g. bank transfer reference, invoice number"
+        placeholder="Catatan (opsional) — mis. referensi transfer bank, nomor faktur"
       />
       <div className="flex justify-end">
         <Button
@@ -599,7 +621,7 @@ function ApplyPlanSection({
           disabled={busy || !plan || !plan.is_active}
           onClick={() => setConfirming(true)}
         >
-          {apply.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Apply plan"}
+          {apply.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Terapkan paket"}
         </Button>
       </div>
 
@@ -607,17 +629,17 @@ function ApplyPlanSection({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              Apply {plan?.name ?? "plan"} to {row.organization_name}?
+              Terapkan paket {plan?.name ?? ""} ke {row.organization_name}?
             </AlertDialogTitle>
             <AlertDialogDescription>
               {plan ? `${money(plan.price_cents, plan.currency)}/${plan.interval}. ` : ""}
-              Confirm you have received payment. The organization moves to this plan immediately and
-              a new billing period starts today. This is recorded as a manual plan change — no
-              payment is recorded.
+              Pastikan pembayaran telah diterima. Organisasi langsung berpindah ke paket ini dan
+              periode penagihan baru dimulai hari ini. Tindakan ini dicatat sebagai perubahan paket
+              manual—pembayaran tidak dicatat.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={apply.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={apply.isPending}>Batal</AlertDialogCancel>
             <AlertDialogAction
               disabled={apply.isPending}
               onClick={(e) => {
@@ -626,7 +648,7 @@ function ApplyPlanSection({
               }}
             >
               {apply.isPending && <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />}
-              Mark as paid &amp; apply
+              Tandai lunas &amp; terapkan
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

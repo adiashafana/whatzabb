@@ -73,6 +73,18 @@ type Props = {
   onPipelineChange?: (id: string) => void;
 };
 
+const translateName = (name: string) =>
+  ({
+    "Sales Pipeline": "Alur Penjualan",
+    "Real Estate": "Properti",
+    Inquiry: "Pertanyaan",
+    Viewing: "Peninjauan",
+    Offer: "Penawaran",
+    "Under Contract": "Dalam Kontrak",
+    Closed: "Selesai",
+    Lost: "Gagal",
+  })[name] ?? name;
+
 export function PipelineManager({
   open,
   onOpenChange,
@@ -96,7 +108,7 @@ export function PipelineManager({
         <DialogHeader className="px-6 py-4 border-b border-border/60 shrink-0">
           <DialogTitle className="flex items-center gap-2">
             <Layers className="w-5 h-5 text-primary" />
-            Pipeline manager
+            Kelola alur
           </DialogTitle>
         </DialogHeader>
 
@@ -124,7 +136,7 @@ export function PipelineManager({
                     className="w-2 h-2 rounded-full flex-shrink-0"
                     style={{ backgroundColor: p.color ?? "#6366f1" }}
                   />
-                  <span className="truncate flex-1">{p.name}</span>
+                  <span className="truncate flex-1">{translateName(p.name)}</span>
                   {p.is_default && <Trophy className="w-3 h-3 text-amber-500 flex-shrink-0" />}
                 </button>
               ))}
@@ -153,7 +165,7 @@ function EmptyState() {
     <div className="h-full flex items-center justify-center text-sm text-muted-foreground p-8 text-center">
       <div className="space-y-2">
         <Layers className="w-8 h-8 mx-auto opacity-50" />
-        <p>Select or create a pipeline to configure stages.</p>
+        <p>Pilih atau buat alur untuk mengatur tahap.</p>
       </div>
     </div>
   );
@@ -177,12 +189,12 @@ function NewPipelineButton({ onCreated }: { onCreated: (id: string) => void }) {
         color,
         is_default: makeDefault,
       });
-      toast.success("Pipeline created");
+      toast.success("Alur berhasil dibuat");
       setOpen(false);
       setName("");
       onCreated(p.id);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to create");
+      toast.error(e instanceof Error ? e.message : "Gagal membuat alur");
     }
   };
 
@@ -193,12 +205,12 @@ function NewPipelineButton({ onCreated }: { onCreated: (id: string) => void }) {
         name: name || undefined,
         makeDefault,
       });
-      toast.success(`Pipeline created from “${t.name}”`);
+      toast.success(`Alur dibuat dari “${t.name}”`);
       setOpen(false);
       setName("");
       onCreated(p.id);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to create");
+      toast.error(e instanceof Error ? e.message : "Gagal membuat alur");
     }
   };
 
@@ -210,30 +222,30 @@ function NewPipelineButton({ onCreated }: { onCreated: (id: string) => void }) {
         className="w-full justify-start mt-1"
         onClick={() => setOpen(true)}
       >
-        <Plus className="w-4 h-4 mr-1.5" /> New pipeline
+        <Plus className="w-4 h-4 mr-1.5" /> Alur baru
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Create a new pipeline</DialogTitle>
+            <DialogTitle>Buat alur baru</DialogTitle>
           </DialogHeader>
           <Tabs value={tab} onValueChange={(v) => setTab(v as "blank" | "template")}>
             <TabsList>
               <TabsTrigger value="template">
-                <Sparkles className="w-3.5 h-3.5 mr-1.5" /> From template
+                <Sparkles className="w-3.5 h-3.5 mr-1.5" /> Dari templat
               </TabsTrigger>
-              <TabsTrigger value="blank">Blank</TabsTrigger>
+              <TabsTrigger value="blank">Kosong</TabsTrigger>
             </TabsList>
 
             <TabsContent value="template" className="space-y-3 mt-3">
               <Input
-                placeholder="Pipeline name (optional)"
+                placeholder="Nama alur (opsional)"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
               <label className="flex items-center gap-2 text-sm">
                 <Switch checked={makeDefault} onCheckedChange={setMakeDefault} />
-                Make this the default pipeline
+                Jadikan alur default
               </label>
               <ScrollArea type="hover" viewportClassName="max-h-[400px]">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pr-1">
@@ -251,7 +263,7 @@ function NewPipelineButton({ onCreated }: { onCreated: (id: string) => void }) {
                             className="w-2.5 h-2.5 rounded-full"
                             style={{ backgroundColor: t.color ?? "#6366f1" }}
                           />
-                          <span className="font-medium text-sm">{t.name}</span>
+                          <span className="font-medium text-sm">{translateName(t.name)}</span>
                         </div>
                         {t.description && (
                           <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
@@ -268,7 +280,7 @@ function NewPipelineButton({ onCreated }: { onCreated: (id: string) => void }) {
                                 color: s.color ?? "#94a3b8",
                               }}
                             >
-                              {s.name}
+                              {translateName(s.name)}
                             </span>
                           ))}
                         </div>
@@ -280,15 +292,15 @@ function NewPipelineButton({ onCreated }: { onCreated: (id: string) => void }) {
 
             <TabsContent value="blank" className="space-y-3 mt-3">
               <div>
-                <Label>Name *</Label>
+                <Label>Nama *</Label>
                 <Input
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Enterprise"
+                  placeholder="Misalnya: Perusahaan"
                 />
               </div>
               <div>
-                <Label>Color</Label>
+                <Label>Warna</Label>
                 <div className="flex gap-1.5 flex-wrap mt-1">
                   {STAGE_COLORS.map((c) => (
                     <button
@@ -308,15 +320,15 @@ function NewPipelineButton({ onCreated }: { onCreated: (id: string) => void }) {
               </div>
               <label className="flex items-center gap-2 text-sm">
                 <Switch checked={makeDefault} onCheckedChange={setMakeDefault} />
-                Make default
+                Jadikan default
               </label>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setOpen(false)}>
-                  Cancel
+                  Batal
                 </Button>
                 <Button onClick={createFromBlank} disabled={!name.trim() || createBlank.isPending}>
                   {createBlank.isPending && <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />}
-                  Create
+                  Buat
                 </Button>
               </DialogFooter>
             </TabsContent>
@@ -350,17 +362,17 @@ function PipelineDetail({ pipeline, canDelete }: { pipeline: PipelineRow; canDel
     try {
       await update.mutateAsync({ id: pipeline.id, patch });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to update pipeline");
+      toast.error(e instanceof Error ? e.message : "Gagal memperbarui alur");
     }
   };
 
   const removePipeline = async () => {
     try {
       await del.mutateAsync(pipeline.id);
-      toast.success("Pipeline deleted");
+      toast.success("Alur dihapus");
       setConfirmDelete(false);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to delete");
+      toast.error(e instanceof Error ? e.message : "Gagal menghapus");
     }
   };
 
@@ -370,7 +382,7 @@ function PipelineDetail({ pipeline, canDelete }: { pipeline: PipelineRow; canDel
       <section className="space-y-3">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div>
-            <Label>Pipeline name</Label>
+            <Label>Nama alur</Label>
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -378,7 +390,7 @@ function PipelineDetail({ pipeline, canDelete }: { pipeline: PipelineRow; canDel
             />
           </div>
           <div>
-            <Label>Stale after</Label>
+            <Label>Anggap tidak aktif setelah</Label>
             <div className="flex items-center gap-2">
               <Input
                 type="number"
@@ -391,13 +403,13 @@ function PipelineDetail({ pipeline, canDelete }: { pipeline: PipelineRow; canDel
                 }
                 className="w-24"
               />
-              <span className="text-sm text-muted-foreground">days without activity</span>
+              <span className="text-sm text-muted-foreground">hari tanpa aktivitas</span>
             </div>
           </div>
         </div>
 
         <div>
-          <Label>Description</Label>
+          <Label>Deskripsi</Label>
           <Textarea
             rows={2}
             value={description}
@@ -410,7 +422,7 @@ function PipelineDetail({ pipeline, canDelete }: { pipeline: PipelineRow; canDel
 
         <div className="flex items-center gap-4 flex-wrap">
           <div>
-            <Label className="text-xs">Color</Label>
+            <Label className="text-xs">Warna</Label>
             <div className="flex gap-1 flex-wrap mt-1">
               {STAGE_COLORS.map((c) => (
                 <button
@@ -435,7 +447,7 @@ function PipelineDetail({ pipeline, canDelete }: { pipeline: PipelineRow; canDel
               checked={pipeline.is_default}
               onCheckedChange={(v) => savePipeline({ is_default: v })}
             />
-            Default pipeline
+            Alur default
           </label>
         </div>
       </section>
@@ -443,16 +455,16 @@ function PipelineDetail({ pipeline, canDelete }: { pipeline: PipelineRow; canDel
       {/* Stages */}
       <section>
         <div className="flex items-center justify-between mb-3">
-          <h3 className="font-semibold">Stages</h3>
+          <h3 className="font-semibold">Tahap</h3>
           <AddStageButton pipelineId={pipeline.id} />
         </div>
         {isLoading ? (
           <div className="text-sm text-muted-foreground py-6 text-center">
-            <Loader2 className="w-4 h-4 inline mr-1.5 animate-spin" /> Loading stages
+            <Loader2 className="w-4 h-4 inline mr-1.5 animate-spin" /> Memuat tahap
           </div>
         ) : stages.length === 0 ? (
           <div className="text-sm text-muted-foreground py-6 text-center border border-dashed border-border rounded-control">
-            No stages yet. Add your first stage above.
+            Belum ada tahap. Tambahkan tahap pertama di atas.
           </div>
         ) : (
           <div className="space-y-2">
@@ -483,11 +495,11 @@ function PipelineDetail({ pipeline, canDelete }: { pipeline: PipelineRow; canDel
           disabled={!canDelete}
           onClick={() => setConfirmDelete(true)}
         >
-          <Trash2 className="w-4 h-4 mr-1.5" /> Delete this pipeline
+          <Trash2 className="w-4 h-4 mr-1.5" /> Hapus alur ini
         </Button>
         {!canDelete && (
           <p className="text-xs text-muted-foreground mt-1">
-            Cannot delete the last remaining pipeline.
+            Alur terakhir yang tersisa tidak dapat dihapus.
           </p>
         )}
       </section>
@@ -495,19 +507,19 @@ function PipelineDetail({ pipeline, canDelete }: { pipeline: PipelineRow; canDel
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete pipeline “{pipeline.name}”?</AlertDialogTitle>
+            <AlertDialogTitle>Hapus alur “{translateName(pipeline.name)}”?</AlertDialogTitle>
             <AlertDialogDescription>
-              Stages will be removed. Deals in this pipeline will keep their data but will no longer
-              be linked to it. This cannot be undone from the app.
+              Tahap akan dihapus. Kesepakatan dalam alur ini tetap menyimpan datanya, tetapi tidak
+              lagi terhubung ke alur tersebut. Tindakan ini tidak dapat dibatalkan dari aplikasi.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>Batal</AlertDialogCancel>
             <AlertDialogAction
               onClick={removePipeline}
               className="bg-destructive hover:bg-destructive/90"
             >
-              Delete
+              Hapus
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -519,10 +531,10 @@ function PipelineDetail({ pipeline, canDelete }: { pipeline: PipelineRow; canDel
 /* ------------------------------ Stage editor ------------------------------ */
 
 const STAGE_TYPES: { value: StageType; label: string; desc: string }[] = [
-  { value: "qualifying", label: "Qualifying", desc: "Early stage — lead qualification" },
+  { value: "qualifying", label: "Kualifikasi", desc: "Tahap awal — kualifikasi prospek" },
   { value: "normal", label: "Normal", desc: "Active in-progress stage" },
-  { value: "won", label: "Won", desc: "Deal is closed as a win" },
-  { value: "lost", label: "Lost", desc: "Deal is closed as a loss" },
+  { value: "won", label: "Berhasil", desc: "Kesepakatan ditutup berhasil" },
+  { value: "lost", label: "Gagal", desc: "Kesepakatan ditutup gagal" },
 ];
 
 function AddStageButton({ pipelineId }: { pipelineId: string }) {
@@ -545,12 +557,12 @@ function AddStageButton({ pipelineId }: { pipelineId: string }) {
         probability: type === "won" ? 100 : type === "lost" ? 0 : prob,
         aging_days: aging ? Number(aging) : null,
       });
-      toast.success("Stage added");
+      toast.success("Tahap ditambahkan");
       setOpen(false);
       setName("");
       setAging("");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to add stage");
+      toast.error(e instanceof Error ? e.message : "Gagal menambah tahap");
     }
   };
 
@@ -558,22 +570,22 @@ function AddStageButton({ pipelineId }: { pipelineId: string }) {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button size="sm">
-          <Plus className="w-4 h-4 mr-1.5" /> Add stage
+          <Plus className="w-4 h-4 mr-1.5" /> Tambah tahap
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-80 space-y-3" align="end">
         <div>
-          <Label className="text-xs">Name</Label>
+          <Label className="text-xs">Nama</Label>
           <Input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. Discovery"
+            placeholder="Misalnya: Penemuan"
             autoFocus
           />
         </div>
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <Label className="text-xs">Type</Label>
+            <Label className="text-xs">Jenis</Label>
             <Select value={type} onValueChange={(v) => setType(v as StageType)}>
               <SelectTrigger className="h-9">
                 <SelectValue />
@@ -588,7 +600,7 @@ function AddStageButton({ pipelineId }: { pipelineId: string }) {
             </Select>
           </div>
           <div>
-            <Label className="text-xs">Probability %</Label>
+            <Label className="text-xs">Probabilitas %</Label>
             <Input
               type="number"
               min={0}
@@ -601,18 +613,18 @@ function AddStageButton({ pipelineId }: { pipelineId: string }) {
           </div>
         </div>
         <div>
-          <Label className="text-xs">Aging threshold (days)</Label>
+          <Label className="text-xs">Batas waktu tidak aktif (hari)</Label>
           <Input
             type="number"
             min={1}
             value={aging}
             onChange={(e) => setAging(e.target.value)}
-            placeholder="Optional — warn if a deal sits longer"
+            placeholder="Opsional — peringatkan jika kesepakatan terlalu lama"
             className="h-9"
           />
         </div>
         <div>
-          <Label className="text-xs">Color</Label>
+          <Label className="text-xs">Warna</Label>
           <div className="flex flex-wrap gap-1 mt-1">
             {STAGE_COLORS.map((c) => (
               <button
@@ -641,7 +653,7 @@ function AddStageButton({ pipelineId }: { pipelineId: string }) {
           ) : (
             <Plus className="w-4 h-4 mr-1.5" />
           )}
-          Add stage
+          Tambah tahap
         </Button>
       </PopoverContent>
     </Popover>
@@ -678,7 +690,7 @@ function StageEditor({
     try {
       await update.mutateAsync({ id: stage.id, patch });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to update stage");
+      toast.error(e instanceof Error ? e.message : "Gagal memperbarui tahap");
     }
   };
 
@@ -693,9 +705,9 @@ function StageEditor({
   const handleDelete = async () => {
     try {
       await del.mutateAsync({ id: stage.id, pipelineId: stage.pipeline_id });
-      toast.success("Stage removed");
+      toast.success("Tahap dihapus");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to delete");
+      toast.error(e instanceof Error ? e.message : "Gagal menghapus");
     }
   };
 
@@ -795,7 +807,7 @@ function StageEditor({
         >
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label className="text-xs">Type</Label>
+              <Label className="text-xs">Jenis</Label>
               <Select
                 value={stage.stage_type}
                 onValueChange={(v) => save({ stage_type: v as StageType })}
@@ -813,7 +825,7 @@ function StageEditor({
               </Select>
             </div>
             <div>
-              <Label className="text-xs">Aging threshold (days)</Label>
+              <Label className="text-xs">Batas waktu tidak aktif (hari)</Label>
               <Input
                 type="number"
                 min={1}
@@ -829,7 +841,7 @@ function StageEditor({
           </div>
 
           <div>
-            <Label className="text-xs">Description</Label>
+            <Label className="text-xs">Deskripsi</Label>
             <Textarea
               rows={2}
               defaultValue={stage.description ?? ""}
@@ -837,26 +849,26 @@ function StageEditor({
                 e.target.value !== (stage.description ?? "") &&
                 save({ description: e.target.value })
               }
-              placeholder="Explain when to use this stage"
+              placeholder="Jelaskan kapan tahap ini digunakan"
             />
           </div>
 
           <div className="rounded-control bg-muted/40 p-3 space-y-2">
             <div className="text-xs font-semibold flex items-center gap-1">
-              <Sparkles className="w-3 h-3 text-amber-500" /> Stage rules
+              <Sparkles className="w-3 h-3 text-amber-500" /> Aturan tahap
             </div>
             <RuleRow
-              label="Amount is required"
+              label="Jumlah wajib diisi"
               checked={!!rules.require_amount}
               onChange={(v) => setRule("require_amount", v)}
             />
             <RuleRow
-              label="Contact is required"
+              label="Kontak wajib dipilih"
               checked={!!rules.require_contact}
               onChange={(v) => setRule("require_contact", v)}
             />
             <RuleRow
-              label="Expected close date is required"
+              label="Perkiraan tanggal penutupan wajib diisi"
               checked={!!rules.require_close_date}
               onChange={(v) => setRule("require_close_date", v)}
             />
@@ -864,7 +876,7 @@ function StageEditor({
 
           <div className="rounded-control bg-muted/40 p-3 space-y-2">
             <div className="text-xs font-semibold flex items-center gap-1">
-              <Sparkles className="w-3 h-3 text-primary" /> Automation
+              <Sparkles className="w-3 h-3 text-primary" /> Otomatisasi
             </div>
             <AutomationEditor stage={stage} onChange={(automations) => save({ automations })} />
           </div>

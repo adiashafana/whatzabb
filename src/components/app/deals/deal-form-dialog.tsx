@@ -31,13 +31,11 @@ import {
   useCompaniesLite,
   DEAL_PRIORITIES,
   DEAL_STATUSES,
-  CURRENCIES,
   type DealInput,
   type DealRow,
 } from "@/hooks/use-deals";
 import { useWorkspaceMembers } from "@/hooks/use-workspace";
 import { useCurrentWorkspace } from "@/hooks/use-workspace";
-import { useTenantCurrency } from "@/hooks/use-currency";
 import { DatePicker } from "@/shared/components";
 import { format as fmtDate, parseISO } from "date-fns";
 
@@ -48,18 +46,26 @@ type Props = {
   defaults?: DealInput;
 };
 
+const translateName = (name: string) =>
+  ({
+    "Sales Pipeline": "Alur Penjualan",
+    "Real Estate": "Properti",
+    Inquiry: "Pertanyaan",
+    Viewing: "Peninjauan",
+    Offer: "Penawaran",
+    "Under Contract": "Dalam Kontrak",
+    Closed: "Selesai",
+    Lost: "Gagal",
+  })[name] ?? name;
+
 /** `fallbackCurrency` is required: a default of "USD" here silently overrode the tenant's. */
-function baseline(
-  initial: DealRow | null | undefined,
-  defaults: DealInput | undefined,
-  fallbackCurrency: string,
-): DealInput {
+function baseline(initial: DealRow | null | undefined, defaults: DealInput | undefined): DealInput {
   if (initial) {
     return {
       title: initial.title,
       description: initial.description,
       amount: initial.amount,
-      currency: initial.currency,
+      currency: "IDR",
       probability: initial.probability,
       status: initial.status,
       priority: initial.priority,
@@ -76,30 +82,30 @@ function baseline(
   return {
     title: "",
     amount: 0,
-    currency: fallbackCurrency,
+    currency: "IDR",
     probability: 10,
     status: "open",
     priority: "normal",
     tags: [],
     ...defaults,
+    currency: "IDR",
   };
 }
 
 export function DealFormDialog({ open, onOpenChange, initial, defaults }: Props) {
   const isEdit = !!initial;
   const { active } = useCurrentWorkspace();
-  const tenantCurrency = useTenantCurrency();
   const { data: members } = useWorkspaceMembers(active?.id);
   const { data: pipelines } = usePipelines();
   const create = useCreateDeal();
   const update = useUpdateDeal();
 
-  const [form, setForm] = useState<DealInput>(() => baseline(initial, defaults, tenantCurrency));
+  const [form, setForm] = useState<DealInput>(() => baseline(initial, defaults));
   const [tagInput, setTagInput] = useState("");
 
   useEffect(() => {
     if (open) {
-      setForm(baseline(initial, defaults, tenantCurrency));
+      setForm(baseline(initial, defaults));
       setTagInput("");
     }
   }, [open, initial, defaults]);
@@ -212,21 +218,7 @@ export function DealFormDialog({ open, onOpenChange, initial, defaults }: Props)
             </div>
             <div>
               <Label>Mata uang</Label>
-              <Select
-                value={form.currency ?? tenantCurrency}
-                onValueChange={(v) => set("currency", v)}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {CURRENCIES.map((c) => (
-                    <SelectItem key={c} value={c}>
-                      {c}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Input value="Rupiah (IDR)" readOnly />
             </div>
             <div>
               <Label>Perkiraan penutupan</Label>
@@ -250,7 +242,7 @@ export function DealFormDialog({ open, onOpenChange, initial, defaults }: Props)
                 <SelectContent>
                   {(pipelines ?? []).map((p) => (
                     <SelectItem key={p.id} value={p.id}>
-                      {p.name}
+                      {translateName(p.name)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -277,7 +269,7 @@ export function DealFormDialog({ open, onOpenChange, initial, defaults }: Props)
                 <SelectContent>
                   {(stages ?? []).map((s) => (
                     <SelectItem key={s.id} value={s.id}>
-                      {s.name}
+                      {translateName(s.name)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -309,7 +301,8 @@ export function DealFormDialog({ open, onOpenChange, initial, defaults }: Props)
                 <SelectContent>
                   {DEAL_PRIORITIES.map((p) => (
                     <SelectItem key={p} value={p}>
-                      {{ low: "Rendah", normal: "Normal", high: "Tinggi", urgent: "Mendesak" }[p] ?? p}
+                      {{ low: "Rendah", normal: "Normal", high: "Tinggi", urgent: "Mendesak" }[p] ??
+                        p}
                     </SelectItem>
                   ))}
                 </SelectContent>

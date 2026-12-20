@@ -46,13 +46,12 @@ import { InvoiceFormDialog } from "@/components/app/invoices/invoice-form-dialog
 import { InvoicePreview } from "@/components/app/invoices/invoice-preview";
 import { RecordPaymentDialog } from "@/components/app/invoices/record-payment-dialog";
 import { useCurrentWorkspace } from "@/hooks/use-workspace";
-import { useTenantCurrency } from "@/hooks/use-currency";
 import { useZonedDateFormatter } from "@/hooks/use-timezone";
 
 export const Route = createFileRoute("/_authenticated/invoices/$invoiceId")({
   component: InvoiceDetail,
-  staticData: { breadcrumb: "Invoice" },
-  head: () => ({ meta: [{ title: "Invoice" }] }),
+  staticData: { breadcrumb: "Faktur" },
+  head: () => ({ meta: [{ title: "Faktur" }] }),
 });
 
 function InvoiceDetail() {
@@ -60,7 +59,6 @@ function InvoiceDetail() {
   const navigate = useNavigate();
   const { active: workspace } = useCurrentWorkspace();
   const { data: invoice, isLoading } = useInvoice(invoiceId);
-  const tenantCurrency = useTenantCurrency();
   const zonedDate = useZonedDateFormatter();
   const { data: payments } = useInvoicePayments(invoiceId);
   const setStatus = useUpdateInvoiceStatus();
@@ -160,18 +158,16 @@ function InvoiceDetail() {
     }).catch((e) => toast.error(e.message));
   };
 
-  // Invoices written before a currency was stored fall back to the tenant's
-  // currency, never a hardcoded USD — see use-currency.ts.
   const money = (n: number) =>
-    new Intl.NumberFormat(undefined, {
+    new Intl.NumberFormat("id-ID", {
       style: "currency",
-      currency: invoice?.currency || tenantCurrency,
+      currency: "IDR",
     }).format(n || 0);
 
   if (isLoading || !invoice) {
     return (
       <div className="flex flex-col h-full">
-        <AppTopbar title="Invoice" />
+        <AppTopbar title="Faktur" />
         <div className="p-6 space-y-3">
           <Skeleton className="h-9 w-64" />
           <Skeleton className="h-96 w-full max-w-3xl mx-auto" />
@@ -195,12 +191,12 @@ function InvoiceDetail() {
             primary={[
               balance > 0 && invoice.status !== "void" && (
                 <Button key="record-payment" size="sm" onClick={() => setPayOpen(true)}>
-                  <DollarSign className="h-4 w-4 " /> Record payment
+                  <DollarSign className="h-4 w-4 " /> Catat pembayaran
                 </Button>
               ),
               invoice.status === "draft" && (
                 <Button key="send" size="sm" onClick={() => changeStatus("sent")}>
-                  <Send className="h-4 w-4 " /> Send
+                  <Send className="h-4 w-4 " /> Kirim
                 </Button>
               ),
             ]}
@@ -209,10 +205,10 @@ function InvoiceDetail() {
                 <Pencil className="h-4 w-4 mr-2" /> Edit
               </DropdownMenuItem>,
               <DropdownMenuItem key="download" onClick={download}>
-                <Printer className="h-4 w-4 mr-2" /> Download PDF
+                <Printer className="h-4 w-4 mr-2" /> Unduh PDF
               </DropdownMenuItem>,
               <DropdownMenuItem key="share" onClick={share}>
-                <Share2 className="h-4 w-4 mr-2" /> Share link
+                <Share2 className="h-4 w-4 mr-2" /> Tautan berbagi
               </DropdownMenuItem>,
               <DropdownMenuItem key="email" onClick={emailInvoice}>
                 <Mail className="h-4 w-4 mr-2" /> Email
@@ -222,7 +218,7 @@ function InvoiceDetail() {
               </DropdownMenuItem>,
               invoice.status !== "void" && invoice.status !== "paid" && (
                 <DropdownMenuItem key="void" onClick={() => changeStatus("void")}>
-                  <Ban className="h-4 w-4 mr-2" /> Void
+                  <Ban className="h-4 w-4 mr-2" /> Batalkan
                 </DropdownMenuItem>
               ),
             ]}
@@ -274,16 +270,16 @@ function InvoiceDetail() {
         <Tabs defaultValue="preview" className="no-print">
           <TabsList>
             <TabsTrigger value="preview">
-              <Receipt className="h-4 w-4 " /> Preview
+              <Receipt className="h-4 w-4 " /> Pratinjau
             </TabsTrigger>
             <TabsTrigger value="payments">
-              <DollarSign className="h-4 w-4 " /> Payments ({payments?.length ?? 0})
+              <DollarSign className="h-4 w-4 " /> Pembayaran ({payments?.length ?? 0})
             </TabsTrigger>
             <TabsTrigger value="reminders">
-              <Bell className="h-4 w-4 " /> Reminders
+              <Bell className="h-4 w-4 " /> Pengingat
             </TabsTrigger>
             <TabsTrigger value="timeline">
-              <History className="h-4 w-4 " /> Timeline
+              <History className="h-4 w-4 " /> Riwayat
             </TabsTrigger>
           </TabsList>
 

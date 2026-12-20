@@ -31,6 +31,18 @@ type Props = {
   pipelineStaleAfter?: number;
 };
 
+const translateStageName = (name: string) =>
+  ({
+    Inquiry: "Pertanyaan",
+    Viewing: "Peninjauan",
+    Offer: "Penawaran",
+    "Under Contract": "Dalam Kontrak",
+    Closed: "Selesai",
+    Lost: "Gagal",
+    "Closed Won": "Selesai - Berhasil",
+    "Closed Lost": "Selesai - Gagal",
+  })[name] ?? name;
+
 export function DealKanban({ stages, deals, membersById, pipelineStaleAfter = 14 }: Props) {
   const update = useUpdateDeal();
   const [dragging, setDragging] = useState<string | null>(null);
@@ -65,15 +77,17 @@ export function DealKanban({ stages, deals, membersById, pipelineStaleAfter = 14
       require_close_date?: boolean;
     };
     if (rules.require_amount && (!deal.amount || Number(deal.amount) <= 0)) {
-      toast.error(`Tahap “${stage.name}” membutuhkan jumlah nilai kesepakatan`);
+      toast.error(`Tahap “${translateStageName(stage.name)}” membutuhkan jumlah nilai kesepakatan`);
       return;
     }
     if (rules.require_contact && !deal.contact_id) {
-      toast.error(`Tahap “${stage.name}” membutuhkan kontak terkait`);
+      toast.error(`Tahap “${translateStageName(stage.name)}” membutuhkan kontak terkait`);
       return;
     }
     if (rules.require_close_date && !deal.expected_close_date) {
-      toast.error(`Tahap “${stage.name}” membutuhkan perkiraan tanggal penutupan`);
+      toast.error(
+        `Tahap “${translateStageName(stage.name)}” membutuhkan perkiraan tanggal penutupan`,
+      );
       return;
     }
 
@@ -90,7 +104,7 @@ export function DealKanban({ stages, deals, membersById, pipelineStaleAfter = 14
               : deal.actual_close_date,
         },
       });
-      toast.success(`Dipindahkan ke ${stage.name}`);
+      toast.success(`Dipindahkan ke ${translateStageName(stage.name)}`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Gagal memindahkan kesepakatan");
     }
@@ -133,7 +147,9 @@ export function DealKanban({ stages, deals, membersById, pipelineStaleAfter = 14
                       boxShadow: `0 0 12px ${s.color ?? "#94a3b8"}40`,
                     }}
                   />
-                  <span className="text-sm font-semibold truncate">{s.name}</span>
+                  <span className="text-sm font-semibold truncate">
+                    {translateStageName(s.name)}
+                  </span>
                   <span className="text-xs text-muted-foreground">{list.length}</span>
                 </div>
                 <div className="flex items-center gap-1">
@@ -182,7 +198,9 @@ export function DealKanban({ stages, deals, membersById, pipelineStaleAfter = 14
                       isHover ? "border-primary/40 text-primary" : "border-border/50",
                     )}
                   >
-                    {isHover ? "Lepaskan untuk ditempatkan di sini" : "Letakkan kesepakatan di sini"}
+                    {isHover
+                      ? "Lepaskan untuk ditempatkan di sini"
+                      : "Letakkan kesepakatan di sini"}
                   </motion.div>
                 ) : (
                   list.map((d) => (
@@ -359,7 +377,9 @@ function DealCard({
                 },
               });
             } catch (err) {
-              toast.error(err instanceof Error ? err.message : "Tautan penawaran tidak dapat dibuat");
+              toast.error(
+                err instanceof Error ? err.message : "Tautan penawaran tidak dapat dibuat",
+              );
             }
           }}
         >

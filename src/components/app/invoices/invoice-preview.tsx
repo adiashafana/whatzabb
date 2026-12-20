@@ -1,15 +1,14 @@
 import type { InvoiceWithLines } from "@/hooks/use-invoices";
 import { INVOICE_STATUS_META } from "@/hooks/use-invoices";
-import { useCurrencyFormatter } from "@/hooks/use-currency";
 import { useZonedDateFormatter } from "@/hooks/use-timezone";
 import { PRINTABLE_DOCUMENT_CLASS } from "@/lib/billing/document-print";
 
 type Props = { invoice: InvoiceWithLines; workspaceName?: string };
 
 export function InvoicePreview({ invoice, workspaceName }: Props) {
-  const fmt = useCurrencyFormatter();
   const zonedDate = useZonedDateFormatter();
-  const money = (n: number) => fmt(n, invoice.currency);
+  const money = (n: number) =>
+    new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR" }).format(n);
   const status = INVOICE_STATUS_META[invoice.status];
   const paid = Number(invoice.amount_paid || 0);
   const due = Number(invoice.amount_due || 0);
@@ -24,7 +23,7 @@ export function InvoicePreview({ invoice, workspaceName }: Props) {
       <div className="p-10">
         <div className="flex items-start justify-between gap-6">
           <div>
-            <div className="text-xs uppercase   text-slate-500">Invoice</div>
+            <div className="text-xs uppercase   text-slate-500">Faktur</div>
             <h1 className="text-3xl font-semibold mt-1">{invoice.invoice_number}</h1>
             <div className="mt-2 text-sm">
               <span
@@ -40,9 +39,9 @@ export function InvoicePreview({ invoice, workspaceName }: Props) {
           <div className="text-right">
             <div className="text-lg font-semibold">{workspaceName || "Your business"}</div>
             <div className="text-xs text-slate-500 mt-1">
-              Issued {zonedDate(invoice.issue_date, { dateStyle: "short" })}
+              Diterbitkan {zonedDate(invoice.issue_date, { dateStyle: "short" })}
               {invoice.due_date && (
-                <div>Due {zonedDate(invoice.due_date, { dateStyle: "short" })}</div>
+                <div>Jatuh tempo {zonedDate(invoice.due_date, { dateStyle: "short" })}</div>
               )}
             </div>
           </div>
@@ -50,7 +49,7 @@ export function InvoicePreview({ invoice, workspaceName }: Props) {
 
         <div className="grid grid-cols-2 gap-6 mt-8 text-sm">
           <div>
-            <div className="text-xs  text-slate-500 mb-1">Billed to</div>
+            <div className="text-xs  text-slate-500 mb-1">Ditagihkan kepada</div>
             <div className="font-medium">
               {invoice.contact
                 ? [invoice.contact.first_name, invoice.contact.last_name]
@@ -67,7 +66,7 @@ export function InvoicePreview({ invoice, workspaceName }: Props) {
           </div>
           {invoice.deal && (
             <div>
-              <div className="text-xs  text-slate-500 mb-1">Related deal</div>
+              <div className="text-xs  text-slate-500 mb-1">Kesepakatan terkait</div>
               <div className="font-medium">{invoice.deal.title}</div>
             </div>
           )}
@@ -76,12 +75,12 @@ export function InvoicePreview({ invoice, workspaceName }: Props) {
         <table className="w-full mt-8 text-sm">
           <thead>
             <tr className="border-b border-slate-200 text-left text-xs  text-slate-500">
-              <th className="py-2">Description</th>
-              <th className="py-2 text-right w-16">Qty</th>
-              <th className="py-2 text-right w-24">Unit</th>
-              <th className="py-2 text-right w-16">Disc</th>
-              <th className="py-2 text-right w-16">Tax</th>
-              <th className="py-2 text-right w-28">Amount</th>
+              <th className="py-2">Deskripsi</th>
+              <th className="py-2 text-right w-16">Jml</th>
+              <th className="py-2 text-right w-24">Satuan</th>
+              <th className="py-2 text-right w-16">Diskon</th>
+              <th className="py-2 text-right w-16">Pajak</th>
+              <th className="py-2 text-right w-28">Jumlah</th>
             </tr>
           </thead>
           <tbody>
@@ -108,17 +107,17 @@ export function InvoicePreview({ invoice, workspaceName }: Props) {
         <div className="mt-6 flex justify-end">
           <div className="w-72 text-sm">
             <Row label="Subtotal" value={money(Number(invoice.subtotal))} />
-            <Row label="Discount" value={`− ${money(Number(invoice.discount_total))}`} />
-            <Row label="Tax" value={money(Number(invoice.tax_total))} />
+            <Row label="Diskon" value={`− ${money(Number(invoice.discount_total))}`} />
+            <Row label="Pajak" value={money(Number(invoice.tax_total))} />
             <div className="mt-2 flex justify-between border-t pt-2 text-base font-semibold">
               <span>Total</span>
               <span className="">{money(Number(invoice.total))}</span>
             </div>
             {paid > 0 && (
               <>
-                <Row label="Paid" value={`− ${money(paid)}`} />
+                <Row label="Terbayar" value={`− ${money(paid)}`} />
                 <div className="flex justify-between pt-1 font-semibold text-emerald-700">
-                  <span>Balance due</span>
+                  <span>Sisa tagihan</span>
                   <span className="">{money(due)}</span>
                 </div>
               </>
@@ -130,14 +129,14 @@ export function InvoicePreview({ invoice, workspaceName }: Props) {
           <div className="mt-10 grid grid-cols-2 gap-6 text-xs text-slate-600">
             {invoice.notes && (
               <div>
-                <div className="uppercase tracking-wider text-slate-500 mb-1">Notes</div>
+                <div className="uppercase tracking-wider text-slate-500 mb-1">Catatan</div>
                 <div className="whitespace-pre-wrap">{invoice.notes}</div>
               </div>
             )}
             {invoice.terms && (
               <div>
                 <div className="uppercase tracking-wider text-slate-500 mb-1">
-                  Terms &amp; payment
+                  Syarat &amp; pembayaran
                 </div>
                 <div className="whitespace-pre-wrap">{invoice.terms}</div>
               </div>
@@ -146,7 +145,7 @@ export function InvoicePreview({ invoice, workspaceName }: Props) {
         )}
 
         <div className="mt-12 text-center text-[11px] uppercase   text-slate-400">
-          Thank you for your business
+          Terima kasih atas kerja sama Anda
         </div>
       </div>
     </div>

@@ -2456,10 +2456,16 @@ export const NODE_REGISTRY: NodeDefinition[] = [
           { value: "whatsapp", label: "WhatsApp" },
           { value: "email", label: "Email" },
           { value: "sms", label: "SMS" },
+          { value: "livechat", label: "Live Chat" },
         ],
         required: true,
       },
-      { key: "to", label: "Recipient", type: "text", required: true },
+      {
+        key: "to",
+        label: "Recipient",
+        type: "text",
+        helpText: "Tidak diperlukan untuk Live Chat.",
+      },
     ],
   },
   // ─── Booking notifications ──────────────────────────────────────

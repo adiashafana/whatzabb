@@ -95,14 +95,14 @@ export function AutoInvitePanel({
     if (!canManage) return;
     const clean = domain.trim().toLowerCase().replace(/^@/, "");
     if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(clean)) {
-      toast.error("Enter a valid domain, e.g. company.com");
+      toast.error("Masukkan domain yang valid, misalnya company.com");
       return;
     }
     setSaving(true);
     const chosen = selectedRole ?? defaultAssignableRole(roles);
     if (!chosen) {
       setSaving(false);
-      toast.error("No assignable role is available");
+      toast.error("Tidak ada peran yang dapat ditetapkan");
       return;
     }
     const { error } = await sbAny(supabase)
@@ -116,12 +116,12 @@ export function AutoInvitePanel({
     setSaving(false);
     if (error) {
       toast.error(
-        error.message.includes("duplicate") ? "That domain already has a rule" : error.message,
+        error.message.includes("duplicate") ? "Domain ini sudah memiliki aturan" : error.message,
       );
       return;
     }
     setDomain("");
-    toast.success(`Anyone with @${clean} will auto-join as ${chosen.name}`);
+    toast.success(`Pengguna dengan @${clean} akan bergabung otomatis sebagai ${chosen.name}`);
   }
 
   async function toggleActive(rule: Rule, next: boolean) {
@@ -146,7 +146,7 @@ export function AutoInvitePanel({
       .delete()
       .eq("id", rule.id);
     if (error) toast.error(error.message);
-    else toast.success("Rule removed");
+    else toast.success("Aturan dihapus");
   }
 
   return (
@@ -155,10 +155,10 @@ export function AutoInvitePanel({
         <div className="flex items-start gap-3">
           <ShieldCheck className="h-5 w-5 mt-0.5 text-muted-foreground" />
           <div className="text-sm text-muted-foreground">
-            When someone signs up or signs in with a{" "}
-            <strong className="text-foreground">verified</strong> email on an approved domain,
-            they're automatically added to this workspace with the role you set. Unverified emails
-            are ignored.
+            Saat seseorang mendaftar atau masuk dengan email{" "}
+            <strong className="text-foreground">terverifikasi</strong> pada domain yang disetujui,
+            pengguna otomatis ditambahkan ke workspace ini dengan peran yang Anda tetapkan. Email
+            belum terverifikasi akan diabaikan.
           </div>
         </div>
       </div>
@@ -183,7 +183,7 @@ export function AutoInvitePanel({
           </div>
           <div className="w-full sm:w-40">
             <Label htmlFor="ai-role" className="mb-1.5 block">
-              Role
+              Peran
             </Label>
             <PermissionRoleSelect
               value={(selectedRole ?? defaultAssignableRole(roles))?.id}
@@ -192,7 +192,7 @@ export function AutoInvitePanel({
           </div>
           <Button type="submit" disabled={saving} className="gap-1.5">
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-            Add rule
+            Tambah aturan
           </Button>
         </form>
       )}
@@ -204,7 +204,7 @@ export function AutoInvitePanel({
           </div>
         ) : !rules || rules.length === 0 ? (
           <div className="p-8 text-center text-sm text-muted-foreground">
-            No auto-invite rules yet.
+            Belum ada aturan undang otomatis.
           </div>
         ) : (
           <ul className="divide-y divide-border">
@@ -244,15 +244,15 @@ export function AutoInvitePanel({
                     </AlertDialogTrigger>
                     <AlertDialogContent>
                       <AlertDialogHeader>
-                        <AlertDialogTitle>Remove auto-invite rule?</AlertDialogTitle>
+                        <AlertDialogTitle>Hapus aturan undang otomatis?</AlertDialogTitle>
                         <AlertDialogDescription>
-                          New users with an @{r.domain} email will no longer be auto-added. Existing
-                          members are not affected.
+                          Pengguna baru dengan email @{r.domain} tidak akan ditambahkan otomatis.
+                          Anggota yang sudah ada tidak terpengaruh.
                         </AlertDialogDescription>
                       </AlertDialogHeader>
                       <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={() => removeRule(r)}>Remove</AlertDialogAction>
+                        <AlertDialogCancel>Batal</AlertDialogCancel>
+                        <AlertDialogAction onClick={() => HapusRule(r)}>Remove</AlertDialogAction>
                       </AlertDialogFooter>
                     </AlertDialogContent>
                   </AlertDialog>

@@ -145,9 +145,10 @@ export function ProviderEditorDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>{isEdit ? "Configure provider" : "Add AI provider"}</DialogTitle>
+          <DialogTitle>{isEdit ? "Konfigurasi penyedia" : "Tambah penyedia AI"}</DialogTitle>
           <DialogDescription>
-            API keys are read from backend secrets at request time — only the secret name is stored.
+            Kunci API dibaca dari rahasia backend saat permintaan dijalankan — hanya nama rahasia
+            yang disimpan.
           </DialogDescription>
         </DialogHeader>
 
@@ -167,10 +168,10 @@ export function ProviderEditorDialog({
                 }}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Select a workspace" />
+                  <SelectValue placeholder="Pilih workspace" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__all__">All workspaces (platform-wide)</SelectItem>
+                  <SelectItem value="__all__">Semua workspace (seluruh platform)</SelectItem>
                   {(targets?.workspaces ?? []).map((w) => (
                     <SelectItem key={w.id} value={w.id}>
                       {w.name}
@@ -179,14 +180,12 @@ export function ProviderEditorDialog({
                   ))}
                 </SelectContent>
               </Select>
-              {targetsLoading && (
-                <p className="text-xs text-muted-foreground">Loading workspaces</p>
-              )}
+              {targetsLoading && <p className="text-xs text-muted-foreground">Memuat workspace</p>}
               {targetsError && (
                 <p className="text-xs text-destructive" role="alert">
-                  Could not load workspaces: {(targetsError as Error).message}{" "}
+                  Tidak dapat memuat workspace: {(targetsError as Error).message}{" "}
                   <button type="button" className="underline" onClick={() => refetchTargets()}>
-                    Retry
+                    Coba lagi
                   </button>
                 </p>
               )}
@@ -194,7 +193,7 @@ export function ProviderEditorDialog({
           )}
 
           <div className="space-y-2">
-            <Label>Provider kind</Label>
+            <Label>Jenis penyedia</Label>
             <Select value={form.kind} onValueChange={pickKind}>
               <SelectTrigger>
                 <SelectValue />
@@ -210,7 +209,7 @@ export function ProviderEditorDialog({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="prov-name">Display name</Label>
+            <Label htmlFor="prov-name">Nama tampilan</Label>
             <Input
               id="prov-name"
               value={form.name}
@@ -229,7 +228,7 @@ export function ProviderEditorDialog({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="prov-secret">API key secret name</Label>
+            <Label htmlFor="prov-secret">Nama rahasia kunci API</Label>
             <Input
               id="prov-secret"
               className="font-mono text-xs"
@@ -238,13 +237,13 @@ export function ProviderEditorDialog({
               onChange={(e) => setForm((f) => ({ ...f, apiKeySecretName: e.target.value }))}
             />
             <p className="text-[11px] text-muted-foreground">
-              Name of the backend secret holding the key. Add the secret first, then reference it
-              here.
+              Nama rahasia backend yang menyimpan kunci. Tambahkan rahasia terlebih dahulu, lalu
+              rujuk di sini.
             </p>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="prov-org">Organization ID (optional)</Label>
+            <Label htmlFor="prov-org">ID organisasi (opsional)</Label>
             <Input
               id="prov-org"
               value={form.organizationId}
@@ -254,7 +253,7 @@ export function ProviderEditorDialog({
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
-              <Label htmlFor="prov-priority">Priority</Label>
+              <Label htmlFor="prov-priority">Prioritas</Label>
               <Input
                 id="prov-priority"
                 type="number"
@@ -272,14 +271,14 @@ export function ProviderEditorDialog({
                   checked={form.enabled}
                   onCheckedChange={(v) => setForm((f) => ({ ...f, enabled: v }))}
                 />
-                Enabled
+                Aktif
               </label>
               <label className="flex items-center gap-2 text-sm">
                 <Switch
                   checked={form.isDefault}
                   onCheckedChange={(v) => setForm((f) => ({ ...f, isDefault: v }))}
                 />
-                Default provider
+                Penyedia bawaan
               </label>
             </div>
           </div>
@@ -287,11 +286,11 @@ export function ProviderEditorDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            Batal
           </Button>
           <Button disabled={!canSave || mutation.isPending} onClick={() => mutation.mutate()}>
             {mutation.isPending && <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />}
-            {isEdit ? "Save changes" : "Create provider"}
+            {isEdit ? "Simpan perubahan" : "Buat penyedia"}
           </Button>
         </DialogFooter>
       </DialogContent>

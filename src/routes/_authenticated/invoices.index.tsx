@@ -21,21 +21,20 @@ import {
   readRecurring,
   type InvoiceStatus,
 } from "@/hooks/use-invoices";
-import { useTenantCurrency } from "@/hooks/use-currency";
 import { useSalesRealtime } from "@/hooks/use-sales-realtime";
 import { InvoiceFormDialog } from "@/components/app/invoices/invoice-form-dialog";
 import { useZonedDateFormatter } from "@/hooks/use-timezone";
 
 export const Route = createFileRoute("/_authenticated/invoices/")({
   component: InvoicesPage,
-  staticData: { breadcrumb: "Invoices" },
+  staticData: { breadcrumb: "Faktur" },
   head: () => ({
     meta: [
-      { title: "Invoices" },
+      { title: "Faktur" },
       {
         name: "description",
         content:
-          "Create, send and reconcile customer invoices with taxes, discounts, recurring billing, and payment tracking.",
+          "Buat, kirim, dan rekonsiliasi faktur pelanggan beserta pajak, diskon, penagihan berulang, dan pelacakan pembayaran.",
       },
     ],
   }),
@@ -53,41 +52,35 @@ function InvoicesPage() {
   const totalOverdue = (invoices ?? [])
     .filter((i) => i.status === "overdue")
     .reduce((s, i) => s + Number(i.amount_due || 0), 0);
-  // Rows written before a currency was stored fall back to the tenant's
-  // currency, never a hardcoded USD — see use-currency.ts.
-  const tenantCurrency = useTenantCurrency();
-  const displayCurrency = invoices?.[0]?.currency || tenantCurrency;
   const money = (n: number) =>
-    new Intl.NumberFormat(undefined, { style: "currency", currency: displayCurrency }).format(
-      n || 0,
-    );
+    new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR" }).format(n || 0);
   const zonedDate = useZonedDateFormatter();
 
   return (
     <div className="flex flex-col h-full">
       <AppTopbar
-        title="Invoices"
-        subtitle="Bill customers and track payments"
+        title="Faktur"
+        subtitle="Tagih pelanggan dan lacak pembayaran"
         actions={
           <Button onClick={() => setOpen(true)}>
-            <Plus className="h-4 w-4 " /> New invoice
+            <Plus className="h-4 w-4 " /> Faktur baru
           </Button>
         }
       />
       <div className="flex-1 overflow-auto p-6 space-y-6 max-w-7xl w-full mx-auto">
         <div className="grid gap-3 md:grid-cols-3">
           <Card className="p-4">
-            <div className="text-xs  text-muted-foreground">Outstanding</div>
+            <div className="text-xs  text-muted-foreground">Belum dibayar</div>
             <div className="text-2xl font-semibold mt-1 ">{money(totalOutstanding)}</div>
           </Card>
           <Card className="p-4">
             <div className="text-xs  text-muted-foreground flex items-center gap-1">
-              <AlertCircle className="h-3.5 w-3.5" /> Overdue
+              <AlertCircle className="h-3.5 w-3.5" /> Jatuh tempo
             </div>
             <div className="text-2xl font-semibold mt-1  text-red-600">{money(totalOverdue)}</div>
           </Card>
           <Card className="p-4">
-            <div className="text-xs  text-muted-foreground">Invoices</div>
+            <div className="text-xs  text-muted-foreground">Faktur</div>
             <div className="text-2xl font-semibold mt-1 ">{invoices?.length ?? 0}</div>
           </Card>
         </div>
@@ -97,7 +90,7 @@ function InvoicesPage() {
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               className="pl-8"
-              placeholder="Search by number or reference"
+              placeholder="Cari berdasarkan nomor atau referensi"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -107,7 +100,7 @@ function InvoicesPage() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All statuses</SelectItem>
+              <SelectItem value="all">Semua status</SelectItem>
               {Object.entries(INVOICE_STATUS_META).map(([k, v]) => (
                 <SelectItem key={k} value={k}>
                   {v.label}
@@ -119,12 +112,12 @@ function InvoicesPage() {
 
         <Card className="overflow-hidden">
           <div className="grid grid-cols-12 gap-2 px-4 py-2 border-b text-xs  text-muted-foreground">
-            <div className="col-span-2">Number</div>
-            <div className="col-span-2">Issue</div>
-            <div className="col-span-2">Due</div>
+            <div className="col-span-2">Nomor</div>
+            <div className="col-span-2">Tanggal terbit</div>
+            <div className="col-span-2">Jatuh tempo</div>
             <div className="col-span-2">Status</div>
             <div className="col-span-2 text-right">Total</div>
-            <div className="col-span-1 text-right">Due</div>
+            <div className="col-span-1 text-right">Sisa</div>
             <div className="col-span-1"></div>
           </div>
           {isLoading ? (
@@ -136,19 +129,19 @@ function InvoicesPage() {
           ) : (invoices?.length ?? 0) === 0 ? (
             <div className="p-12 text-center text-muted-foreground">
               <Receipt className="h-10 w-10 mx-auto mb-2 opacity-50" />
-              <p>No invoices yet. Create your first invoice.</p>
+              <p>Belum ada faktur. Buat faktur pertama Anda.</p>
             </div>
           ) : (
             <div>
               {invoices!.map((inv) => {
                 const meta = INVOICE_STATUS_META[inv.status];
-                const totalFmt = new Intl.NumberFormat(undefined, {
+                const totalFmt = new Intl.NumberFormat("id-ID", {
                   style: "currency",
-                  currency: inv.currency || tenantCurrency,
+                  currency: "IDR",
                 }).format(Number(inv.total));
-                const dueFmt = new Intl.NumberFormat(undefined, {
+                const dueFmt = new Intl.NumberFormat("id-ID", {
                   style: "currency",
-                  currency: inv.currency || tenantCurrency,
+                  currency: "IDR",
                 }).format(Number(inv.amount_due));
                 const recurring = readRecurring(inv);
                 return (
@@ -161,7 +154,7 @@ function InvoicesPage() {
                     <div className="col-span-2 font-mono text-sm flex items-center gap-1">
                       {inv.invoice_number}
                       {recurring?.enabled && (
-                        <Repeat className="h-3 w-3 text-muted-foreground" aria-label="Recurring" />
+                        <Repeat className="h-3 w-3 text-muted-foreground" aria-label="Berulang" />
                       )}
                     </div>
                     <div className="col-span-2 text-sm text-muted-foreground">

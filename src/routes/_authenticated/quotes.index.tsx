@@ -32,13 +32,14 @@ import { ConfirmDialog } from "@/shared/components/confirm-dialog";
 
 export const Route = createFileRoute("/_authenticated/quotes/")({
   component: QuotesPage,
-  staticData: { breadcrumb: "Quotes" },
+  staticData: { breadcrumb: "Penawaran" },
   head: () => ({
     meta: [
-      { title: "Quotes" },
+      { title: "Penawaran" },
       {
         name: "description",
-        content: "Draft, send, and track sales quotes with approvals, versions and PDF preview.",
+        content:
+          "Buat, kirim, dan lacak penawaran penjualan beserta persetujuan, versi, dan pratinjau PDF.",
       },
     ],
   }),
@@ -66,18 +67,18 @@ function QuotesPage() {
   return (
     <div className="flex flex-col h-full">
       <AppTopbar
-        title={trashed ? "Quotes — Trash" : "Quotes"}
+        title={trashed ? "Penawaran — Sampah" : "Penawaran"}
         subtitle={
           trashed
-            ? "Soft-deleted quotes. Restore to bring them back to the active list."
-            : "Create beautiful proposals with line items, taxes, discounts, and approval flows."
+            ? "Penawaran yang dihapus. Pulihkan untuk mengembalikannya ke daftar aktif."
+            : "Buat proposal menarik dengan item, pajak, diskon, dan alur persetujuan."
         }
         actions={
           trashed ? (
             <ActionBar
               primary={[
                 <Button key="back" variant="outline" onClick={() => setTrashed(false)}>
-                  <ArrowLeft className="h-4 w-4 " /> Back to quotes
+                  <ArrowLeft className="h-4 w-4 " /> Kembali ke penawaran
                 </Button>,
               ]}
             />
@@ -85,10 +86,10 @@ function QuotesPage() {
             <ActionBar
               primary={[
                 <Button key="new-quote" onClick={() => setOpen(true)}>
-                  <Plus className="h-4 w-4 " /> New quote
+                  <Plus className="h-4 w-4 " /> Penawaran baru
                 </Button>,
                 <Button key="trash" variant="outline" onClick={() => setTrashed(true)}>
-                  <Trash2 className="h-4 w-4 " /> Trash
+                  <Trash2 className="h-4 w-4 " /> Sampah
                 </Button>,
               ]}
             />
@@ -101,7 +102,7 @@ function QuotesPage() {
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               className="pl-8"
-              placeholder="Search by number or title"
+              placeholder="Cari berdasarkan nomor atau judul"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -111,7 +112,7 @@ function QuotesPage() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All statuses</SelectItem>
+              <SelectItem value="all">Semua status</SelectItem>
               {Object.entries(QUOTE_STATUS_META).map(([k, v]) => (
                 <SelectItem key={k} value={k}>
                   {v.label}
@@ -123,8 +124,8 @@ function QuotesPage() {
 
         <Card className="overflow-hidden">
           <div className="grid grid-cols-12 gap-2 px-4 py-2 border-b text-xs  text-muted-foreground">
-            <div className="col-span-3">Number</div>
-            <div className="col-span-4">Title</div>
+            <div className="col-span-3">Nomor</div>
+            <div className="col-span-4">Judul</div>
             <div className="col-span-2">Status</div>
             <div className="col-span-2 text-right">Total</div>
             <div className="col-span-1"></div>
@@ -138,15 +139,17 @@ function QuotesPage() {
           ) : (quotes?.length ?? 0) === 0 ? (
             <div className="p-12 text-center text-muted-foreground">
               <FileText className="h-10 w-10 mx-auto mb-2 opacity-50" />
-              <p>{trashed ? "Trash is empty." : "No quotes yet. Create your first proposal."}</p>
+              <p>
+                {trashed ? "Sampah kosong." : "Belum ada penawaran. Buat proposal pertama Anda."}
+              </p>
             </div>
           ) : (
             <div>
               {quotes!.map((q) => {
                 const meta = QUOTE_STATUS_META[q.status];
-                const money = new Intl.NumberFormat(undefined, {
+                const money = new Intl.NumberFormat("id-ID", {
                   style: "currency",
-                  currency: q.currency || tenantCurrency,
+                  currency: "IDR",
                 }).format(Number(q.total));
                 const rowContent = (
                   <>

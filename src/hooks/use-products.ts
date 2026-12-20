@@ -206,6 +206,21 @@ export function useDeleteProduct() {
   });
 }
 
+/** Permanently delete a product. The caller must confirm this destructive action. */
+export function usePurgeProduct() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { data, error } = await sbAny(db).from("products").delete().eq("id", id).select("id");
+      if (error) throw error;
+      if (!data || data.length === 0) {
+        throw new Error("Produk tidak ditemukan atau tidak dapat dihapus.");
+      }
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["products"] }),
+  });
+}
+
 export function useFavorites() {
   const { active } = useCurrentWorkspace();
   const wsId = active?.id;

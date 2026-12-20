@@ -214,6 +214,35 @@ export const Route = createFileRoute("/api/public/booking/book")({
           });
         }
 
+        try {
+          const { sendAppointmentNotification, scheduleAppointmentReminders } =
+            await import("@/lib/booking/notifications-engine.server");
+          await sendAppointmentNotification(supabaseAdmin, row.id, "confirmation");
+          await scheduleAppointmentReminders(supabaseAdmin, row.id);
+        } catch (notificationError) {
+          console.error("[booking/public] lifecycle notification failed", notificationError);
+        }
+
+        try {
+          const { enqueueBookingWorkflowEvent } =
+            await import("@/lib/booking/workflow-events.server");
+          await enqueueBookingWorkflowEvent(supabaseAdmin, {
+            workspaceId,
+            appointmentId: row.id,
+            eventType: "trigger.appointment.created",
+            payload: {
+              appointment: {
+                id: row.id,
+                start_at: row.start_at,
+                end_at: row.end_at,
+              },
+              event: "trigger.appointment.created",
+            },
+          });
+        } catch (workflowError) {
+          console.error("[booking/public] workflow event failed", workflowError);
+        }
+
         return new Response(JSON.stringify({ appointment: row }), {
           status: 201,
           headers: { "Content-Type": "application/json", ...CORS },

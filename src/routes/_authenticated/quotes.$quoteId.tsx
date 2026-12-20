@@ -48,8 +48,8 @@ import { useZonedDateFormatter } from "@/hooks/use-timezone";
 
 export const Route = createFileRoute("/_authenticated/quotes/$quoteId")({
   component: QuoteDetail,
-  staticData: { breadcrumb: "Quote" },
-  head: () => ({ meta: [{ title: "Quote" }] }),
+  staticData: { breadcrumb: "Penawaran" },
+  head: () => ({ meta: [{ title: "Penawaran" }] }),
 });
 
 function QuoteDetail() {
@@ -102,7 +102,7 @@ function QuoteDetail() {
   if (isLoading) {
     return (
       <div className="flex flex-col h-full">
-        <AppTopbar title="Quote" />
+        <AppTopbar title="Penawaran" />
         <div className="p-6 space-y-3">
           <Skeleton className="h-9 w-64" />
           <Skeleton className="h-96 w-full max-w-3xl mx-auto" />
@@ -114,7 +114,7 @@ function QuoteDetail() {
   if (error || !quote) {
     return (
       <div className="flex flex-col h-full">
-        <AppTopbar title="Quote" />
+        <AppTopbar title="Penawaran" />
         <div className="p-6">
           <Card className="p-8 max-w-lg mx-auto text-center space-y-3">
             <FileText className="h-8 w-8 mx-auto text-muted-foreground" />
@@ -155,7 +155,7 @@ function QuoteDetail() {
               ...(quote.status === "draft"
                 ? [
                     <Button key="send" size="sm" onClick={() => changeStatus("sent")}>
-                      <Send className="h-4 w-4 " /> Send
+                      <Send className="h-4 w-4 " /> Kirim
                     </Button>,
                   ]
                 : []),
@@ -165,18 +165,18 @@ function QuoteDetail() {
             ]}
             overflow={[
               <DropdownMenuItem key="print" onClick={download}>
-                <Printer className="h-4 w-4 mr-2" /> Print / PDF
+                <Printer className="h-4 w-4 mr-2" /> Cetak / PDF
               </DropdownMenuItem>,
               <DropdownMenuItem key="share" onClick={share}>
-                <Share2 className="h-4 w-4 mr-2" /> Share link
+                <Share2 className="h-4 w-4 mr-2" /> Tautan berbagi
               </DropdownMenuItem>,
               ...(quote.status === "sent" || quote.status === "viewed"
                 ? [
                     <DropdownMenuItem key="accept" onClick={() => changeStatus("accepted")}>
-                      <Check className="h-4 w-4 mr-2" /> Mark accepted
+                      <Check className="h-4 w-4 mr-2" /> Tandai diterima
                     </DropdownMenuItem>,
                     <DropdownMenuItem key="reject" onClick={() => changeStatus("rejected")}>
-                      <X className="h-4 w-4 mr-2" /> Mark rejected
+                      <X className="h-4 w-4 mr-2" /> Tandai ditolak
                     </DropdownMenuItem>,
                   ]
                 : []),
@@ -192,7 +192,7 @@ function QuoteDetail() {
                   }
                 }}
               >
-                <GitBranch className="h-4 w-4 mr-2" /> New revision
+                <GitBranch className="h-4 w-4 mr-2" /> Revisi baru
               </DropdownMenuItem>,
             ]}
           />
@@ -202,7 +202,7 @@ function QuoteDetail() {
       <div className="flex-1 overflow-auto p-6 space-y-6 max-w-7xl w-full mx-auto">
         <div className="no-print flex items-center gap-2 flex-wrap">
           <Button variant="ghost" size="sm" onClick={() => navigate({ to: "/quotes" })}>
-            <ArrowLeft className="h-4 w-4 " /> Back
+            <ArrowLeft className="h-4 w-4 " /> Kembali
           </Button>
           <Badge variant="outline" className={meta.tone}>
             {meta.label}
@@ -213,13 +213,13 @@ function QuoteDetail() {
         <Tabs defaultValue="preview" className="no-print">
           <TabsList>
             <TabsTrigger value="preview">
-              <FileText className="h-4 w-4 " /> Preview
+              <FileText className="h-4 w-4 " /> Pratinjau
             </TabsTrigger>
             <TabsTrigger value="approval">
-              <ShieldCheck className="h-4 w-4 " /> Approval
+              <ShieldCheck className="h-4 w-4 " /> Persetujuan
             </TabsTrigger>
             <TabsTrigger value="versions">
-              <History className="h-4 w-4 " /> Versions ({versions?.length ?? 1})
+              <History className="h-4 w-4 " /> Versi ({versions?.length ?? 1})
             </TabsTrigger>
           </TabsList>
 

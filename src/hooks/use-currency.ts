@@ -10,6 +10,93 @@
 import { useActiveOrganization } from "@/hooks/use-organization";
 import { usePlatformRuntime } from "@/hooks/use-platform-runtime";
 import { formatMoney, normalizeCurrencyCode } from "@/lib/currency/format";
+import * as React from "react";
+
+const LIVE_RATES_CACHE_KEY = "superadmin-live-rates-v1";
+const LIVE_RATES_CACHE_TTL_MS = 15 * 60 * 1000;
+
+type ExchangeRates = Record<string, number>;
+
+function readCachedRates(): ExchangeRates | null {
+  try {
+    const cached = localStorage.getItem(LIVE_RATES_CACHE_KEY);
+    if (!cached) return null;
+    const parsed = JSON.parse(cached) as { timestamp?: number; rates?: ExchangeRates };
+    if (
+      parsed.timestamp &&
+      Date.now() - parsed.timestamp < LIVE_RATES_CACHE_TTL_MS &&
+      parsed.rates
+    ) {
+      return parsed.rates;
+    }
+  } catch {
+    // Fall through to live lookup.
+  }
+  return null;
+}
+
+export function useLiveIdrFormatter(options: { fromCents?: boolean } = {}) {
+  const [rates, setRates] = React.useState<ExchangeRates | null>(() => readCachedRates());
+  const { fromCents = false } = options;
+
+  React.useEffect(() => {
+    if (rates) return;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 8000);
+    void fetch("https://open.er-api.com/v6/latest/USD", {
+      cache: "no-store",
+      signal: controller.signal,
+    })
+      .then((response) => {
+        if (!response.ok) throw new Error(`Exchange rate request failed: ${response.status}`);
+        return response.json() as Promise<{ result?: string; rates?: ExchangeRates }>;
+      })
+      .then((payload) => {
+        if (payload.result !== "success" || !payload.rates) {
+          throw new Error("Exchange rate response invalid");
+        }
+        setRates(payload.rates);
+        try {
+          localStorage.setItem(
+            LIVE_RATES_CACHE_KEY,
+            JSON.stringify({ timestamp: Date.now(), rates: payload.rates }),
+          );
+        } catch {
+          // Storage restrictions should not prevent live formatting.
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => window.clearTimeout(timeout));
+    return () => {
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [rates]);
+
+  const convertToIdr = React.useCallback(
+    (value: number | null | undefined, sourceCurrency?: string | null): number | null => {
+      if (typeof value !== "number" || !Number.isFinite(value)) return null;
+      const source = normalizeCurrencyCode(sourceCurrency) ?? "IDR";
+      const amount = fromCents ? value / 100 : value;
+      if (source === "IDR") return amount;
+      if (!rates) return null;
+      const idrPerUsd = rates.IDR;
+      const sourcePerUsd = source === "USD" ? 1 : rates[source];
+      if (!Number.isFinite(idrPerUsd) || !Number.isFinite(sourcePerUsd) || sourcePerUsd <= 0) {
+        return null;
+      }
+      return amount * (idrPerUsd / sourcePerUsd);
+    },
+    [fromCents, rates],
+  );
+
+  const formatIdr = React.useCallback((value: number | null | undefined): string => {
+    if (typeof value !== "number" || !Number.isFinite(value)) return "Memuat kurs…";
+    return formatMoney(value, "IDR", { locale: "id-ID", maximumFractionDigits: 0 });
+  }, []);
+
+  return { convertToIdr, formatIdr, ready: rates !== null };
+}
 
 export function useTenantCurrency(): string {
   const { active } = useActiveOrganization();

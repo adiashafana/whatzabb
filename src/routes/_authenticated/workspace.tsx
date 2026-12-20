@@ -66,6 +66,12 @@ export const Route = createFileRoute("/_authenticated/workspace")({
 });
 
 const ROLES: WorkspaceRole[] = ["owner", "admin", "agent", "viewer"];
+const ROLE_LABELS: Record<WorkspaceRole, string> = {
+  owner: "Pemilik",
+  admin: "Admin",
+  agent: "Agen",
+  viewer: "Peninjau",
+};
 
 function WorkspacePage() {
   const { active: ws, isLoading } = useCurrentWorkspace();
@@ -77,43 +83,47 @@ function WorkspacePage() {
     <>
       <AppTopbar
         title="Workspace"
-        subtitle={ws ? `${ws.name} · ${myRole ?? "member"}` : "Loading"}
+        subtitle={
+          ws
+            ? `${ws.name} · ${{ owner: "Pemilik", admin: "Admin", agent: "Agen", viewer: "Peninjau" }[myRole ?? "viewer"]}`
+            : "Memuat"
+        }
       />
       <main className="p-6 space-y-6 max-w-7xl w-full mx-auto">
         {isLoading || !ws ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="w-4 h-4 animate-spin" /> Loading workspace
+            <Loader2 className="w-4 h-4 animate-spin" /> Memuat workspace
           </div>
         ) : (
           <Tabs defaultValue="general" className="w-full">
             <TabsList className="flex flex-wrap gap-0.5 p-0.75 w-max justify-start">
               <TabsTrigger value="general" className="gap-1.5">
                 <Building2 className="h-4 w-4" />
-                General
+                Umum
               </TabsTrigger>
               <TabsTrigger value="members" className="gap-1.5">
                 <Users className="h-4 w-4" />
-                Members
+                Anggota
               </TabsTrigger>
               <TabsTrigger value="invitations" className="gap-1.5">
                 <Mail className="h-4 w-4" />
-                Invitations
+                Undangan
               </TabsTrigger>
               <TabsTrigger value="preferences" className="gap-1.5">
                 <Settings2 className="h-4 w-4" />
-                Preferences
+                Preferensi
               </TabsTrigger>
               <TabsTrigger value="notifications" className="gap-1.5">
                 <Bell className="h-4 w-4" />
-                Notifications
+                Notifikasi
               </TabsTrigger>
               <TabsTrigger value="activity" className="gap-1.5">
                 <ScrollText className="h-4 w-4" />
-                Activity
+                Aktivitas
               </TabsTrigger>
               <TabsTrigger value="danger" className="gap-1.5">
                 <ShieldAlert className="h-4 w-4" />
-                Danger zone
+                Zona berbahaya
               </TabsTrigger>
             </TabsList>
 
@@ -164,17 +174,17 @@ function GeneralTab({ ws, canEdit }: { ws: WorkspaceRow; canEdit: boolean }) {
         description: form.description.trim() || null,
         avatar_url: form.avatar_url.trim() || null,
       });
-      toast.success("Workspace updated");
+      toast.success("Workspace diperbarui");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Update failed");
+      toast.error(e instanceof Error ? e.message : "Gagal memperbarui");
     }
   }
 
   return (
     <div className="max-w-2xl space-y-6">
       <div>
-        <h2 className="font-display text-lg font-semibold">General</h2>
-        <p className="text-sm text-muted-foreground">Basic information about this workspace.</p>
+        <h2 className="font-display text-lg font-semibold">Umum</h2>
+        <p className="text-sm text-muted-foreground">Informasi dasar tentang workspace ini.</p>
       </div>
 
       <div className="flex items-start gap-4">
@@ -197,7 +207,7 @@ function GeneralTab({ ws, canEdit }: { ws: WorkspaceRow; canEdit: boolean }) {
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="w-name">Workspace name</Label>
+        <Label htmlFor="w-name">Nama workspace</Label>
         <Input
           id="w-name"
           value={form.name}
@@ -207,14 +217,14 @@ function GeneralTab({ ws, canEdit }: { ws: WorkspaceRow; canEdit: boolean }) {
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="w-desc">Description</Label>
+        <Label htmlFor="w-desc">Deskripsi</Label>
         <Textarea
           id="w-desc"
           value={form.description}
           disabled={!canEdit}
           rows={3}
           onChange={(e) => setForm({ ...form, description: e.target.value })}
-          placeholder="What is this workspace for?"
+          placeholder="Untuk apa workspace ini?"
         />
       </div>
 
@@ -226,7 +236,7 @@ function GeneralTab({ ws, canEdit }: { ws: WorkspaceRow; canEdit: boolean }) {
       {canEdit && (
         <Button onClick={save} disabled={mut.isPending || !form.name.trim()}>
           {mut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-          Save changes
+          Simpan perubahan
         </Button>
       )}
     </div>
@@ -254,12 +264,12 @@ function MembersTab({
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="font-display text-lg font-semibold">Members</h2>
-        <p className="text-sm text-muted-foreground">People with access to this workspace.</p>
+        <h2 className="font-display text-lg font-semibold">Anggota</h2>
+        <p className="text-sm text-muted-foreground">Orang yang memiliki akses ke workspace ini.</p>
       </div>
 
       {isLoading ? (
-        <div className="text-sm text-muted-foreground">Loading</div>
+        <div className="text-sm text-muted-foreground">Memuat</div>
       ) : (
         <div className="rounded-control border border-border">
           {members.map((m) => (
@@ -274,7 +284,7 @@ function MembersTab({
                 </AvatarFallback>
               </Avatar>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-medium">{m.display_name ?? "Unnamed"}</div>
+                <div className="truncate text-sm font-medium">{m.display_name ?? "Tanpa nama"}</div>
                 <div className="truncate text-sm text-muted-foreground font-mono">
                   {m.user_id.slice(0, 8)}
                 </div>
@@ -285,7 +295,7 @@ function MembersTab({
                   onValueChange={async (v) => {
                     try {
                       await updateRole.mutateAsync({ userId: m.user_id, role: v as WorkspaceRole });
-                      toast.success("Role updated");
+                      toast.success("Peran diperbarui");
                     } catch (e) {
                       toast.error(e instanceof Error ? e.message : "Update failed");
                     }
@@ -297,13 +307,15 @@ function MembersTab({
                   <SelectContent>
                     {ROLES.filter((r) => r !== "owner" || isOwner).map((r) => (
                       <SelectItem key={r} value={r}>
-                        {r}
+                        {ROLE_LABELS[r]}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               ) : (
-                <Badge variant={m.role === "owner" ? "default" : "secondary"}>{m.role}</Badge>
+                <Badge variant={m.role === "owner" ? "default" : "secondary"}>
+                  {ROLE_LABELS[m.role]}
+                </Badge>
               )}
               {canEdit && m.role !== "owner" && (
                 <PermissionGate permission="members.remove">
@@ -319,25 +331,25 @@ function MembersTab({
                     </AlertDialogTrigger>
                     <AlertDialogContent>
                       <AlertDialogHeader>
-                        <AlertDialogTitle>Remove member?</AlertDialogTitle>
+                        <AlertDialogTitle>Hapus anggota?</AlertDialogTitle>
                         <AlertDialogDescription>
-                          They will immediately lose access to this workspace.
+                          Mereka akan langsung kehilangan akses ke workspace ini.
                         </AlertDialogDescription>
                       </AlertDialogHeader>
                       <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel>Batal</AlertDialogCancel>
                         <AlertDialogAction
                           onClick={async () => {
                             if (!canRemove) return;
                             try {
                               await removeMember.mutateAsync(m.user_id);
-                              toast.success("Member removed");
+                              toast.success("Anggota dihapus");
                             } catch (e) {
                               toast.error(e instanceof Error ? e.message : "Remove failed");
                             }
                           }}
                         >
-                          Remove
+                          Hapus
                         </AlertDialogAction>
                       </AlertDialogFooter>
                     </AlertDialogContent>
@@ -347,7 +359,7 @@ function MembersTab({
             </div>
           ))}
           {members.length === 0 && (
-            <div className="p-8 text-center text-sm text-muted-foreground">No members yet.</div>
+            <div className="p-8 text-center text-sm text-muted-foreground">Belum ada anggota.</div>
           )}
         </div>
       )}
@@ -359,22 +371,22 @@ function MembersTab({
 
 function RolesLegend({ myRole }: { myRole: WorkspaceRole | null }) {
   const rows: [WorkspaceRole, string][] = [
-    ["owner", "Full control including delete and transfer."],
-    ["admin", "Manage workspace settings, members and invitations."],
-    ["agent", "Work with data (contacts, deals, conversations)."],
-    ["viewer", "Read-only access."],
+    ["owner", "Kontrol penuh termasuk hapus dan transfer."],
+    ["admin", "Kelola pengaturan workspace, anggota, dan undangan."],
+    ["agent", "Bekerja dengan data (kontak, kesepakatan, percakapan)."],
+    ["viewer", "Akses hanya baca."],
   ];
   return (
     <div className="rounded-control border border-dashed border-border p-4 text-sm">
-      <div className="mb-2 font-medium">Permissions</div>
+      <div className="mb-2 font-medium">Izin</div>
       <ul className="space-y-1 text-muted-foreground">
         {rows.map(([r, desc]) => (
           <li key={r} className="flex gap-2">
             <Badge variant="secondary" className="min-w-14 justify-center">
-              {r}
+              {ROLE_LABELS[r]}
             </Badge>
             <span>{desc}</span>
-            {myRole === r && <Badge className="ml-auto">you</Badge>}
+            {myRole === r && <Badge className="ml-auto">Anda</Badge>}
           </li>
         ))}
       </ul>
@@ -395,26 +407,26 @@ function InvitationsTab({ ws, canEdit }: { ws: WorkspaceRow; canEdit: boolean })
   async function send() {
     if (!email.trim()) return;
     if (!canInvite) {
-      toast.error("You don't have permission to invite members");
+      toast.error("Anda tidak memiliki izin untuk mengundang anggota");
       return;
     }
     try {
       const inv = await create.mutateAsync({ email, role });
       const link = `${window.location.origin}/invite/${inv.token}`;
       await navigator.clipboard.writeText(link).catch(() => {});
-      toast.success("Invitation created — link copied");
+      toast.success("Undangan dibuat — tautan disalin");
       setEmail("");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not create invitation");
+      toast.error(e instanceof Error ? e.message : "Undangan tidak dapat dibuat");
     }
   }
 
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="font-display text-lg font-semibold">Invitations</h2>
+        <h2 className="font-display text-lg font-semibold">Undangan</h2>
         <p className="text-sm text-muted-foreground">
-          Invite team members with a shareable link. Links expire after 14 days.
+          Undang anggota tim dengan tautan berbagi. Tautan kedaluwarsa setelah 14 hari.
         </p>
       </div>
 
@@ -431,7 +443,7 @@ function InvitationsTab({ ws, canEdit }: { ws: WorkspaceRow; canEdit: boolean })
             />
           </div>
           <div className="w-full sm:w-36 space-y-1.5">
-            <Label>Role</Label>
+            <Label>Peran</Label>
             <Select value={role} onValueChange={(v) => setRole(v as WorkspaceRole)}>
               <SelectTrigger>
                 <SelectValue />
@@ -439,7 +451,7 @@ function InvitationsTab({ ws, canEdit }: { ws: WorkspaceRow; canEdit: boolean })
               <SelectContent>
                 {ROLES.filter((r) => r !== "owner").map((r) => (
                   <SelectItem key={r} value={r}>
-                    {r}
+                    {ROLE_LABELS[r]}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -447,16 +459,16 @@ function InvitationsTab({ ws, canEdit }: { ws: WorkspaceRow; canEdit: boolean })
           </div>
           <Button onClick={send} disabled={!canInvite || create.isPending || !email.trim()}>
             {create.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-            Send invite
+            Kirim undangan
           </Button>
         </div>
       )}
 
       {isLoading ? (
-        <div className="text-sm text-muted-foreground">Loading</div>
+        <div className="text-sm text-muted-foreground">Memuat</div>
       ) : invs.length === 0 ? (
         <div className="rounded-control border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-          No invitations yet.
+          Belum ada undangan.
         </div>
       ) : (
         <div className="rounded-control border border-border">
@@ -471,11 +483,17 @@ function InvitationsTab({ ws, canEdit }: { ws: WorkspaceRow; canEdit: boolean })
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-medium">{inv.email}</div>
                   <div className="text-xs text-muted-foreground">
-                    {inv.role} · expires {new Date(inv.expires_at).toLocaleDateString()}
+                    {ROLE_LABELS[inv.role as WorkspaceRole]} · kedaluwarsa{" "}
+                    {new Date(inv.expires_at).toLocaleDateString()}
                   </div>
                 </div>
                 <Badge variant={inv.status === "pending" ? "default" : "secondary"}>
-                  {inv.status}
+                  {{
+                    pending: "Menunggu",
+                    accepted: "Diterima",
+                    revoked: "Dicabut",
+                    expired: "Kedaluwarsa",
+                  }[inv.status] ?? inv.status}
                 </Badge>
                 {inv.status === "pending" && (
                   <>
@@ -485,10 +503,10 @@ function InvitationsTab({ ws, canEdit }: { ws: WorkspaceRow; canEdit: boolean })
                       className="gap-1.5"
                       onClick={() => {
                         navigator.clipboard.writeText(link);
-                        toast.success("Link copied");
+                        toast.success("Tautan disalin");
                       }}
                     >
-                      <Copy className="h-3.5 w-3.5" /> Copy link
+                      <Copy className="h-3.5 w-3.5" /> Salin tautan
                     </Button>
                     {canEdit && (
                       <Button
@@ -498,13 +516,13 @@ function InvitationsTab({ ws, canEdit }: { ws: WorkspaceRow; canEdit: boolean })
                         onClick={async () => {
                           try {
                             await revoke.mutateAsync(inv.id);
-                            toast.success("Invitation revoked");
+                            toast.success("Undangan dicabut");
                           } catch (e) {
                             toast.error(e instanceof Error ? e.message : "Revoke failed");
                           }
                         }}
                       >
-                        Revoke
+                        Cabut
                       </Button>
                     )}
                   </>
@@ -532,22 +550,22 @@ function PreferencesTab({ ws, canEdit }: { ws: WorkspaceRow; canEdit: boolean })
   async function save() {
     try {
       await mut.mutateAsync({ preferences: { ...prefs, ...form } });
-      toast.success("Preferences saved");
+      toast.success("Preferensi disimpan");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Save failed");
+      toast.error(e instanceof Error ? e.message : "Gagal menyimpan");
     }
   }
 
   return (
     <div className="max-w-2xl space-y-6">
       <div>
-        <h2 className="font-display text-lg font-semibold">Preferences</h2>
-        <p className="text-sm text-muted-foreground">Defaults applied to this workspace.</p>
+        <h2 className="font-display text-lg font-semibold">Preferensi</h2>
+        <p className="text-sm text-muted-foreground">Nilai bawaan untuk workspace ini.</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="space-y-1.5">
-          <Label>Default landing</Label>
+          <Label>Halaman awal bawaan</Label>
           <Select
             value={form.default_view}
             onValueChange={(v) => setForm({ ...form, default_view: v })}
@@ -557,15 +575,15 @@ function PreferencesTab({ ws, canEdit }: { ws: WorkspaceRow; canEdit: boolean })
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="dashboard">Dashboard</SelectItem>
-              <SelectItem value="inbox">Inbox</SelectItem>
-              <SelectItem value="contacts">Contacts</SelectItem>
-              <SelectItem value="deals">Deals</SelectItem>
+              <SelectItem value="dashboard">Dasbor</SelectItem>
+              <SelectItem value="inbox">Kotak masuk</SelectItem>
+              <SelectItem value="contacts">Kontak</SelectItem>
+              <SelectItem value="deals">Kesepakatan</SelectItem>
             </SelectContent>
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label>UI density</Label>
+          <Label>Kerapatan UI</Label>
           <Select
             value={form.density}
             onValueChange={(v) => setForm({ ...form, density: v })}
@@ -575,13 +593,13 @@ function PreferencesTab({ ws, canEdit }: { ws: WorkspaceRow; canEdit: boolean })
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="compact">Compact</SelectItem>
-              <SelectItem value="comfortable">Comfortable</SelectItem>
+              <SelectItem value="compact">Ringkas</SelectItem>
+              <SelectItem value="comfortable">Nyaman</SelectItem>
             </SelectContent>
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label>Week starts on</Label>
+          <Label>Minggu dimulai pada</Label>
           <Select
             value={form.week_start}
             onValueChange={(v) => setForm({ ...form, week_start: v })}
@@ -591,8 +609,8 @@ function PreferencesTab({ ws, canEdit }: { ws: WorkspaceRow; canEdit: boolean })
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="monday">Monday</SelectItem>
-              <SelectItem value="sunday">Sunday</SelectItem>
+              <SelectItem value="monday">Senin</SelectItem>
+              <SelectItem value="sunday">Minggu</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -601,7 +619,7 @@ function PreferencesTab({ ws, canEdit }: { ws: WorkspaceRow; canEdit: boolean })
       {canEdit && (
         <Button onClick={save} disabled={mut.isPending}>
           {mut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-          Save preferences
+          Simpan preferensi
         </Button>
       )}
     </div>
@@ -634,25 +652,25 @@ function NotificationsTab({ ws, canEdit }: { ws: WorkspaceRow; canEdit: boolean 
           },
         },
       });
-      toast.success("Notification settings saved");
+      toast.success("Pengaturan notifikasi disimpan");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Save failed");
+      toast.error(e instanceof Error ? e.message : "Gagal menyimpan");
     }
   }
 
   const rows: [keyof typeof state, string, string][] = [
-    ["workspace_enabled", "Workspace notifications", "Master switch for this workspace."],
-    ["mentions", "Mentions", "Notify me when I'm @mentioned."],
-    ["assignments", "Assignments", "Notify me when work is assigned to me."],
-    ["digest", "Weekly digest", "Summary of workspace activity every Monday."],
+    ["workspace_enabled", "Notifikasi workspace", "Pengalih utama untuk workspace ini."],
+    ["mentions", "Sebutan", "Beritahu saya saat saya disebut dengan @."],
+    ["assignments", "Penugasan", "Beritahu saya saat pekerjaan ditugaskan kepada saya."],
+    ["digest", "Ringkasan mingguan", "Ringkasan aktivitas workspace setiap hari Senin."],
   ];
 
   return (
     <div className="max-w-2xl space-y-6">
       <div>
-        <h2 className="font-display text-lg font-semibold">Notifications</h2>
+        <h2 className="font-display text-lg font-semibold">Notifikasi</h2>
         <p className="text-sm text-muted-foreground">
-          Control what this workspace notifies members about.
+          Atur hal apa yang diberitahukan workspace kepada anggota.
         </p>
       </div>
 
@@ -675,7 +693,7 @@ function NotificationsTab({ ws, canEdit }: { ws: WorkspaceRow; canEdit: boolean 
       {canEdit && (
         <Button onClick={save} disabled={mut.isPending}>
           {mut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-          Save
+          Simpan
         </Button>
       )}
     </div>
@@ -692,13 +710,13 @@ function ActivityTab({ wsId }: { wsId: string }) {
   const hasMore = data.length === limit;
   return (
     <div>
-      <h2 className="font-display text-lg font-semibold">Activity log</h2>
-      <p className="mb-4 text-sm text-muted-foreground">Events in this workspace.</p>
+      <h2 className="font-display text-lg font-semibold">Log aktivitas</h2>
+      <p className="mb-4 text-sm text-muted-foreground">Peristiwa dalam workspace ini.</p>
       {isLoading ? (
-        <div className="text-sm text-muted-foreground">Loading</div>
+        <div className="text-sm text-muted-foreground">Memuat</div>
       ) : data.length === 0 ? (
         <div className="rounded-control border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-          No activity yet.
+          Belum ada aktivitas.
         </div>
       ) : (
         <>
@@ -730,7 +748,7 @@ function ActivityTab({ wsId }: { wsId: string }) {
                 disabled={isFetching}
                 onClick={() => setLimit((n) => n + ACTIVITY_PAGE_SIZE)}
               >
-                {isFetching ? "Loading" : "Load more"}
+                {isFetching ? "Memuat" : "Muat lainnya"}
               </Button>
             </div>
           )}
@@ -755,7 +773,7 @@ function DangerTab({ ws, isOwner }: { ws: WorkspaceRow; isOwner: boolean }) {
   if (!isOwner) {
     return (
       <div className="rounded-control border border-dashed border-border p-6 text-sm text-muted-foreground">
-        Only the workspace owner can archive, transfer or delete the workspace.
+        Hanya pemilik workspace yang dapat mengarsipkan, mentransfer, atau menghapus workspace.
       </div>
     );
   }
@@ -767,13 +785,13 @@ function DangerTab({ ws, isOwner }: { ws: WorkspaceRow; isOwner: boolean }) {
         <div className="flex items-center gap-2">
           <Archive className="h-4 w-4 text-muted-foreground" />
           <h3 className="font-display font-semibold">
-            {ws.archived_at ? "Restore workspace" : "Archive workspace"}
+            {ws.archived_at ? "Pulihkan workspace" : "Arsipkan workspace"}
           </h3>
         </div>
         <p className="mt-1 text-sm text-muted-foreground">
           {ws.archived_at
-            ? "This workspace is archived. Restore it to bring it back to normal state."
-            : "Archived workspaces are hidden from the switcher and read-only for members. You can restore later."}
+            ? "Workspace ini diarsipkan. Pulihkan untuk mengembalikannya ke keadaan normal."
+            : "Workspace yang diarsipkan disembunyikan dari pemilih dan hanya dapat dibaca oleh anggota. Anda dapat memulihkannya nanti."}
         </p>
         <Button
           variant="outline"
@@ -782,29 +800,29 @@ function DangerTab({ ws, isOwner }: { ws: WorkspaceRow; isOwner: boolean }) {
           onClick={async () => {
             try {
               await archive.mutateAsync(!ws.archived_at);
-              toast.success(ws.archived_at ? "Workspace restored" : "Workspace archived");
+              toast.success(ws.archived_at ? "Workspace dipulihkan" : "Workspace diarsipkan");
             } catch (e) {
               toast.error(e instanceof Error ? e.message : "Failed");
             }
           }}
         >
           {archive.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-          {ws.archived_at ? "Restore workspace" : "Archive workspace"}
+          {ws.archived_at ? "Pulihkan workspace" : "Arsipkan workspace"}
         </Button>
       </div>
 
       {/* Transfer */}
       <div className="rounded-control border border-border p-5">
-        <h3 className="font-display font-semibold">Transfer ownership</h3>
+        <h3 className="font-display font-semibold">Transfer kepemilikan</h3>
         <p className="mt-1 text-sm text-muted-foreground">
-          The new owner gets full control. You'll be demoted to admin.
+          Pemilik baru memperoleh kendali penuh. Anda akan diturunkan menjadi admin.
         </p>
         <div className="mt-4 space-y-3">
           <div className="space-y-1.5">
-            <Label>New owner</Label>
+            <Label>Pemilik baru</Label>
             <Select value={newOwner} onValueChange={setNewOwner}>
               <SelectTrigger>
-                <SelectValue placeholder="Select a member" />
+                <SelectValue placeholder="Pilih anggota" />
               </SelectTrigger>
               <SelectContent>
                 {transferable.map((m) => (
@@ -821,7 +839,7 @@ function DangerTab({ ws, isOwner }: { ws: WorkspaceRow; isOwner: boolean }) {
             onClick={async () => {
               try {
                 await transfer.mutateAsync(newOwner);
-                toast.success("Ownership transferred");
+                toast.success("Kepemilikan ditransfer");
                 setNewOwner("");
               } catch (e) {
                 toast.error(e instanceof Error ? e.message : "Transfer failed");
@@ -829,23 +847,23 @@ function DangerTab({ ws, isOwner }: { ws: WorkspaceRow; isOwner: boolean }) {
             }}
           >
             {transfer.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-            Transfer ownership
+            Transfer kepemilikan
           </Button>
         </div>
       </div>
 
       {/* Delete */}
       <div className="rounded-control border border-destructive/40 bg-destructive/5 p-5">
-        <h3 className="font-display font-semibold text-destructive">Delete workspace</h3>
+        <h3 className="font-display font-semibold text-destructive">Hapus workspace</h3>
         <p className="mt-1 text-sm text-muted-foreground">
-          Permanently deletes this workspace and all its contacts, deals, conversations, messages
-          and files. This cannot be undone.
+          Menghapus workspace ini beserta semua kontak, kesepakatan, percakapan, pesan, dan berkas
+          secara permanen. Tindakan ini tidak dapat dibatalkan.
         </p>
         <div className="mt-4 space-y-3">
           <div className="space-y-1.5">
             <Label>
-              Type <code className="rounded bg-muted px-1 py-0.5 text-xs">{ws.name}</code> to
-              confirm
+              Ketik <code className="rounded bg-muted px-1 py-0.5 text-xs">{ws.name}</code> untuk
+              konfirmasi
             </Label>
             <Input
               value={confirmName}
@@ -857,30 +875,31 @@ function DangerTab({ ws, isOwner }: { ws: WorkspaceRow; isOwner: boolean }) {
             <AlertDialogTrigger asChild>
               <Button variant="destructive" disabled={confirmName !== ws.name || del.isPending}>
                 {del.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                Delete workspace permanently
+                Hapus workspace secara permanen
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Delete “{ws.name}”?</AlertDialogTitle>
+                <AlertDialogTitle>Hapus “{ws.name}”?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  All data in this workspace will be permanently removed. This cannot be undone.
+                  Semua data dalam workspace ini akan dihapus secara permanen. Tindakan ini tidak
+                  dapat dibatalkan.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogCancel>Batal</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={async () => {
                     try {
                       await del.mutateAsync();
-                      toast.success("Workspace deleted");
+                      toast.success("Workspace dihapus");
                       navigate({ to: "/dashboard", replace: true });
                     } catch (e) {
                       toast.error(e instanceof Error ? e.message : "Delete failed");
                     }
                   }}
                 >
-                  Delete permanently
+                  Hapus permanen
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>

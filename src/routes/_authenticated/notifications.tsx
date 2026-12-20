@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
+import { id as indonesianLocale } from "date-fns/locale";
 import { Bell, CheckCheck, Archive, Trash2, ArchiveRestore, Send, Plus } from "lucide-react";
 import { toast } from "sonner";
 
@@ -66,31 +67,31 @@ export const Route = createFileRoute("/_authenticated/notifications")({
 });
 
 const CATEGORIES: { value: NotificationCategory; label: string }[] = [
-  { value: "system", label: "System alerts" },
+  { value: "system", label: "Peringatan sistem" },
   { value: "workspace", label: "Workspace" },
-  { value: "invitation", label: "Invitations" },
-  { value: "security", label: "Security" },
-  { value: "subscription", label: "Subscription" },
-  { value: "mention", label: "Mentions" },
-  { value: "assignment", label: "Assignments" },
-  { value: "task", label: "Tasks" },
-  { value: "deal", label: "Deals" },
-  { value: "campaign", label: "Campaigns" },
-  { value: "workflow", label: "Workflows" },
-  { value: "usage_alert", label: "Usage alerts" },
+  { value: "invitation", label: "Undangan" },
+  { value: "security", label: "Keamanan" },
+  { value: "subscription", label: "Langganan" },
+  { value: "mention", label: "Sebutan" },
+  { value: "assignment", label: "Penugasan" },
+  { value: "task", label: "Tugas" },
+  { value: "deal", label: "Kesepakatan" },
+  { value: "campaign", label: "Kampanye" },
+  { value: "workflow", label: "Alur kerja" },
+  { value: "usage_alert", label: "Peringatan penggunaan" },
   { value: "ai", label: "AI" },
-  { value: "info", label: "General" },
-  { value: "ticket_mention", label: "Ticket mentions" },
-  { value: "livechat_handoff", label: "Live chat handoffs" },
-  { value: "birthday", label: "Birthdays" },
-  { value: "communication", label: "Communication" },
+  { value: "info", label: "Umum" },
+  { value: "ticket_mention", label: "Sebutan tiket" },
+  { value: "livechat_handoff", label: "Alih obrolan langsung" },
+  { value: "birthday", label: "Ulang tahun" },
+  { value: "communication", label: "Komunikasi" },
   { value: "crm", label: "CRM" },
-  { value: "project", label: "Projects & boards" },
-  { value: "marketing", label: "Marketing" },
-  { value: "automation", label: "Automation" },
-  { value: "insights", label: "Insights" },
-  { value: "api_configuration", label: "API configuration" },
-  { value: "settings", label: "Settings" },
+  { value: "project", label: "Proyek & papan" },
+  { value: "marketing", label: "Pemasaran" },
+  { value: "automation", label: "Otomatisasi" },
+  { value: "insights", label: "Wawasan" },
+  { value: "api_configuration", label: "Konfigurasi API" },
+  { value: "settings", label: "Pengaturan" },
   { value: "platform", label: "Platform" },
 ];
 
@@ -111,7 +112,7 @@ function pageWindow(current: number, total: number): (number | null)[] {
 
 function NotificationsPage() {
   const [tab, setTab] = useState<NotificationStatus | "all">("unread");
-  const [section, setSection] = useState<NotificationSection | "All">("All");
+  const [section, setSection] = useState<NotificationSection | "Semua">("Semua");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -123,7 +124,7 @@ function NotificationsPage() {
 
   const filtered = useMemo(() => {
     let list = all;
-    if (section !== "All") list = list.filter((n) => notificationSection(n) === section);
+    if (section !== "Semua") list = list.filter((n) => notificationSection(n) === section);
     if (tab !== "all") list = list.filter((n) => n.status === tab);
     if (query.trim()) {
       const q = query.toLowerCase();
@@ -159,17 +160,17 @@ function NotificationsPage() {
   return (
     <>
       <AppTopbar
-        title="Notifications"
+        title="Notifikasi"
         subtitle={
           unread > 0
-            ? `${unread} unread · Realtime updates enabled`
-            : "All caught up · Realtime updates enabled"
+            ? `${unread} belum dibaca · Pembaruan realtime aktif`
+            : "Semua sudah dibaca · Pembaruan realtime aktif"
         }
         actions={
           <div className="flex gap-2">
             <TestNotificationButton />
             <Button variant="outline" onClick={() => markAllRead.mutate()} disabled={unread === 0}>
-              <CheckCheck className="h-4 w-4" /> Mark all read
+              <CheckCheck className="h-4 w-4" /> Tandai semua dibaca
             </Button>
           </div>
         }
@@ -177,20 +178,20 @@ function NotificationsPage() {
       <main className="container mx-auto max-w-7xl p-6 space-y-6">
         <div className="flex flex-wrap gap-2 items-center">
           <Input
-            placeholder="Search notifications"
+            placeholder="Cari notifikasi"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="max-w-xs"
           />
           <Select
             value={section}
-            onValueChange={(v) => setSection(v as NotificationSection | "All")}
+            onValueChange={(v) => setSection(v as NotificationSection | "Semua")}
           >
             <SelectTrigger className="w-52">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="All">All sections</SelectItem>
+              <SelectItem value="Semua">Semua bagian</SelectItem>
               {NOTIFICATION_SECTIONS.map((name) => (
                 <SelectItem key={name} value={name}>
                   {name}
@@ -203,25 +204,25 @@ function NotificationsPage() {
         <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
           <TabsList>
             <TabsTrigger value="unread">
-              Unread{" "}
+              Belum dibaca{" "}
               <Badge variant="secondary" className="ml-2">
                 {counts.unread}
               </Badge>
             </TabsTrigger>
             <TabsTrigger value="read">
-              Read{" "}
+              Dibaca{" "}
               <Badge variant="secondary" className="ml-2">
                 {counts.read}
               </Badge>
             </TabsTrigger>
             <TabsTrigger value="archived">
-              Archived{" "}
+              Diarsipkan{" "}
               <Badge variant="secondary" className="ml-2">
                 {counts.archived}
               </Badge>
             </TabsTrigger>
             <TabsTrigger value="all">
-              All{" "}
+              Semua{" "}
               <Badge variant="secondary" className="ml-2">
                 {counts.all}
               </Badge>
@@ -234,7 +235,7 @@ function NotificationsPage() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <span>
-                    Showing {start + 1}–{Math.min(start + pageSize, filtered.length)} of{" "}
+                    Menampilkan {start + 1}–{Math.min(start + pageSize, filtered.length)} dari{" "}
                     {filtered.length}
                   </span>
                   <Select value={String(pageSize)} onValueChange={(v) => setPageSize(Number(v))}>
@@ -316,7 +317,7 @@ function NotificationList({ items }: { items: NotificationRow[] }) {
       <Card>
         <CardContent className="py-16 text-center text-muted-foreground">
           <Bell className="h-10 w-10 mx-auto mb-3 opacity-40" />
-          Nothing here yet.
+          Belum ada notifikasi.
         </CardContent>
       </Card>
     );
@@ -358,7 +359,10 @@ function NotificationList({ items }: { items: NotificationRow[] }) {
                   )}
                 </div>
                 <span className="text-xs text-muted-foreground whitespace-nowrap">
-                  {formatDistanceToNow(new Date(n.created_at), { addSuffix: true })}
+                  {formatDistanceToNow(new Date(n.created_at), {
+                    addSuffix: true,
+                    locale: indonesianLocale,
+                  })}
                 </span>
               </div>
               {n.body && <p className="mt-1 text-sm text-muted-foreground">{n.body}</p>}
@@ -372,22 +376,22 @@ function NotificationList({ items }: { items: NotificationRow[] }) {
                         if (unread) markRead.mutate(n.id);
                       }}
                     >
-                      Open
+                      Buka
                     </a>
                   </Button>
                 )}
                 {unread && (
                   <Button size="xs" variant="outline" onClick={() => markRead.mutate(n.id)}>
-                    <CheckCheck className="h-3.5 w-3.5 " /> Mark read
+                    <CheckCheck className="h-3.5 w-3.5 " /> Tandai dibaca
                   </Button>
                 )}
                 {n.status !== "archived" ? (
                   <Button size="xs" variant="outline" onClick={() => archive.mutate(n.id)}>
-                    <Archive className="h-3.5 w-3.5 " /> Archive
+                    <Archive className="h-3.5 w-3.5 " /> Arsipkan
                   </Button>
                 ) : (
                   <Button size="xs" variant="outline" onClick={() => unarchive.mutate(n.id)}>
-                    <ArchiveRestore className="h-3.5 w-3.5 " /> Restore
+                    <ArchiveRestore className="h-3.5 w-3.5 " /> Pulihkan
                   </Button>
                 )}
                 <Button
@@ -396,7 +400,7 @@ function NotificationList({ items }: { items: NotificationRow[] }) {
                   className="text-destructive hover:text-destructive"
                   onClick={() => del.mutate(n.id)}
                 >
-                  <Trash2 className="h-3.5 w-3.5 " /> Delete
+                  <Trash2 className="h-3.5 w-3.5 " /> Hapus
                 </Button>
               </div>
             </div>
@@ -441,16 +445,16 @@ function TestNotificationButton() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="outline">
-          <Plus className="h-4 w-4" /> Send test
+          <Plus className="h-4 w-4" /> Kirim uji coba
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Send a test notification</DialogTitle>
+          <DialogTitle>Kirim notifikasi uji coba</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
           <div>
-            <Label>Category</Label>
+            <Label>Kategori</Label>
             <Select value={category} onValueChange={(v) => setCategory(v as NotificationCategory)}>
               <SelectTrigger>
                 <SelectValue />
@@ -465,7 +469,7 @@ function TestNotificationButton() {
             </Select>
           </div>
           <div>
-            <Label>Title</Label>
+            <Label>Judul</Label>
             <Input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -473,7 +477,7 @@ function TestNotificationButton() {
             />
           </div>
           <div>
-            <Label>Body</Label>
+            <Label>Isi</Label>
             <Textarea
               value={body}
               onChange={(e) => setBody(e.target.value)}
@@ -482,7 +486,7 @@ function TestNotificationButton() {
             />
           </div>
           <div>
-            <Label>Open link (optional)</Label>
+            <Label>Tautan buka (opsional)</Label>
             <Input
               value={actionUrl}
               onChange={(e) => setActionUrl(e.target.value)}
@@ -492,7 +496,7 @@ function TestNotificationButton() {
         </div>
         <DialogFooter>
           <Button onClick={submit} disabled={create.isPending}>
-            <Send className="h-4 w-4" /> Send
+            <Send className="h-4 w-4" /> Kirim
           </Button>
         </DialogFooter>
       </DialogContent>

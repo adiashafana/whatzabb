@@ -70,111 +70,114 @@ export function InboxWorkPanel({
   return (
     <aside
       className="flex min-h-0 w-full flex-col border-l border-border bg-surface"
-      aria-label="Inbox work and reminders"
+      aria-label="Pekerjaan dan pengingat kotak masuk"
     >
       <div className="flex h-12 shrink-0 items-center justify-between border-b border-border px-4">
         <div className="flex items-center gap-2 text-sm font-semibold">
           <CalendarClock className="h-4 w-4 text-primary" />
-          Work & reminders
+          Pekerjaan & pengingat
         </div>
         {onClose && (
-          <Button variant="outline" size="iconXS" onClick={onClose} aria-label="Close work panel">
+          <Button
+            variant="outline"
+            size="iconXS"
+            onClick={onClose}
+            aria-label="Tutup panel pekerjaan"
+          >
             <X className="h-4 w-4" />
           </Button>
         )}
       </div>
       <ScrollArea className="flex-1">
         <div className="space-y-5 p-4">
-          <section aria-label="Task deadlines" className="space-y-3">
+          <section aria-label="Tenggat tugas" className="space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Task deadlines
+                Tenggat tugas
               </h3>
               <Badge variant="secondary">{deadlines.length}</Badge>
             </div>
             {(projects.isLoading || projectTasks.isLoading || crmTasks.isLoading) && (
-              <p className="text-xs text-muted-foreground">Loading work</p>
+              <p className="text-xs text-muted-foreground">Memuat pekerjaan</p>
             )}
             {(projects.isError || projectTasks.isError) && (
               <p className="text-xs text-destructive">
-                Project deadlines could not load. Check that the project management migration is
-                applied.
+                Tenggat proyek tidak dapat dimuat. Periksa apakah migrasi manajemen proyek telah
+                diterapkan.
               </p>
             )}
             {crmTasks.isError && (
-              <p className="text-xs text-destructive">Conversation tasks could not load.</p>
+              <p className="text-xs text-destructive">Tugas percakapan tidak dapat dimuat.</p>
             )}
             {!projects.isLoading &&
               !projectTasks.isLoading &&
               !crmTasks.isLoading &&
               deadlines.length === 0 && (
                 <p className="rounded-control border border-dashed border-border p-3 text-xs text-muted-foreground">
-                  No open tasks with deadlines in this workspace or conversation.
+                  Tidak ada tugas terbuka dengan tenggat di ruang kerja atau percakapan ini.
                 </p>
               )}
             {overdue.length > 0 && (
-              <DeadlineGroup title="Overdue" items={overdue} timezone={timezone} />
+              <DeadlineGroup title="Terlambat" items={overdue} timezone={timezone} />
             )}
             {upcoming.length > 0 && (
-              <DeadlineGroup title="Upcoming" items={upcoming.slice(0, 12)} timezone={timezone} />
+              <DeadlineGroup title="Mendatang" items={upcoming.slice(0, 12)} timezone={timezone} />
             )}
           </section>
 
-          <section className="space-y-2 border-t border-border pt-4" aria-label="Reminder settings">
+          <section
+            className="space-y-2 border-t border-border pt-4"
+            aria-label="Pengaturan pengingat"
+          >
             <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Reminders
+              Pengingat
             </h3>
             <p className="text-xs leading-5 text-muted-foreground">
-              Set when you receive in-app alerts before and after task deadlines.
+              Atur kapan Anda menerima pemberitahuan dalam aplikasi sebelum dan sesudah tenggat
+              tugas.
             </p>
             <Button asChild size="sm" variant="outline" className="w-full justify-start gap-2">
               <Link to="/settings/task-reminders">
                 <CalendarClock className="h-4 w-4" />
-                Configure reminders
+                Konfigurasikan pengingat
               </Link>
             </Button>
           </section>
 
           <section
             className="space-y-2 border-t border-border pt-4"
-            aria-label="Client project updates"
+            aria-label="Pembaruan proyek klien"
           >
             <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Client project updates
+              Pembaruan proyek klien
             </h3>
             {channel === "email" ? (
               <>
                 <p className="text-xs leading-5 text-muted-foreground">
-                  Send a project summary to this email conversation each week.
+                  Kirim ringkasan proyek ke percakapan email ini setiap minggu.
                 </p>
                 {autoUpdate.isLoading && (
-                  <p className="text-xs text-muted-foreground">Loading schedule…</p>
+                  <p className="text-xs text-muted-foreground">Memuat jadwal…</p>
                 )}
                 {autoUpdate.isError && (
                   <p className="text-xs text-destructive">
-                    Schedule unavailable. Check the client update migration.
+                    Jadwal tidak tersedia. Periksa migrasi pembaruan klien.
                   </p>
                 )}
                 {autoUpdate.data && (
                   <p className="text-xs font-medium">
-                    {autoUpdate.data.enabled ? "Enabled" : "Paused"} ·{" "}
+                    {autoUpdate.data.enabled ? "Aktif" : "Dijeda"} ·{" "}
                     {autoUpdate.data.project_id
                       ? ((projects.data ?? []).find(
                           (project) => project.id === autoUpdate.data?.project_id,
-                        )?.name ?? "Project")
-                      : "Project"}{" "}
+                        )?.name ?? "Proyek")
+                      : "Proyek"}{" "}
                     ·{" "}
                     {autoUpdate.data.day_of_week === 0
-                      ? "Sunday"
-                      : [
-                          "Sunday",
-                          "Monday",
-                          "Tuesday",
-                          "Wednesday",
-                          "Thursday",
-                          "Friday",
-                          "Saturday",
-                        ][autoUpdate.data.day_of_week]}{" "}
+                      ? "Minggu"
+                      : ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"][
+                          autoUpdate.data.day_of_week
+                        ]}{" "}
                     {String(autoUpdate.data.hour_utc).padStart(2, "0")}:00 UTC
                   </p>
                 )}
@@ -186,37 +189,37 @@ export function InboxWorkPanel({
                   onClick={() => setAutoUpdateOpen(true)}
                 >
                   <CalendarClock className="h-4 w-4" />
-                  {autoUpdate.data ? "Manage weekly update" : "Set up weekly update"}
+                  {autoUpdate.data ? "Kelola pembaruan mingguan" : "Siapkan pembaruan mingguan"}
                 </Button>
               </>
             ) : (
               <p className="text-xs leading-5 text-muted-foreground">
-                Automatic updates currently support email conversations. Use Share project update in
-                the composer for this channel.
+                Pembaruan otomatis saat ini mendukung percakapan email. Gunakan Bagikan pembaruan
+                proyek di komposer untuk kanal ini.
               </p>
             )}
           </section>
 
-          <section className="space-y-2 border-t border-border pt-4" aria-label="Connected tools">
+          <section className="space-y-2 border-t border-border pt-4" aria-label="Alat terhubung">
             <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Continue work
+              Lanjutkan pekerjaan
             </h3>
-            <ToolLink to="/projects" icon={<KanbanSquare className="h-4 w-4" />} label="Projects" />
+            <ToolLink to="/projects" icon={<KanbanSquare className="h-4 w-4" />} label="Proyek" />
             <ToolLink
               to="/projects/tasks"
               icon={<CheckSquare2 className="h-4 w-4" />}
-              label="Project tasks"
+              label="Tugas proyek"
             />
-            <ToolLink to="/tasks" icon={<CheckSquare2 className="h-4 w-4" />} label="CRM tasks" />
+            <ToolLink to="/tasks" icon={<CheckSquare2 className="h-4 w-4" />} label="Tugas CRM" />
             <ToolLink
               to="/campaigns"
               icon={<Megaphone className="h-4 w-4" />}
-              label="Marketing campaigns"
+              label="Kampanye pemasaran"
             />
             <ToolLink
               to="/automations"
               icon={<Workflow className="h-4 w-4" />}
-              label="Automations"
+              label="Otomatisasi"
             />
           </section>
         </div>
@@ -256,7 +259,7 @@ function DeadlineGroup({
         >
           <span className="block truncate font-medium text-foreground">{item.title}</span>
           <span className="mt-0.5 block truncate text-muted-foreground">
-            {item.projectName ?? "CRM follow-up"} ·{" "}
+            {item.projectName ?? "Tindak lanjut CRM"} ·{" "}
             {item.kind === "project"
               ? item.due
               : formatInTimezone(item.due, timezone, { dateStyle: "medium", timeStyle: "short" })}

@@ -47,7 +47,6 @@ import {
   GripVertical,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useTenantCurrency } from "@/hooks/use-currency";
 
 type Question = {
   id: string;
@@ -247,8 +246,7 @@ function newQuestion(): Question {
 }
 
 export function AppointmentTypesManager() {
-  // A new appointment type is priced in the tenant's currency, not dollars.
-  const tenantCurrency = useTenantCurrency();
+  const tenantCurrency = "IDR";
   const listFn = useServerFn(listEventTypes);
   const saveFn = useServerFn(saveEventType);
   const deleteFn = useServerFn(deleteEventType);
@@ -292,7 +290,7 @@ export function AppointmentTypesManager() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-sm text-muted-foreground">
-            Configure the meeting types your organization accepts bookings for.
+            Konfigurasikan jenis pertemuan yang diterima organisasi Anda untuk pemesanan.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -374,7 +372,7 @@ export function AppointmentTypesManager() {
                       </div>
                     </div>
                     <Badge variant={r.is_active ? "default" : "outline"}>
-                      {r.is_active ? "Live" : "Paused"}
+                      {r.is_active ? "Aktif" : "Dijeda"}
                     </Badge>
                   </div>
 
@@ -395,7 +393,11 @@ export function AppointmentTypesManager() {
                     )}
                     {r.price != null && r.price > 0 && (
                       <Badge variant="outline">
-                        {r.currency ?? tenantCurrency} {r.price}
+                        {new Intl.NumberFormat("id-ID", {
+                          style: "currency",
+                          currency: "IDR",
+                          maximumFractionDigits: 0,
+                        }).format(r.price)}
                       </Badge>
                     )}
                     {r.questions.length > 0 && (
@@ -413,7 +415,7 @@ export function AppointmentTypesManager() {
                       className="text-muted-foreground hover:text-foreground"
                       onClick={() => {
                         navigator.clipboard.writeText(url);
-                        toast.success("Link copied");
+                        toast.success("Tautan disalin");
                       }}
                     >
                       <Copy className="h-3 w-3" />
@@ -446,7 +448,8 @@ export function AppointmentTypesManager() {
           {filtered.length === 0 && (
             <Card className="md:col-span-2 lg:col-span-3">
               <CardContent className="p-8 text-center text-sm text-muted-foreground">
-                Belum ada jenis janji temu dalam kategori ini. Pilih templat di atas atau buat dari awal.
+                Belum ada jenis janji temu dalam kategori ini. Pilih templat di atas atau buat dari
+                awal.
               </CardContent>
             </Card>
           )}
@@ -482,7 +485,7 @@ function EventTypeDialog({
 
   if (!draft) return null;
 
-  const patch = (p: Partial<EventType>) => setDraft({ ...draft, ...p });
+  const patch = (p: Partial<EventType>) => setDraft({ ...draft, ...p, currency: "IDR" });
   const locMeta = LOCATIONS.find((l) => l.value === draft.location_kind);
 
   return (
@@ -494,17 +497,17 @@ function EventTypeDialog({
 
         <Tabs defaultValue="basics" className="space-y-4">
           <TabsList className="grid grid-cols-5 w-full">
-            <TabsTrigger value="basics">Basics</TabsTrigger>
-            <TabsTrigger value="location">Location</TabsTrigger>
-            <TabsTrigger value="scheduling">Scheduling</TabsTrigger>
-            <TabsTrigger value="questions">Questions</TabsTrigger>
-            <TabsTrigger value="availability">Availability</TabsTrigger>
+            <TabsTrigger value="basics">Dasar</TabsTrigger>
+            <TabsTrigger value="location">Lokasi</TabsTrigger>
+            <TabsTrigger value="scheduling">Penjadwalan</TabsTrigger>
+            <TabsTrigger value="questions">Pertanyaan</TabsTrigger>
+            <TabsTrigger value="availability">Ketersediaan</TabsTrigger>
           </TabsList>
 
           {/* ── Basics ── */}
           <TabsContent value="basics" className="space-y-4">
             <div>
-              <Label>Category</Label>
+              <Label>Kategori</Label>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-1">
                 {CATEGORIES.map((c) => (
                   <button
@@ -528,7 +531,7 @@ function EventTypeDialog({
 
             <div className="grid gap-3 md:grid-cols-2">
               <div>
-                <Label>Name</Label>
+                <Label>Nama</Label>
                 <Input
                   value={draft.name}
                   onChange={(e) =>
@@ -537,11 +540,11 @@ function EventTypeDialog({
                       slug: draft.id ? draft.slug : slugify(e.target.value),
                     })
                   }
-                  placeholder="30 min discovery call"
+                  placeholder="Panggilan penemuan 30 menit"
                 />
               </div>
               <div>
-                <Label>URL slug</Label>
+                <Label>Slug URL</Label>
                 <Input
                   value={draft.slug}
                   onChange={(e) => patch({ slug: slugify(e.target.value) })}
@@ -550,18 +553,18 @@ function EventTypeDialog({
             </div>
 
             <div>
-              <Label>Description</Label>
+              <Label>Deskripsi</Label>
               <RichTextarea
                 rows={3}
                 value={draft.description ?? ""}
                 onChange={(v) => patch({ description: v })}
-                placeholder="Shown to customers on the booking page."
+                placeholder="Ditampilkan kepada pelanggan di halaman pemesanan."
               />
             </div>
 
             <div className="grid gap-3 md:grid-cols-3">
               <div>
-                <Label>Price</Label>
+                <Label>Harga</Label>
                 <Input
                   type="number"
                   min={0}
@@ -574,27 +577,11 @@ function EventTypeDialog({
                 />
               </div>
               <div>
-                <Label>Currency</Label>
-                <Select
-                  value={draft.currency ?? "USD"}
-                  onValueChange={(v) => patch({ currency: v })}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {["USD", "EUR", "GBP", "AED", "INR", "NOK", "SEK", "JPY", "AUD", "CAD"].map(
-                      (c) => (
-                        <SelectItem key={c} value={c}>
-                          {c}
-                        </SelectItem>
-                      ),
-                    )}
-                  </SelectContent>
-                </Select>
+                <Label>Mata uang</Label>
+                <Input value="Rupiah (IDR)" readOnly />
               </div>
               <div>
-                <Label>Color</Label>
+                <Label>Warna</Label>
                 <Input
                   type="color"
                   value={draft.color ?? "#075E54"}
@@ -606,7 +593,7 @@ function EventTypeDialog({
 
             <div className="flex items-center gap-3">
               <Switch checked={draft.is_active} onCheckedChange={(v) => patch({ is_active: v })} />
-              <Label>Active — accepting bookings</Label>
+              <Label>Aktif — menerima pemesanan</Label>
             </div>
           </TabsContent>
 
@@ -1065,11 +1052,14 @@ function EventTypeDialog({
 
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            Batal
           </Button>
-          <Button disabled={saving || !draft.name || !draft.slug} onClick={() => onSave(draft)}>
+          <Button
+            disabled={saving || !draft.name || !draft.slug}
+            onClick={() => onSave({ ...draft, currency: "IDR" })}
+          >
             {saving && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-            {draft.id ? "Save changes" : "Create appointment type"}
+            {draft.id ? "Simpan perubahan" : "Buat jenis janji temu"}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -25,4 +25,20 @@ describe("Google Maps prospect migration", () => {
     );
     expect(sql).toContain("GRANT ALL ON public.google_maps_prospect_ids TO service_role");
   });
+
+  it("extends prospect storage with campaign contact and rating details", () => {
+    const sql = readFileSync(
+      resolve(
+        process.cwd(),
+        "supabase/migrations/20261219220000_marketing_google_prospect_details.sql",
+      ),
+      "utf8",
+    );
+
+    expect(sql).toContain("ADD COLUMN IF NOT EXISTS business_name text");
+    expect(sql).toContain("ADD COLUMN IF NOT EXISTS address text");
+    expect(sql).toContain("ADD COLUMN IF NOT EXISTS phone text");
+    expect(sql).toContain("ADD COLUMN IF NOT EXISTS rating numeric(2,1)");
+    expect(sql).toContain("GRANT UPDATE ON public.google_maps_prospect_ids TO authenticated");
+  });
 });

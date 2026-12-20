@@ -203,18 +203,18 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
   if (projectsQuery.isLoading)
     return (
       <>
-        <AppTopbar title="Loading project" />
-        <main className="p-6 text-sm text-muted-foreground">Loading project</main>
+        <AppTopbar title="Memuat proyek" />
+        <main className="p-6 text-sm text-muted-foreground">Memuat proyek</main>
       </>
     );
   if (projectsQuery.isError)
     return (
       <>
-        <AppTopbar title="Project" />
+        <AppTopbar title="Proyek" />
         <main className="p-6 text-sm text-destructive">
-          Could not load project. {errorMessage(projectsQuery.error)}{" "}
+          Proyek tidak dapat dimuat. {errorMessage(projectsQuery.error)}{" "}
           <Button variant="outline" size="sm" onClick={() => void projectsQuery.refetch()}>
-            Retry
+            Coba lagi
           </Button>
         </main>
       </>
@@ -222,11 +222,11 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
   if (!project)
     return (
       <>
-        <AppTopbar title="Project not found" />
+        <AppTopbar title="Proyek tidak ditemukan" />
         <main className="p-6 text-sm text-muted-foreground">
-          This project is unavailable.{" "}
+          Proyek ini tidak tersedia.{" "}
           <Link to="/projects" className="font-medium text-primary underline">
-            Back to projects
+            Kembali ke proyek
           </Link>
         </main>
       </>
@@ -241,7 +241,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
           <div className="flex flex-wrap gap-2">
             {canManageProject && (
               <Button variant="outline" size="sm" onClick={() => setEditProjectOpen(true)}>
-                <Pencil className="h-4 w-4" /> Edit project
+                <Pencil className="h-4 w-4" /> Edit proyek
               </Button>
             )}
             {canEditTasks && (
@@ -252,7 +252,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
                   setTaskDialogOpen(true);
                 }}
               >
-                <Plus className="h-4 w-4" /> New task
+                <Plus className="h-4 w-4" /> Tugas baru
               </Button>
             )}
           </div>
@@ -263,7 +263,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
           to="/projects"
           className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
         >
-          <ArrowLeft className="h-4 w-4" /> All projects
+          <ArrowLeft className="h-4 w-4" /> Semua proyek
         </Link>
         <Card className="overflow-hidden">
           <div className="h-1.5" style={{ backgroundColor: project.color || "var(--primary)" }} />
@@ -286,20 +286,20 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
                   className="max-w-3xl text-sm text-muted-foreground"
                 />
               ) : (
-                <p className="text-sm text-muted-foreground">No project description yet.</p>
+                <p className="text-sm text-muted-foreground">Belum ada deskripsi proyek.</p>
               )}
             </div>
             <div className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
               <div>
-                <p className="text-xs text-muted-foreground">Progress</p>
+                <p className="text-xs text-muted-foreground">Progres</p>
                 <p className="font-semibold tabular-nums">{progress.percent}%</p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Open tasks</p>
+                <p className="text-xs text-muted-foreground">Tugas terbuka</p>
                 <p className="font-semibold tabular-nums">{progress.open}</p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Due date</p>
+                <p className="text-xs text-muted-foreground">Tanggal tenggat</p>
                 <p className="font-semibold">{shortDate(project.due_date)}</p>
               </div>
             </div>
@@ -325,19 +325,19 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
               <LayoutDashboard className="h-4 w-4" /> Kanban
             </TabsTrigger>
             <TabsTrigger value="list" className="gap-1.5">
-              <ListTodo className="h-4 w-4" /> Tasks
+              <ListTodo className="h-4 w-4" /> Tugas
             </TabsTrigger>
             <TabsTrigger value="team" className="gap-1.5">
-              <UsersRound className="h-4 w-4" /> Project team{" "}
+              <UsersRound className="h-4 w-4" /> Tim proyek{" "}
               <span className="ml-1 text-xs text-muted-foreground">{members.length}</span>
             </TabsTrigger>
           </TabsList>
           <TabsContent value="board" className="space-y-3">
             {tasksQuery.isLoading || usersQuery.isLoading ? (
-              <p className="text-sm text-muted-foreground">Loading tasks</p>
+              <p className="text-sm text-muted-foreground">Memuat tugas</p>
             ) : tasksQuery.isError || usersQuery.isError ? (
               <p role="alert" className="text-sm text-destructive">
-                Could not load tasks. {errorMessage(tasksQuery.error ?? usersQuery.error)}{" "}
+                Tugas tidak dapat dimuat. {errorMessage(tasksQuery.error ?? usersQuery.error)}{" "}
                 <Button
                   variant="outline"
                   size="sm"
@@ -346,13 +346,13 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
                     void usersQuery.refetch();
                   }}
                 >
-                  Retry
+                  Coba lagi
                 </Button>
               </p>
             ) : (
               <>
                 <p className="text-sm text-muted-foreground">
-                  {progress.done} of {tasks.length} tasks complete
+                  {progress.done} dari {tasks.length} tugas selesai
                 </p>
                 <TaskBoard
                   tasks={tasks}
@@ -374,10 +374,10 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
           </TabsContent>
           <TabsContent value="list" className="space-y-3">
             {tasksQuery.isLoading || usersQuery.isLoading ? (
-              <p className="text-sm text-muted-foreground">Loading tasks</p>
+              <p className="text-sm text-muted-foreground">Memuat tugas</p>
             ) : tasksQuery.isError || usersQuery.isError ? (
               <p role="alert" className="text-sm text-destructive">
-                Could not load tasks. {errorMessage(tasksQuery.error ?? usersQuery.error)}{" "}
+                Tugas tidak dapat dimuat. {errorMessage(tasksQuery.error ?? usersQuery.error)}{" "}
                 <Button
                   variant="outline"
                   size="sm"
@@ -386,7 +386,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
                     void usersQuery.refetch();
                   }}
                 >
-                  Retry
+                  Coba lagi
                 </Button>
               </p>
             ) : (
@@ -411,22 +411,22 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
             <Card className="p-5">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="font-semibold">People on this project</h2>
+                  <h2 className="font-semibold">Orang dalam proyek ini</h2>
                   <p className="text-sm text-muted-foreground">
                     Members can be assigned work. Viewers can follow progress.
                   </p>
                 </div>
                 <Button variant="outline" size="sm" asChild>
                   <Link to="/projects/team">
-                    <UsersRound className="h-4 w-4" /> Manage project team
+                    <UsersRound className="h-4 w-4" /> Kelola tim proyek
                   </Link>
                 </Button>
               </div>
               {membersQuery.isLoading || usersQuery.isLoading ? (
-                <p className="text-sm text-muted-foreground">Loading people</p>
+                <p className="text-sm text-muted-foreground">Memuat orang</p>
               ) : membersQuery.isError || usersQuery.isError ? (
                 <p role="alert" className="text-sm text-destructive">
-                  Could not load project team.{" "}
+                  Tim proyek tidak dapat dimuat.{" "}
                   {errorMessage(membersQuery.error ?? usersQuery.error)}{" "}
                   <Button
                     variant="outline"
@@ -436,7 +436,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
                       void usersQuery.refetch();
                     }}
                   >
-                    Retry
+                    Coba lagi
                   </Button>
                 </p>
               ) : (
@@ -583,7 +583,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
               className="text-destructive hover:text-destructive"
               onClick={() => setDeleteProjectOpen(true)}
             >
-              <Trash2 className="h-4 w-4" /> Delete project
+              <Trash2 className="h-4 w-4" /> Hapus proyek
             </Button>
           </div>
         )}

@@ -1434,8 +1434,24 @@ export async function executeNode(
       const channel = String(input.channel ?? "").trim();
       const to = String(input.to ?? "").trim();
       if (!eventTypeId) throw new Error("Choose a meeting type for this step.");
-      if (!["whatsapp", "email", "sms"].includes(channel)) {
-        throw new Error("Choose a channel for this step: WhatsApp, email or SMS.");
+      if (!["whatsapp", "email", "sms", "livechat"].includes(channel)) {
+        throw new Error("Choose a channel for this step: WhatsApp, email, SMS or Live Chat.");
+      }
+      if (channel === "livechat") {
+        const trigger = (vars.trigger ?? {}) as Record<string, unknown>;
+        const triggerVisitor = (trigger.visitor ?? {}) as Record<string, unknown>;
+        const visitorId = String(triggerVisitor.id ?? trigger.visitor_id ?? "").trim() || null;
+        const sessionId =
+          String(trigger.session_id ?? triggerVisitor.session_id ?? "").trim() || null;
+        if (!visitorId) throw new Error("Live Chat visitor not found.");
+        if (ctx.dryRun) return { simulated: true, input };
+        const { queueWorkflowBookingLink } = await import("@/lib/booking/workflow-actions.server");
+        return queueWorkflowBookingLink(ctx.supabase as never, ctx.workspaceId, {
+          eventTypeId,
+          channel: "livechat",
+          to: "",
+          livechat: { visitorId, sessionId },
+        });
       }
       if (!to) throw new Error("Enter a recipient for the booking link.");
       if (channel === "email") {

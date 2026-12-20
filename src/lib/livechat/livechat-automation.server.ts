@@ -40,11 +40,65 @@ type AutomationRow = {
   id: string;
   workspace_id: string;
   status: string | null;
+  trigger_type?: string | null;
   graph: {
     nodes: Array<{ id: string; type: string; config?: Record<string, unknown> }>;
     edges?: unknown[];
   } | null;
 };
+
+export async function dispatchLivechatMessageAutomations(opts: {
+  supabase: SupabaseLike;
+  workspaceId: string;
+  sessionId: string;
+  conversationId: string | null;
+  visitorId: string | null;
+  message: string;
+  contact?: Record<string, unknown>;
+}): Promise<{ enqueued: number }> {
+  const { supabase, workspaceId, sessionId, conversationId, visitorId, message, contact } = opts;
+  const { data: rows } = await supabase
+    .from("automations")
+    .select("id, workspace_id, status, trigger_type, graph")
+    .eq("workspace_id", workspaceId)
+    .eq("status", "active");
+
+  const automations = (rows as AutomationRow[] | null) ?? [];
+  const matched = automations.filter((automation) => {
+    if (automation.trigger_type === "trigger.livechat.message.received") return true;
+    return (
+      automation.trigger_type === "trigger.livechat.message.received" ||
+      automation.graph?.nodes?.some((node) => node.type === "trigger.livechat.message.received")
+    );
+  });
+  if (!matched.length) return { enqueued: 0 };
+
+  const input = {
+    session_id: sessionId,
+    conversation_id: conversationId,
+    visitor: { id: visitorId, ...(contact ?? {}) },
+    contact: contact ?? {},
+    conversation: { id: conversationId },
+    message: { text: message, body: message },
+  };
+  const now = new Date().toISOString();
+  const queueRows = matched.map((automation) => ({
+    workspace_id: workspaceId,
+    automation_id: automation.id,
+    trigger_source: "livechat:trigger.livechat.message.received",
+    input,
+    run_at: now,
+    priority: 5,
+    max_attempts: 3,
+    status: "queued",
+  }));
+  const { error } = await sbAny(supabase).from("workflow_queue").insert(queueRows);
+  if (error) {
+    console.warn("[livechat-automation] message workflow enqueue failed:", error.message);
+    return { enqueued: 0 };
+  }
+  return { enqueued: queueRows.length };
+}
 
 function includesCi(haystack: string | null | undefined, needle: string): boolean {
   if (!haystack || !needle) return false;

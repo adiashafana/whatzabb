@@ -126,11 +126,11 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
 
   const submit = async () => {
     if (!form.name?.trim()) {
-      toast.error("Name is required");
+      toast.error("Nama wajib diisi");
       return;
     }
     if (form.name.length > 200) {
-      toast.error("Name too long");
+      toast.error("Nama terlalu panjang");
       return;
     }
     try {
@@ -139,10 +139,10 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
         ...form,
         name: form.name.trim(),
       } as Partial<ProductRow> & { name: string });
-      toast.success(isEdit ? "Product updated" : "Product created");
+      toast.success(isEdit ? "Produk diperbarui" : "Produk dibuat");
       onOpenChange(false);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to save");
+      toast.error(e instanceof Error ? e.message : "Gagal menyimpan");
     }
   };
 
@@ -150,29 +150,29 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{isEdit ? "Edit product" : "New product"}</DialogTitle>
+          <DialogTitle>{isEdit ? "Edit produk" : "Produk baru"}</DialogTitle>
         </DialogHeader>
 
         <Tabs defaultValue="general">
           <TabsList className="flex-wrap  ">
-            <TabsTrigger value="general">General</TabsTrigger>
-            <TabsTrigger value="pricing">Pricing & Tax</TabsTrigger>
-            <TabsTrigger value="inventory">Inventory</TabsTrigger>
+            <TabsTrigger value="general">Umum</TabsTrigger>
+            <TabsTrigger value="pricing">Harga & Pajak</TabsTrigger>
+            <TabsTrigger value="inventory">Inventaris</TabsTrigger>
             <TabsTrigger value="media">Media</TabsTrigger>
-            <TabsTrigger value="attributes">Attributes</TabsTrigger>
-            <TabsTrigger value="tags">Tags</TabsTrigger>
-            <TabsTrigger value="custom">Custom fields</TabsTrigger>
-            {isEdit && <TabsTrigger value="variants">Variants</TabsTrigger>}
+            <TabsTrigger value="attributes">Atribut</TabsTrigger>
+            <TabsTrigger value="tags">Tag</TabsTrigger>
+            <TabsTrigger value="custom">Kolom khusus</TabsTrigger>
+            {isEdit && <TabsTrigger value="variants">Varian</TabsTrigger>}
             {isEdit && form.kind === "bundle" && (
-              <TabsTrigger value="bundle">Bundle items</TabsTrigger>
+              <TabsTrigger value="bundle">Isi paket</TabsTrigger>
             )}
-            {isEdit && <TabsTrigger value="attachments">Attachments</TabsTrigger>}
+            {isEdit && <TabsTrigger value="attachments">Lampiran</TabsTrigger>}
           </TabsList>
 
           <TabsContent value="general" className="space-y-4 pt-4">
             <div className="grid grid-cols-2 gap-3">
               <div className="col-span-2">
-                <Label>Name *</Label>
+                <Label>Nama *</Label>
                 <Input
                   value={form.name ?? ""}
                   maxLength={200}
@@ -180,7 +180,7 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
                 />
               </div>
               <div>
-                <Label>Kind</Label>
+                <Label>Jenis</Label>
                 <Select
                   value={form.kind ?? "product"}
                   onValueChange={(v) => set("kind", v as ProductRow["kind"])}
@@ -189,15 +189,15 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="product">Product</SelectItem>
-                    <SelectItem value="service">Service</SelectItem>
-                    <SelectItem value="subscription">Subscription</SelectItem>
-                    <SelectItem value="bundle">Bundle</SelectItem>
+                    <SelectItem value="product">Produk</SelectItem>
+                    <SelectItem value="service">Layanan</SelectItem>
+                    <SelectItem value="subscription">Langganan</SelectItem>
+                    <SelectItem value="bundle">Paket</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <Label>Type</Label>
+                <Label>Tipe</Label>
                 <Select
                   value={form.product_type ?? "physical"}
                   onValueChange={(v) => set("product_type", v)}
@@ -206,9 +206,9 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="physical">Physical</SelectItem>
+                    <SelectItem value="physical">Fisik</SelectItem>
                     <SelectItem value="digital">Digital</SelectItem>
-                    <SelectItem value="service">Service</SelectItem>
+                    <SelectItem value="service">Layanan</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -219,14 +219,14 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="active">Active</SelectItem>
-                    <SelectItem value="draft">Draft</SelectItem>
-                    <SelectItem value="archived">Archived</SelectItem>
+                    <SelectItem value="active">Aktif</SelectItem>
+                    <SelectItem value="draft">Draf</SelectItem>
+                    <SelectItem value="archived">Diarsipkan</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <Label>Availability</Label>
+                <Label>Ketersediaan</Label>
                 <Select
                   value={form.availability ?? "in_stock"}
                   onValueChange={(v) => set("availability", v)}
@@ -235,10 +235,10 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="in_stock">In stock</SelectItem>
-                    <SelectItem value="out_of_stock">Out of stock</SelectItem>
-                    <SelectItem value="preorder">Preorder</SelectItem>
-                    <SelectItem value="discontinued">Discontinued</SelectItem>
+                    <SelectItem value="in_stock">Tersedia</SelectItem>
+                    <SelectItem value="out_of_stock">Habis</SelectItem>
+                    <SelectItem value="preorder">Pra-pesan</SelectItem>
+                    <SelectItem value="discontinued">Dihentikan</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -251,7 +251,7 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
                 />
               </div>
               <div>
-                <Label>Barcode</Label>
+                <Label>Kode batang</Label>
                 <Input
                   value={form.barcode ?? ""}
                   maxLength={80}
@@ -260,16 +260,16 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
                 />
               </div>
               <div>
-                <Label>Category</Label>
+                <Label>Kategori</Label>
                 <Select
                   value={form.category_id ?? "none"}
                   onValueChange={(v) => set("category_id", v === "none" ? null : v)}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Uncategorized" />
+                    <SelectValue placeholder="Tanpa kategori" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">Uncategorized</SelectItem>
+                    <SelectItem value="none">Tanpa kategori</SelectItem>
                     {(cats ?? []).map((c) => (
                       <SelectItem key={c.id} value={c.id}>
                         {c.name}
@@ -279,16 +279,16 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
                 </Select>
               </div>
               <div>
-                <Label>Brand</Label>
+                <Label>Merek</Label>
                 <Select
                   value={form.brand_id ?? "none"}
                   onValueChange={(v) => set("brand_id", v === "none" ? null : v)}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="No brand" />
+                    <SelectValue placeholder="Tanpa merek" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">No brand</SelectItem>
+                    <SelectItem value="none">Tanpa merek</SelectItem>
                     {(brands ?? []).map((b) => (
                       <SelectItem key={b.id} value={b.id}>
                         {b.name}
@@ -302,11 +302,11 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
                   checked={!!form.is_featured}
                   onCheckedChange={(v) => set("is_featured", v)}
                 />
-                <Label>Featured product</Label>
+                <Label>Produk unggulan</Label>
               </div>
               {form.kind !== "bundle" && (
                 <div className="col-span-2">
-                  <Label>Parent product (variant of)</Label>
+                  <Label>Produk induk (varian dari)</Label>
                   <Select
                     value={form.parent_product_id ?? "none"}
                     onValueChange={(v) => {
@@ -316,10 +316,10 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
                     }}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="None (standalone)" />
+                      <SelectValue placeholder="Tidak ada (mandiri)" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="none">None (standalone)</SelectItem>
+                      <SelectItem value="none">Tidak ada (mandiri)</SelectItem>
                       {(allProducts ?? [])
                         .filter((p) => p.id !== product?.id && !p.is_variant)
                         .map((p) => (
@@ -332,7 +332,7 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
                 </div>
               )}
               <div className="col-span-2">
-                <Label>Description</Label>
+                <Label>Deskripsi</Label>
                 <RichTextarea
                   value={form.description ?? ""}
                   maxLength={4000}
@@ -346,37 +346,26 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
           <TabsContent value="pricing" className="space-y-4 pt-4">
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <Label>Price</Label>
-                <Input
-                  type="number"
-                  step="0.01"
+                <Label>Harga</Label>
+                <RupiahInput
                   value={form.price ?? 0}
-                  onChange={(e) => set("price", Number(e.target.value))}
+                  onValueChange={(value) => set("price", value)}
                 />
               </div>
               <div>
-                <Label>Sale price</Label>
-                <Input
-                  type="number"
-                  step="0.01"
+                <Label>Harga jual</Label>
+                <RupiahInput
                   value={form.sale_price ?? ""}
-                  onChange={(e) =>
-                    set("sale_price", e.target.value === "" ? null : Number(e.target.value))
-                  }
-                  placeholder="Optional"
+                  onValueChange={(value) => set("sale_price", value === 0 ? null : value)}
+                  placeholder="0 (opsional)"
                 />
               </div>
               <div>
-                <Label>Cost price</Label>
-                <Input
-                  type="number"
-                  step="0.01"
-                  value={form.cost ?? 0}
-                  onChange={(e) => set("cost", Number(e.target.value))}
-                />
+                <Label>Harga pokok</Label>
+                <RupiahInput value={form.cost ?? 0} onValueChange={(value) => set("cost", value)} />
               </div>
               <div>
-                <Label>Currency</Label>
+                <Label>Mata uang</Label>
                 <Input
                   value={form.currency ?? tenantCurrency}
                   maxLength={4}
@@ -384,15 +373,15 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
                 />
               </div>
               <div>
-                <Label>Unit</Label>
+                <Label>Satuan</Label>
                 <Input
                   value={form.unit ?? ""}
                   onChange={(e) => set("unit", e.target.value)}
-                  placeholder="unit, hour, month"
+                  placeholder="unit, jam, bulan"
                 />
               </div>
               <div>
-                <Label>Tax rate (%)</Label>
+                <Label>Tarif pajak (%)</Label>
                 <Input
                   type="number"
                   step="0.01"
@@ -402,7 +391,7 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
               </div>
               <div className="flex items-center gap-3 pt-6 col-span-3">
                 <Switch checked={!!form.is_taxable} onCheckedChange={(v) => set("is_taxable", v)} />
-                <Label>Taxable</Label>
+                <Label>Kena pajak</Label>
               </div>
             </div>
           </TabsContent>
@@ -413,12 +402,12 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
                 checked={!!form.track_inventory}
                 onCheckedChange={(v) => set("track_inventory", v)}
               />
-              <Label>Track inventory</Label>
+              <Label>Kelola inventaris</Label>
             </div>
             {form.track_inventory && (
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label>Stock quantity</Label>
+                  <Label>Jumlah stok</Label>
                   <Input
                     type="number"
                     value={form.stock_quantity ?? 0}
@@ -426,7 +415,7 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
                   />
                 </div>
                 <div>
-                  <Label>Low stock threshold</Label>
+                  <Label>Batas stok rendah</Label>
                   <Input
                     type="number"
                     value={form.low_stock_threshold ?? 0}
@@ -439,7 +428,7 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
 
           <TabsContent value="media" className="space-y-6 pt-4">
             <MediaListEditor
-              label="Images / gallery"
+              label="Gambar / galeri"
               placeholder="https://image.jpg"
               items={images}
               onChange={(v) => set("images", v as unknown as ProductRow["images"])}
@@ -448,7 +437,7 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
               preview="image"
             />
             <MediaListEditor
-              label="Additional gallery"
+              label="Galeri tambahan"
               placeholder="https://image.jpg"
               items={gallery}
               onChange={(v) => setForm((p) => ({ ...p, gallery: v }))}
@@ -458,8 +447,8 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
               inlineInput
             />
             <MediaListEditor
-              label="Videos"
-              placeholder="https://youtu.be/... or https://cdn/video.mp4"
+              label="Video"
+              placeholder="https://youtu.be/... atau https://cdn/video.mp4"
               items={videos}
               onChange={(v) => setForm((p) => ({ ...p, videos: v }))}
               input={videoInput}
@@ -470,16 +459,16 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
 
           <TabsContent value="attributes" className="space-y-4 pt-4">
             <p className="text-sm text-muted-foreground">
-              Key/value attributes like Color: Red, Material: Cotton, Warranty: 2 years.
+              Atribut pasangan kunci/nilai, seperti Warna: Merah, Bahan: Katun, Garansi: 2 tahun.
             </p>
             <div className="flex gap-2">
               <Input
-                placeholder="Attribute name"
+                placeholder="Nama atribut"
                 value={attrKey}
                 onChange={(e) => setAttrKey(e.target.value)}
               />
               <Input
-                placeholder="Value"
+                placeholder="Nilai"
                 value={attrVal}
                 onChange={(e) => setAttrVal(e.target.value)}
               />
@@ -520,7 +509,7 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
                 </div>
               ))}
               {Object.keys(attrs).length === 0 && (
-                <div className="text-sm text-muted-foreground">No attributes yet.</div>
+                <div className="text-sm text-muted-foreground">Belum ada atribut.</div>
               )}
             </div>
           </TabsContent>
@@ -528,7 +517,7 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
           <TabsContent value="tags" className="space-y-4 pt-4">
             <div className="flex gap-2">
               <Input
-                placeholder="Add tag"
+                placeholder="Tambah tag"
                 value={tagInput}
                 onChange={(e) => setTagInput(e.target.value)}
                 onKeyDown={(e) => {
@@ -568,22 +557,20 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
                 </Badge>
               ))}
               {tags.length === 0 && (
-                <div className="text-sm text-muted-foreground">No tags yet.</div>
+                <div className="text-sm text-muted-foreground">Belum ada tag.</div>
               )}
             </div>
           </TabsContent>
 
           <TabsContent value="custom" className="space-y-4 pt-4">
-            <p className="text-sm text-muted-foreground">
-              Custom fields specific to your workflow.
-            </p>
+            <p className="text-sm text-muted-foreground">Kolom khusus sesuai alur kerja Anda.</p>
             <div className="flex gap-2">
               <Input
-                placeholder="Field name"
+                placeholder="Nama kolom"
                 value={cfKey}
                 onChange={(e) => setCfKey(e.target.value)}
               />
-              <Input placeholder="Value" value={cfVal} onChange={(e) => setCfVal(e.target.value)} />
+              <Input placeholder="Nilai" value={cfVal} onChange={(e) => setCfVal(e.target.value)} />
               <Button
                 type="button"
                 onClick={() => {
@@ -624,7 +611,7 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
                 </div>
               ))}
               {Object.keys(customFields).length === 0 && (
-                <div className="text-sm text-muted-foreground">No custom fields yet.</div>
+                <div className="text-sm text-muted-foreground">Belum ada kolom khusus.</div>
               )}
             </div>
           </TabsContent>
@@ -636,14 +623,42 @@ export function ProductFormDialog({ open, onOpenChange, product }: Props) {
 
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+            Batal
           </Button>
           <Button onClick={submit} disabled={upsert.isPending}>
-            {isEdit ? "Save changes" : "Create"}
+            {isEdit ? "Simpan perubahan" : "Buat"}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function RupiahInput({
+  value,
+  onValueChange,
+  placeholder,
+}: {
+  value: number | string;
+  onValueChange: (value: number) => void;
+  placeholder?: string;
+}) {
+  const digits = String(value ?? "").replace(/\D/g, "");
+  const amount = digits ? Number(digits) : 0;
+  const formatted = amount
+    ? `Rp ${new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 }).format(amount)}`
+    : "";
+
+  return (
+    <Input
+      inputMode="numeric"
+      value={formatted}
+      placeholder={placeholder ? `Rp ${placeholder}` : "Rp 0"}
+      onChange={(event) => {
+        const nextDigits = event.target.value.replace(/\D/g, "");
+        onValueChange(nextDigits ? Number(nextDigits) : 0);
+      }}
+    />
   );
 }
 
@@ -683,7 +698,7 @@ function MediaListEditor({
             try {
               new URL(u);
             } catch {
-              toast.error("Invalid URL");
+              toast.error("URL tidak valid");
               return;
             }
             onChange([...items, u]);
@@ -740,7 +755,7 @@ function VariantsEditor({ productId }: { productId: string }) {
       <div className="rounded-control border p-3 space-y-2">
         <div className="grid grid-cols-4 gap-2">
           <Input
-            placeholder="Variant name *"
+            placeholder="Nama varian *"
             value={draft.name ?? ""}
             onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
           />
@@ -752,7 +767,7 @@ function VariantsEditor({ productId }: { productId: string }) {
           <Input
             type="number"
             step="0.01"
-            placeholder="Price"
+            placeholder="Harga"
             value={draft.price ?? ""}
             onChange={(e) =>
               setDraft((d) => ({
@@ -763,19 +778,19 @@ function VariantsEditor({ productId }: { productId: string }) {
           />
           <Input
             type="number"
-            placeholder="Stock"
+            placeholder="Stok"
             value={draft.stock_quantity ?? 0}
             onChange={(e) => setDraft((d) => ({ ...d, stock_quantity: Number(e.target.value) }))}
           />
         </div>
         <div className="flex gap-2">
           <Input
-            placeholder="Option (e.g. Color)"
+            placeholder="Opsi (mis. Warna)"
             value={optKey}
             onChange={(e) => setOptKey(e.target.value)}
           />
           <Input
-            placeholder="Value (e.g. Red)"
+            placeholder="Nilai (mis. Merah)"
             value={optVal}
             onChange={(e) => setOptVal(e.target.value)}
           />
@@ -810,7 +825,7 @@ function VariantsEditor({ productId }: { productId: string }) {
           size="sm"
           onClick={async () => {
             if (!draft.name?.trim()) {
-              toast.error("Variant name required");
+              toast.error("Nama varian wajib diisi");
               return;
             }
             await upsert.mutateAsync({
@@ -819,10 +834,10 @@ function VariantsEditor({ productId }: { productId: string }) {
               name: draft.name.trim(),
             } as Partial<VariantRow> & { product_id: string; name: string });
             setDraft({ name: "", sku: "", price: null, stock_quantity: 0, options: {} });
-            toast.success("Variant added");
+            toast.success("Varian ditambahkan");
           }}
         >
-          <Plus className="h-4 w-4 " /> Add variant
+          <Plus className="h-4 w-4 " /> Tambah varian
         </Button>
       </div>
       <div className="space-y-1">
@@ -854,7 +869,7 @@ function VariantsEditor({ productId }: { productId: string }) {
           </div>
         ))}
         {(variants ?? []).length === 0 && (
-          <div className="text-sm text-muted-foreground">No variants yet.</div>
+          <div className="text-sm text-muted-foreground">Belum ada varian.</div>
         )}
       </div>
     </TabsContent>
@@ -874,10 +889,10 @@ function BundleEditor({ bundleId }: { bundleId: string }) {
     <TabsContent value="bundle" className="space-y-4 pt-4">
       <div className="flex items-end gap-2">
         <div className="flex-1">
-          <Label>Add product</Label>
+          <Label>Tambah produk</Label>
           <Select value={pid} onValueChange={setPid}>
             <SelectTrigger>
-              <SelectValue placeholder="Choose product" />
+              <SelectValue placeholder="Pilih produk" />
             </SelectTrigger>
             <SelectContent>
               {(products ?? [])
@@ -891,7 +906,7 @@ function BundleEditor({ bundleId }: { bundleId: string }) {
           </Select>
         </div>
         <div className="w-24">
-          <Label>Qty</Label>
+          <Label>Jml</Label>
           <Input
             type="number"
             min={1}
@@ -919,8 +934,8 @@ function BundleEditor({ bundleId }: { bundleId: string }) {
               className="flex items-center justify-between rounded-control border px-3 py-2 text-sm"
             >
               <div>
-                <div className="font-medium">{p?.name ?? "Unknown"}</div>
-                <div className="text-xs text-muted-foreground">Qty {it.quantity}</div>
+                <div className="font-medium">{p?.name ?? "Tidak diketahui"}</div>
+                <div className="text-xs text-muted-foreground">Jml {it.quantity}</div>
               </div>
               <Button
                 size="icon"
@@ -933,7 +948,7 @@ function BundleEditor({ bundleId }: { bundleId: string }) {
           );
         })}
         {(items ?? []).length === 0 && (
-          <div className="text-sm text-muted-foreground">No items in this bundle yet.</div>
+          <div className="text-sm text-muted-foreground">Belum ada item dalam paket ini.</div>
         )}
       </div>
     </TabsContent>
@@ -951,7 +966,7 @@ function AttachmentsEditor({ productId }: { productId: string }) {
     <TabsContent value="attachments" className="space-y-4 pt-4">
       <div className="grid grid-cols-2 gap-2 items-end">
         <div>
-          <Label>Name</Label>
+          <Label>Nama</Label>
           <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={200} />
         </div>
         <div className="flex gap-2">
@@ -967,7 +982,7 @@ function AttachmentsEditor({ productId }: { productId: string }) {
               try {
                 new URL(u);
               } catch {
-                toast.error("Invalid URL");
+                toast.error("URL tidak valid");
                 return;
               }
               await add.mutateAsync({ product_id: productId, name: n, url: u });
@@ -1003,7 +1018,7 @@ function AttachmentsEditor({ productId }: { productId: string }) {
           </div>
         ))}
         {(atts ?? []).length === 0 && (
-          <div className="text-sm text-muted-foreground">No attachments yet.</div>
+          <div className="text-sm text-muted-foreground">Belum ada lampiran.</div>
         )}
       </div>
     </TabsContent>
