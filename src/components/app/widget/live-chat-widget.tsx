@@ -1308,7 +1308,7 @@ export function LiveChatWidget({
                     Waiting for an agent — position <b>#{queuePosition}</b>
                   </>
                 ) : (
-                  "An agent has been notified and will join shortly."
+                  "Staff kami akan segera bergabung pada obrolan ini."
                 )}
               </span>
               {queuePosition ? (
