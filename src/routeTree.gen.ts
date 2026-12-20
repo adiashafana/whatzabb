@@ -111,6 +111,7 @@ import { Route as AuthenticatedWaChatbotRouteImport } from './routes/_authentica
 import { Route as AuthenticatedWebhookAutomationRouteImport } from './routes/_authenticated/webhook-automation'
 import { Route as AuthenticatedWidgetsRouteImport } from './routes/_authenticated/widgets'
 import { Route as AuthenticatedWorkspaceRouteImport } from './routes/_authenticated/workspace'
+import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as BookSlugRouteImport } from './routes/book.$slug'
 import { Route as CallRoomIdRouteImport } from './routes/call.$roomId'
 import { Route as DevAiHelpdeskTabsRouteImport } from './routes/dev.ai-helpdesk-tabs'
@@ -980,6 +981,11 @@ const AuthenticatedWorkspaceRoute = AuthenticatedWorkspaceRouteImport.update({
   id: '/workspace',
   path: '/workspace',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthCallbackRoute = AuthCallbackRouteImport.update({
+  id: '/callback',
+  path: '/callback',
+  getParentRoute: () => AuthRoute,
 } as any)
 const BookSlugRoute = BookSlugRouteImport.update({
   id: '/book/$slug',
@@ -2849,7 +2855,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/403': typeof R403Route
   '/about': typeof AboutRoute
-  '/auth': typeof AuthRoute
+  '/auth': typeof AuthRouteWithChildren
   '/contact': typeof ContactRoute
   '/demo-login': typeof DemoLoginRoute
   '/features': typeof FeaturesRoute
@@ -2946,6 +2952,7 @@ export interface FileRoutesByFullPath {
   '/webhook-automation': typeof AuthenticatedWebhookAutomationRoute
   '/widgets': typeof AuthenticatedWidgetsRoute
   '/workspace': typeof AuthenticatedWorkspaceRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/book/$slug': typeof BookSlugRoute
   '/call/$roomId': typeof CallRoomIdRoute
   '/dev/ai-helpdesk-tabs': typeof DevAiHelpdeskTabsRoute
@@ -3275,7 +3282,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/403': typeof R403Route
   '/about': typeof AboutRoute
-  '/auth': typeof AuthRoute
+  '/auth': typeof AuthRouteWithChildren
   '/contact': typeof ContactRoute
   '/demo-login': typeof DemoLoginRoute
   '/features': typeof FeaturesRoute
@@ -3366,6 +3373,7 @@ export interface FileRoutesByTo {
   '/webhook-automation': typeof AuthenticatedWebhookAutomationRoute
   '/widgets': typeof AuthenticatedWidgetsRoute
   '/workspace': typeof AuthenticatedWorkspaceRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/book/$slug': typeof BookSlugRoute
   '/call/$roomId': typeof CallRoomIdRoute
   '/dev/ai-helpdesk-tabs': typeof DevAiHelpdeskTabsRoute
@@ -3693,7 +3701,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/403': typeof R403Route
   '/about': typeof AboutRoute
-  '/auth': typeof AuthRoute
+  '/auth': typeof AuthRouteWithChildren
   '/contact': typeof ContactRoute
   '/demo-login': typeof DemoLoginRoute
   '/features': typeof FeaturesRoute
@@ -3791,6 +3799,7 @@ export interface FileRoutesById {
   '/_authenticated/webhook-automation': typeof AuthenticatedWebhookAutomationRoute
   '/_authenticated/widgets': typeof AuthenticatedWidgetsRoute
   '/_authenticated/workspace': typeof AuthenticatedWorkspaceRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/book/$slug': typeof BookSlugRoute
   '/call/$roomId': typeof CallRoomIdRoute
   '/dev/ai-helpdesk-tabs': typeof DevAiHelpdeskTabsRoute
@@ -4219,6 +4228,7 @@ export interface FileRouteTypes {
     | '/webhook-automation'
     | '/widgets'
     | '/workspace'
+    | '/auth/callback'
     | '/book/$slug'
     | '/call/$roomId'
     | '/dev/ai-helpdesk-tabs'
@@ -4639,6 +4649,7 @@ export interface FileRouteTypes {
     | '/webhook-automation'
     | '/widgets'
     | '/workspace'
+    | '/auth/callback'
     | '/book/$slug'
     | '/call/$roomId'
     | '/dev/ai-helpdesk-tabs'
@@ -5063,6 +5074,7 @@ export interface FileRouteTypes {
     | '/_authenticated/webhook-automation'
     | '/_authenticated/widgets'
     | '/_authenticated/workspace'
+    | '/auth/callback'
     | '/book/$slug'
     | '/call/$roomId'
     | '/dev/ai-helpdesk-tabs'
@@ -5394,7 +5406,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   R403Route: typeof R403Route
   AboutRoute: typeof AboutRoute
-  AuthRoute: typeof AuthRoute
+  AuthRoute: typeof AuthRouteWithChildren
   ContactRoute: typeof ContactRoute
   DemoLoginRoute: typeof DemoLoginRoute
   FeaturesRoute: typeof FeaturesRoute
@@ -6264,6 +6276,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/workspace'
       preLoaderRoute: typeof AuthenticatedWorkspaceRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/auth/callback': {
+      id: '/auth/callback'
+      path: '/callback'
+      fullPath: '/auth/callback'
+      preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof AuthRoute
     }
     '/book/$slug': {
       id: '/book/$slug'
@@ -9374,6 +9393,16 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
+interface AuthRouteChildren {
+  AuthCallbackRoute: typeof AuthCallbackRoute
+}
+
+const AuthRouteChildren: AuthRouteChildren = {
+  AuthCallbackRoute: AuthCallbackRoute,
+}
+
+const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
+
 interface ApiPublicHealthRouteChildren {
   ApiPublicHealthReadyRoute: typeof ApiPublicHealthReadyRoute
 }
@@ -9402,7 +9431,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   R403Route: R403Route,
   AboutRoute: AboutRoute,
-  AuthRoute: AuthRoute,
+  AuthRoute: AuthRouteWithChildren,
   ContactRoute: ContactRoute,
   DemoLoginRoute: DemoLoginRoute,
   FeaturesRoute: FeaturesRoute,

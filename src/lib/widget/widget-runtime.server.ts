@@ -624,7 +624,11 @@ export async function runWidgetTurn(args: {
         ai_updated_at: new Date().toISOString(),
       } as never)
       .eq("id", sessionId);
+<<<<<<< Updated upstream
     const reply = "Anda akan terhubung dengan staff kami";
+=======
+    const reply = "Kami akan melanjutkan obrolan ini dengan staff kami. Harap menunggu.";
+>>>>>>> Stashed changes
     await sbAny(supabaseAdmin)
       .from("chatbot_messages")
       .insert({
@@ -682,7 +686,7 @@ export async function runWidgetTurn(args: {
     analysis.sentiment === "frustrated";
 
   const finalReply = shouldEscalate
-    ? `${replyResult.reply}\n\n_I'm bringing a human teammate into this chat to help further._`
+    ? `${replyResult.reply}\n\nKami akan melanjutkan obrolan ini dengan staff kami. Harap menunggu.`
     : replyResult.reply;
 
   await sbAny(supabaseAdmin)

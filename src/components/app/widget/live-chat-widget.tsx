@@ -1091,7 +1091,7 @@ export function LiveChatWidget({
                 : assignedAgent
                   ? `${assignedAgent.name} is helping you`
                   : handoffState === "queued"
-                    ? "Connecting to a human"
+                    ? "Melanjutkan obrolan dengan staff kami"
                     : "Online now"}
             </div>
           </div>
@@ -1308,7 +1308,11 @@ export function LiveChatWidget({
                     Waiting for an agent — position <b>#{queuePosition}</b>
                   </>
                 ) : (
+<<<<<<< Updated upstream
                   "Staff kami akan segera bergabung pada obrolan ini."
+=======
+                  "Kami akan melanjutkan obrolan ini dengan staff kami. Harap menunggu."
+>>>>>>> Stashed changes
                 )}
               </span>
               {queuePosition ? (

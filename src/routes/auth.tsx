@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate, Link, redirect } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useLocation, Link, redirect } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -118,6 +118,7 @@ const magicSchema = (t: TFunction) =>
 
 function AuthPage() {
   const { t } = useTranslation();
+  const location = useLocation();
   const brand = usePlatformBranding();
   const hostname = typeof window === "undefined" ? "" : window.location.hostname;
   const { data: domainBrand } = useQuery({
@@ -164,6 +165,41 @@ function AuthPage() {
   const [magicSent, setMagicSent] = useState(false);
   const [signUpSent, setSignUpSent] = useState(false);
   const next = search.next?.startsWith("/billing?plan=") ? search.next : safeNext();
+
+  useEffect(() => {
+    if (location.pathname !== "/auth/callback") return;
+    const params = new URLSearchParams(location.searchStr ?? "");
+    const code = params.get("code");
+    const oauthError = params.get("error_description") ?? params.get("error");
+
+    if (oauthError) {
+      toast.error(oauthError);
+      return;
+    }
+    if (!code) return;
+
+    let disposed = false;
+    void supabase.auth
+      .exchangeCodeForSession(code)
+      .then(({ error }) => {
+        if (disposed) return;
+        if (error) {
+          logAuthError(error);
+          toast.error(error.message);
+          return;
+        }
+        navigate({ href: safeNextFromSearch(location.searchStr ?? ""), replace: true });
+      })
+      .catch((error) => {
+        if (disposed) return;
+        logAuthError(error);
+        toast.error(t("auth.errors.generic"));
+      });
+
+    return () => {
+      disposed = true;
+    };
+  }, [location.pathname, location.searchStr, navigate, t]);
   const { config: platform, loading: platformLoading } = usePlatformRuntime();
   const authCfg = platform.auth;
   const minPassword = 8;
@@ -272,9 +308,11 @@ function AuthPage() {
   async function handleGoogle() {
     setLoading(true);
     try {
+      const callbackUrl = new URL("/auth/callback", window.location.origin);
+      callbackUrl.searchParams.set("next", next);
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: `${window.location.origin}${next}` },
+        options: { redirectTo: callbackUrl.toString() },
       });
       if (error) throw error;
     } catch (err) {
@@ -287,9 +325,11 @@ function AuthPage() {
   async function handleApple() {
     setLoading(true);
     try {
+      const callbackUrl = new URL("/auth/callback", window.location.origin);
+      callbackUrl.searchParams.set("next", next);
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "apple",
-        options: { redirectTo: `${window.location.origin}${next}` },
+        options: { redirectTo: callbackUrl.toString(), scopes: "openid email name" },
       });
       if (error) throw error;
     } catch (err) {
@@ -302,9 +342,11 @@ function AuthPage() {
   async function handleFacebook() {
     setLoading(true);
     try {
+      const callbackUrl = new URL("/auth/callback", window.location.origin);
+      callbackUrl.searchParams.set("next", next);
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "facebook",
-        options: { redirectTo: `${window.location.origin}${next}` },
+        options: { redirectTo: callbackUrl.toString(), scopes: "email public_profile" },
       });
       if (error) throw error;
     } catch (err) {
