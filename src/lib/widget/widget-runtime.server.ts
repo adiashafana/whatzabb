@@ -624,11 +624,7 @@ export async function runWidgetTurn(args: {
         ai_updated_at: new Date().toISOString(),
       } as never)
       .eq("id", sessionId);
-<<<<<<< Updated upstream
-    const reply = "Anda akan terhubung dengan staff kami";
-=======
     const reply = "Kami akan melanjutkan obrolan ini dengan staff kami. Harap menunggu.";
->>>>>>> Stashed changes
     await sbAny(supabaseAdmin)
       .from("chatbot_messages")
       .insert({

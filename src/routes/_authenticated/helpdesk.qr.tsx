@@ -73,6 +73,7 @@ type MemberRow = {
   profile: {
     id: string;
     display_name: string | null;
+    full_name: string | null;
     email: string | null;
   } | null;
 };
@@ -479,7 +480,10 @@ function HelpdeskQrPage() {
                 <SelectContent>
                   {(options.data?.members ?? []).map((member) => (
                     <SelectItem key={member.user_id} value={member.user_id}>
-                      {member.profile?.display_name || member.profile?.email || member.user_id}
+                      {member.profile?.display_name ||
+                        member.profile?.full_name ||
+                        member.profile?.email ||
+                        member.user_id}
                     </SelectItem>
                   ))}
                 </SelectContent>
